@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
@@ -6,11 +6,14 @@ import { getQuestion } from '../game/content.ts';
 import { waitingOn } from '../game/highlights.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
 import { myPicks, useNow } from '../backend/store.ts';
+import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionCard } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { C } from '../ui/theme.ts';
+
+const INTRO_MS = 2500;
 
 /** Pre-round selection: each player privately locks the answers to the questions they drive this round. */
 export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
@@ -27,6 +30,12 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const waiting = waitingOn(s);
 
   const cardW = Math.min(width - 80, 420);
+
+  // A short intro card at the start of each round.
+  const intro = now - s.phaseStartedAt < INTRO_MS;
+  useEffect(() => {
+    feel('reveal');
+  }, []);
 
   const lock = async () => {
     if (!current) return;
@@ -54,6 +63,18 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
     </View>
   );
+
+  if (intro) {
+    const blurb = ['Easy ones to warm up', 'Getting narrower', 'Really know them? Fast and specific'][s.round - 1];
+    return (
+      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 18, letterSpacing: 2 }}>ROUND {s.round} OF 3</Text>
+        <Text style={{ color: C.text, fontSize: 96, fontWeight: '900' }}>{ROUND_MULTIPLIER[s.round - 1]}x</Text>
+        <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>points · {GUESS_SECONDS[s.round - 1]} second guesses</Text>
+        <Text style={{ color: C.dim, fontSize: 16, marginTop: 8 }}>{blurb}</Text>
+      </Screen>
+    );
+  }
 
   if (!current) {
     return (
