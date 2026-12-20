@@ -253,6 +253,21 @@ export function tick(room: ServerRoom, now: number): boolean {
   return true;
 }
 
+/** After a game ends, the host can send everyone back to the lobby for another round with the same group. */
+export function playAgain(room: ServerRoom, playerId: string): void {
+  const s = room.state;
+  if (playerId !== s.hostId) throw new GameError('Only the host can start a new game.');
+  if (s.status !== 'finished') throw new GameError('The game is still going.');
+  s.status = 'lobby';
+  s.round = 0;
+  s.qIndex = -1;
+  s.phase = null;
+  s.questions = [];
+  room.picks = {};
+  room.guesses = {};
+  for (const p of s.players) Object.assign(p, { score: 0, streak: 0, lastDelta: 0, prevRank: 1, rank: 1 });
+}
+
 export function cloneState(s: RoomState): RoomState {
   return JSON.parse(JSON.stringify(s));
 }

@@ -249,6 +249,11 @@ async function connect(j: Joined): Promise<GameBackend> {
       await rpc('submit_guess', { ...auth, p_round: round, p_idx: idx, p_choice: choice });
       refresh();
     },
+    async playAgain() {
+      await rpc('play_again', auth);
+      myPicks.clear();
+      refresh();
+    },
     async leave() {
       closed = true;
       clearInterval(ticker);

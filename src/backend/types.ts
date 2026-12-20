@@ -19,5 +19,7 @@ export interface GameBackend {
   startGame(questionIds: string[]): Promise<void>;
   lockPick(round: number, idx: number, choice: number): Promise<void>;
   submitGuess(round: number, idx: number, choice: number): Promise<void>;
+  /** Host only, after a game ends: back to the lobby with the same players. */
+  playAgain(): Promise<void>;
   leave(): Promise<void>;
 }

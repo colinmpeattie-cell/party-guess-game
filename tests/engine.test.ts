@@ -8,6 +8,7 @@ import {
   submitGuess,
   tick,
   driverFor,
+  playAgain,
   GameError,
   type ServerRoom,
 } from '../src/game/engine.ts';
@@ -162,4 +163,18 @@ test('duos: full game, each drives 12, percentages', () => {
   assert.equal(drives, 12);
   assert.equal(knowsPct(r.state, 'p0', 'p1'), 100);
   assert.equal(knowsPct(r.state, 'p1', 'p0'), 33);
+});
+
+test('play again resets scores and returns to the lobby', () => {
+  const r = room(2, 'duos');
+  startGame(r, 'p0', ids24, 0);
+  r.state.status = 'finished';
+  r.state.players[0].score = 5000;
+  assert.throws(() => playAgain(r, 'p1'), GameError);
+  playAgain(r, 'p0');
+  assert.equal(r.state.status, 'lobby');
+  assert.equal(r.state.questions.length, 0);
+  assert.equal(r.state.players[0].score, 0);
+  startGame(r, 'p0', ids24, 1);
+  assert.equal(r.state.status, 'selecting');
 });

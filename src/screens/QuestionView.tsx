@@ -4,7 +4,7 @@ import type { Player, RoomState, RoundQuestion } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { getQuestion, guessText, type Question } from '../game/content.ts';
 import { currentQuestion } from '../game/highlights.ts';
-import { ROUND_MULTIPLIER, guessMs } from '../game/rules.ts';
+import { ROUND_MULTIPLIER, STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
 import { myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -250,6 +250,11 @@ function AnswerScreen({
     sub = 'Your pick';
   }
   const answer = q.answer ?? 0;
+  const myStreak = players.find((p) => p.id === me)?.streak ?? 0;
+  const streakLine =
+    outcome.who === 'guesser' && outcome.kind === 'correct' && myStreak >= 2
+      ? `🔥 ${myStreak} in a row · next one ${Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2)}x`
+      : null;
   return (
     <Screen bg={bg}>
       {topBar}
@@ -257,6 +262,7 @@ function AnswerScreen({
         <Text style={{ fontSize: 90 }}>{icon}</Text>
         <Text style={{ color: C.text, fontSize: 44, fontWeight: '900', textAlign: 'center' }}>{title}</Text>
         <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', opacity: 0.9 }}>{sub}</Text>
+        {streakLine && <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{streakLine}</Text>}
         <View style={{ marginTop: 10 }}>
           <OptionCard art={meta.options[answer]} number={answer + 1} size={Math.min(width * 0.5, 220)} highlight="#FFFFFF" />
         </View>

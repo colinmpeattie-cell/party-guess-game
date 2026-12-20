@@ -95,6 +95,11 @@ export function createPractice(name: string, avatar: Avatar, mode: Mode, botCoun
     startGame: (ids) => act(() => engine.startGame(room, me, ids, Date.now())),
     lockPick: (r, i, c) => act(() => engine.lockPick(room, me, r, i, c, Date.now())),
     submitGuess: (r, i, c) => act(() => engine.submitGuess(room, me, r, i, c, Date.now())),
+    playAgain: () =>
+      act(() => {
+        engine.playAgain(room, me);
+        delays.clear();
+      }),
     async leave() {
       clearInterval(loop);
       listeners.clear();

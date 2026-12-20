@@ -355,6 +355,21 @@ exception when unique_violation then
   raise exception 'Already guessed.';
 end $$;
 
+-- After a game ends, the host sends everyone back to the lobby with the same group.
+create or replace function public.play_again(p_player uuid, p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players; r rooms;
+begin
+  p := _auth(p_player, p_token);
+  select * into r from rooms where code = p.room_code for update;
+  if not p.is_host then raise exception 'Only the host can start a new game.'; end if;
+  if r.status <> 'finished' then raise exception 'The game is still going.'; end if;
+  delete from round_questions where room_code = r.code;
+  update players set score = 0, streak = 0, last_delta = 0, prev_rank = 1, rank = 1 where room_code = r.code;
+  update rooms set status = 'lobby', round = 0, q_index = -1, phase = null,
+    phase_started_at = null, phase_ends_at = null, created_at = now() where code = r.code;
+end $$;
+
 -- Phones call this every few seconds so the game knows who is still here.
 create or replace function public.heartbeat(p_player uuid, p_token text) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -419,5 +434,5 @@ revoke execute on function public._active(timestamptz), public._guess_ms(int), p
 grant execute on function public.server_now(), public.create_room(text, jsonb, text), public.join_room(text, text, jsonb),
   public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[]),
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text)
+  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text)
   to anon, authenticated;

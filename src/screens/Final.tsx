@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { knowsPct, standings } from '../game/highlights.ts';
-import { setGame } from '../backend/store.ts';
+import { myPicks, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
@@ -16,6 +17,20 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const winners = ranked.filter((p) => p.rank === 1);
   const me = s.players.find((p) => p.id === game.playerId)!;
   const other = s.mode === 'duos' ? s.players.find((p) => p.id !== game.playerId) : undefined;
+
+  const isHost = s.hostId === game.playerId;
+  const [busy, setBusy] = useState(false);
+  const again = async () => {
+    setBusy(true);
+    try {
+      myPicks.clear();
+      await game.playAgain();
+    } catch (e: any) {
+      Alert.alert('Could not start a new game', e.message ?? String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const home = () => {
     setGame(null);
@@ -58,8 +73,13 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
 
       <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
       <View style={{ flex: 1 }} />
+      {isHost ? (
+        <Button title="Play again with this group" onPress={again} busy={busy} />
+      ) : (
+        <Text style={{ color: C.dim, textAlign: 'center' }}>Stay here if the host starts another game.</Text>
+      )}
       <ShareButton s={s} meId={game.playerId} />
-      <Button title="Back to home" onPress={home} />
+      <Button title="Back to home" kind="ghost" onPress={home} />
     </Screen>
   );
 }
