@@ -14,5 +14,4 @@ export const C = {
   purple: '#7B3FE4',
 };
 
-export const AVATAR_EMOJI = ['🦊', '🐼', '🐯', '🐸', '🐵', '🦄', '🐙', '🐨', '🐶', '🐱', '🦁', '🐷', '👽', '🤠', '😎', '🥳'];
 export const AVATAR_COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E63D6', '#8E24AA', '#D81B60'];

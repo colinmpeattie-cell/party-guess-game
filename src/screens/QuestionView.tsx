@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import type { Player, RoomState, RoundQuestion } from '../game/types.ts';
@@ -31,6 +32,8 @@ function outcomeFor(q: RoundQuestion, me: string): Outcome | null {
   return { who: 'guesser', kind: r.correct ? 'correct' : r.choice === null ? 'missed' : 'wrong', points: r.points };
 }
 
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const q = currentQuestion(s)!;
   const me = game.playerId;
@@ -148,7 +151,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
           </>
         )}
         {s.phase === 'guess' && !isDriver && myGuess !== null && (
-          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>Locked in. Fingers crossed 🤞</Text>
+          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>Locked in. Fingers crossed.</Text>
         )}
         {s.phase === 'guess' && !isDriver && myGuess === null && (
           <Text style={{ color: C.dim, fontSize: 16, fontWeight: '700' }}>Faster right answers score more</Text>
@@ -214,38 +217,38 @@ function AnswerScreen({
 }) {
   const { width } = useWindowDimensions();
   let bg = C.card;
-  let icon = '';
+  let icon: IconName = 'help';
   let title = '';
   let sub = '';
   if (outcome.who === 'guesser') {
     if (outcome.kind === 'correct') {
       bg = C.green;
-      icon = '👍';
+      icon = 'checkmark';
       title = `+${outcome.points.toLocaleString()}`;
       sub = 'You know them!';
     } else if (outcome.kind === 'wrong') {
       bg = C.red;
-      icon = '👎';
+      icon = 'close';
       title = 'Nope';
       sub = `${driver.name} picked this one`;
     } else {
       bg = C.grey;
-      icon = '⏰';
+      icon = 'time-outline';
       title = 'Too slow';
       sub = `${driver.name} picked this one`;
     }
   } else if (outcome.kind === 'allRight') {
     bg = C.gold;
-    icon = '🏆';
+    icon = 'trophy';
     title = 'They know you!';
     sub = 'Everyone guessed it';
   } else if (outcome.kind === 'noneRight') {
     bg = C.purple;
-    icon = '🕵️';
+    icon = 'eye-off';
     title = 'Mystery person';
     sub = 'Nobody guessed it';
   } else {
-    icon = '🤔';
+    icon = 'people';
     title = `${outcome.right} of ${outcome.total} got you`;
     sub = 'Your pick';
   }
@@ -253,13 +256,15 @@ function AnswerScreen({
   const myStreak = players.find((p) => p.id === me)?.streak ?? 0;
   const streakLine =
     outcome.who === 'guesser' && outcome.kind === 'correct' && myStreak >= 2
-      ? `🔥 ${myStreak} in a row · next one ${Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2)}x`
+      ? `${myStreak} in a row · next one ${Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2)}x`
       : null;
   return (
     <Screen bg={bg}>
       {topBar}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <Text style={{ fontSize: 90 }}>{icon}</Text>
+        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={76} color="#fff" />
+        </View>
         <Text style={{ color: C.text, fontSize: 44, fontWeight: '900', textAlign: 'center' }}>{title}</Text>
         <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', opacity: 0.9 }}>{sub}</Text>
         {streakLine && <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{streakLine}</Text>}
@@ -274,7 +279,9 @@ function AnswerScreen({
               return (
                 <View key={p.id} style={{ alignItems: 'center' }}>
                   <Avatar avatar={p.avatar} size={38} ring={p.id === me ? '#fff' : undefined} />
-                  <Text style={{ fontSize: 16 }}>{r?.correct ? '✅' : r?.choice === null ? '⏰' : '❌'}</Text>
+                  <View style={{ marginTop: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: r?.correct ? C.green : r?.choice === null ? C.grey : C.red, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={r?.correct ? 'checkmark' : r?.choice === null ? 'time-outline' : 'close'} size={13} color="#fff" />
+                  </View>
                 </View>
               );
             })}

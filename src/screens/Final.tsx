@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -59,7 +60,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
         </View>
       ) : (
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Text style={{ fontSize: 60 }}>👑</Text>
+          <Ionicons name="trophy" size={60} color={C.gold} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {winners.map((w) => (
               <Avatar key={w.id} avatar={w.avatar} size={90} ring={C.gold} />

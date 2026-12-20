@@ -27,6 +27,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     setCats(next);
     saveCategories(next);
   };
+  // Clearing keeps one deck on so a game can always start.
+  const setAll = (on: boolean) => {
+    const next = on ? [...CATEGORIES] : [CATEGORIES[0]!];
+    setCats(next);
+    saveCategories(next);
+  };
   const short = questionsAvailable(cats) < 8;
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, players: s.players.filter((p) => !p.away) });
@@ -84,7 +90,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </View>
       ) : (
         <View style={{ alignItems: 'center', backgroundColor: C.card, borderRadius: 20, padding: 18 }}>
-          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>🤖 Practice room</Text>
+          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>Practice room</Text>
           <Text style={{ color: C.dim, marginTop: 4, textAlign: 'center' }}>Bots pick at random and guess right about half the time.</Text>
         </View>
       )}
@@ -102,7 +108,14 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
 
       {isHost && (
         <>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>CATEGORIES</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ color: C.dim, fontWeight: '800' }}>
+              DECKS · {cats.length} of {CATEGORIES.length}
+            </Text>
+            <Pressable onPress={() => setAll(cats.length < CATEGORIES.length)} hitSlop={10}>
+              <Text style={{ color: C.accent2, fontWeight: '800' }}>{cats.length < CATEGORIES.length ? 'Select all' : 'Clear'}</Text>
+            </Pressable>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {CATEGORIES.map((c) => {
               const on = cats.includes(c);
@@ -123,7 +136,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             })}
           </View>
           {short && (
-            <Text style={{ color: C.dim, fontSize: 12 }}>A few questions from other categories will top up the game.</Text>
+            <Text style={{ color: C.dim, fontSize: 12 }}>A few questions from other decks will top up the game.</Text>
           )}
         </>
       )}

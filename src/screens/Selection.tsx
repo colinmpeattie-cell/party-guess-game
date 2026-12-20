@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import type { RoomState } from '../game/types.ts';
@@ -81,7 +82,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       <Screen>
         {header}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-          <Text style={{ fontSize: 64 }}>🔒</Text>
+          <Ionicons name="lock-closed" size={64} color={C.text} />
           <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>You’re locked in</Text>
           {waiting.length > 0 && (
             <>

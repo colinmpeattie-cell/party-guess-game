@@ -38,13 +38,13 @@ export function calloutFor(players: Player[]): Callout | null {
 export function calloutText(c: Callout): string {
   switch (c.kind) {
     case 'newLeader':
-      return `👑 New leader: ${c.player.name}!`;
+      return `New leader: ${c.player.name}!`;
     case 'climber':
-      return `🚀 ${c.player.name} climbed ${c.places} place${c.places > 1 ? 's' : ''}`;
+      return `${c.player.name} climbed ${c.places} place${c.places > 1 ? 's' : ''}`;
     case 'onFire':
-      return `🔥 ${c.player.name} is on fire: ${c.player.streak} in a row`;
+      return `${c.player.name} is on fire: ${c.player.streak} in a row`;
     case 'loser':
-      return `😬 Ouch, ${c.player.name}`;
+      return `Ouch, ${c.player.name}`;
   }
 }
 

@@ -15,7 +15,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   const me = s.players.find((p) => p.id === meId)!;
   const other = s.mode === 'duos' ? s.players.find((p) => p.id !== meId) : undefined;
   const top = standings(s.players).slice(0, 3);
-  const medals = ['🥇', '🥈', '🥉'];
+  const medals = [C.gold, '#C0C7D1', '#CD7F32'];
 
   return (
     <View
@@ -72,7 +72,9 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
                 gap: 12 * u,
               }}
             >
-              <Text style={{ fontSize: 30 * u }}>{medals[p.rank - 1] ?? '🎉'}</Text>
+              <View style={{ width: 34 * u, height: 34 * u, borderRadius: 17 * u, backgroundColor: medals[p.rank - 1] ?? C.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: C.bg, fontWeight: '900', fontSize: 18 * u }}>{p.rank}</Text>
+              </View>
               <Avatar avatar={p.avatar} size={52 * u} />
               <Text style={{ color: C.text, fontWeight: '900', fontSize: 20 * u, flex: 1 }} numberOfLines={1}>
                 {p.name}
@@ -90,7 +92,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
 
       <View>
         <Text style={{ color: C.dim, fontSize: 14 * u, fontWeight: '700' }}>{s.players.length} players · {s.questions.filter((q) => !q.dropped).length} questions</Text>
-        <Text style={{ color: C.text, fontSize: 16 * u, fontWeight: '900', marginTop: 2 * u }}>Think you know your friends? Play us 👀</Text>
+        <Text style={{ color: C.text, fontSize: 16 * u, fontWeight: '900', marginTop: 2 * u }}>Think you know your friends? Play us.</Text>
       </View>
     </View>
   );

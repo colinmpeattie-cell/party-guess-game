@@ -6,12 +6,11 @@ import { feel, loadFxSettings, saveFxSettings } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { AVATAR_COLORS, AVATAR_EMOJI, C } from '../ui/theme.ts';
+import { AVATAR_COLORS, C } from '../ui/theme.ts';
 
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState(() => AVATAR_EMOJI[Math.floor(Math.random() * AVATAR_EMOJI.length)]);
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
 
   const [fx, setFx] = useState({ sound: true, haptics: true });
@@ -28,11 +27,11 @@ export default function ProfileScreen() {
     loadProfile().then((p) => {
       if (!p) return;
       setName(p.name);
-      setEmoji(p.avatar.emoji);
       setColor(p.avatar.color);
     });
   }, []);
 
+  const emoji = name.trim().charAt(0).toUpperCase() || '?';
   const save = async () => {
     await saveProfile({ name: name.trim(), avatar: { emoji, color } });
     if (next) router.replace(next as any);
@@ -54,27 +53,6 @@ export default function ProfileScreen() {
         autoCapitalize="words"
         style={{ backgroundColor: C.card, color: C.text, fontSize: 22, fontWeight: '700', padding: 16, borderRadius: 14, marginBottom: 20 }}
       />
-      <Text style={{ color: C.dim, fontWeight: '800', marginBottom: 8 }}>CHARACTER</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-        {AVATAR_EMOJI.map((e) => (
-          <Pressable key={e} onPress={() => setEmoji(e)}>
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 14,
-                backgroundColor: e === emoji ? C.cardHi : C.card,
-                borderWidth: e === emoji ? 2 : 0,
-                borderColor: C.accent2,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 30 }}>{e}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
       <Text style={{ color: C.dim, fontWeight: '800', marginBottom: 8 }}>COLOR</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
         {AVATAR_COLORS.map((c) => (
