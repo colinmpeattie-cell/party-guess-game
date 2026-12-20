@@ -1,0 +1,116 @@
+// Callouts, recaps and Duos stats, worked out from the public room state.
+
+import type { Player, RoomState, RoundQuestion } from './types.ts';
+
+export type Callout =
+  | { kind: 'newLeader'; player: Player }
+  | { kind: 'climber'; player: Player; places: number }
+  | { kind: 'onFire'; player: Player }
+  | { kind: 'loser'; player: Player; places: number };
+
+/** One callout per question, in the design doc's priority order. */
+export function calloutFor(players: Player[]): Callout | null {
+  // A new sole leader: first now, and was not alone in first before (a tie at the start counts).
+  const leaders = players.filter((p) => p.rank === 1);
+  const prevLeaders = players.filter((p) => p.prevRank === 1);
+  const leader = leaders.length === 1 ? leaders[0] : null;
+  if (leader && leader.lastDelta > 0 && (leader.prevRank !== 1 || prevLeaders.length > 1)) {
+    return { kind: 'newLeader', player: leader };
+  }
+
+  const climbers = players
+    .map((p) => ({ player: p, places: p.prevRank - p.rank }))
+    .filter((c) => c.places > 0)
+    .sort((a, b) => b.places - a.places);
+  if (climbers.length) return { kind: 'climber', ...climbers[0] };
+
+  const hot = players.filter((p) => p.streak >= 3 && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
+  if (hot) return { kind: 'onFire', player: hot };
+
+  const losers = players
+    .map((p) => ({ player: p, places: p.rank - p.prevRank }))
+    .filter((c) => c.places > 0)
+    .sort((a, b) => b.places - a.places);
+  if (losers.length) return { kind: 'loser', ...losers[0] };
+  return null;
+}
+
+export function calloutText(c: Callout): string {
+  switch (c.kind) {
+    case 'newLeader':
+      return `👑 New leader: ${c.player.name}!`;
+    case 'climber':
+      return `🚀 ${c.player.name} climbed ${c.places} place${c.places > 1 ? 's' : ''}`;
+    case 'onFire':
+      return `🔥 ${c.player.name} is on fire: ${c.player.streak} in a row`;
+    case 'loser':
+      return `😬 Ouch, ${c.player.name}`;
+  }
+}
+
+function answered(qs: RoundQuestion[]): RoundQuestion[] {
+  return qs.filter((q) => !q.dropped && q.results);
+}
+
+export interface RoundRecap {
+  bestGuesser: { player: Player; points: number } | null;
+  bestKnown: { player: Player; pct: number } | null;
+  mystery: { player: Player; pct: number } | null;
+}
+
+export function roundRecap(s: RoomState, round: number): RoundRecap {
+  const qs = answered(s.questions.filter((q) => q.round === round));
+  const byId = new Map(s.players.map((p) => [p.id, p]));
+
+  const points = new Map<string, number>();
+  for (const q of qs) {
+    for (const [pid, r] of Object.entries(q.results!)) points.set(pid, (points.get(pid) ?? 0) + r.points);
+  }
+  let bestGuesser: RoundRecap['bestGuesser'] = null;
+  for (const [pid, pts] of points) {
+    const player = byId.get(pid);
+    if (player && pts > 0 && (!bestGuesser || pts > bestGuesser.points)) bestGuesser = { player, points: pts };
+  }
+
+  const known = new Map<string, { right: number; total: number }>();
+  for (const q of qs) {
+    const k = known.get(q.driverId) ?? { right: 0, total: 0 };
+    for (const r of Object.values(q.results!)) {
+      k.total += 1;
+      if (r.correct) k.right += 1;
+    }
+    known.set(q.driverId, k);
+  }
+  const drivers = [...known.entries()]
+    .filter(([, k]) => k.total > 0)
+    .map(([pid, k]) => ({ player: byId.get(pid)!, pct: Math.round((100 * k.right) / k.total) }))
+    .filter((d) => d.player);
+  drivers.sort((a, b) => b.pct - a.pct);
+  const bestKnown = drivers[0] ?? null;
+  const mystery = drivers.length > 1 ? drivers[drivers.length - 1] : null;
+  return { bestGuesser, bestKnown, mystery: mystery && mystery.pct < (bestKnown?.pct ?? 0) ? mystery : null };
+}
+
+/** Percentage of `driverId`'s questions that `guesserId` got right, over the whole game. */
+export function knowsPct(s: RoomState, guesserId: string, driverId: string): number | null {
+  const qs = answered(s.questions).filter((q) => q.driverId === driverId && q.results![guesserId]);
+  if (!qs.length) return null;
+  const right = qs.filter((q) => q.results![guesserId].correct).length;
+  return Math.round((100 * right) / qs.length);
+}
+
+export function currentQuestion(s: RoomState): RoundQuestion | null {
+  if (s.status !== 'playing') return null;
+  return s.questions.find((q) => q.round === s.round && q.idx === s.qIndex) ?? null;
+}
+
+/** Players who still have questions to pick in the current selection phase. */
+export function waitingOn(s: RoomState): Player[] {
+  if (s.status !== 'selecting') return [];
+  const ids = new Set(s.questions.filter((q) => q.round === s.round && !q.locked).map((q) => q.driverId));
+  return s.players.filter((p) => ids.has(p.id));
+}
+
+export function standings(players: Player[]): Player[] {
+  return [...players].sort((a, b) => a.rank - b.rank || b.score - a.score || a.seat - b.seat);
+}

@@ -1,0 +1,204 @@
+// Online games over Supabase. The database runs the rules (supabase/schema.sql);
+// this file reads the public state, listens for changes, and calls the
+// database functions. Any phone can nudge the clock with `tick` once a phase
+// has run out, so the game never depends on one phone staying awake.
+
+import 'react-native-url-polyfill/auto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Avatar, Mode, Player, RoomState, RoundQuestion } from '../game/types.ts';
+import { GRACE_MS } from '../game/rules.ts';
+import type { GameBackend } from './types.ts';
+
+const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+
+export const onlineConfigured = Boolean(URL && KEY);
+
+let client: SupabaseClient | null = null;
+function db(): SupabaseClient {
+  if (!onlineConfigured) throw new Error('Online play is not set up yet. Add the Supabase keys to .env (see README).');
+  client ??= createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  return client;
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await db().rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data as T;
+}
+
+interface Joined {
+  code: string;
+  player_id: string;
+  token: string;
+}
+
+export async function createOnline(name: string, avatar: Avatar, mode: Mode): Promise<GameBackend> {
+  const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode });
+  return connect(j);
+}
+
+export async function joinOnline(code: string, name: string, avatar: Avatar): Promise<GameBackend> {
+  const j = await rpc<Joined>('join_room', { p_code: code, p_name: name, p_avatar: avatar });
+  return connect(j);
+}
+
+const ms = (t: string | null) => (t ? Date.parse(t) : 0);
+
+function toPlayer(r: any): Player {
+  return {
+    id: r.id,
+    name: r.name,
+    avatar: r.avatar,
+    seat: r.seat,
+    isHost: r.is_host,
+    score: r.score,
+    streak: r.streak,
+    lastDelta: r.last_delta,
+    prevRank: r.prev_rank,
+    rank: r.rank,
+  };
+}
+
+function toQuestion(r: any): RoundQuestion {
+  return {
+    round: r.round,
+    idx: r.idx,
+    driverId: r.driver_id,
+    questionId: r.question_id,
+    locked: r.locked,
+    dropped: r.dropped,
+    answer: r.answer,
+    guessedIds: r.guessed_ids ?? [],
+    results: r.results,
+  };
+}
+
+async function connect(j: Joined): Promise<GameBackend> {
+  const sb = db();
+  const { code, player_id: playerId, token } = j;
+  const listeners = new Set<() => void>();
+  let state: RoomState | null = null;
+  let offset = 0; // server clock minus local clock
+  let closed = false;
+
+  // Estimate the server clock from the quickest of a few round trips.
+  async function syncClock() {
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const t0 = Date.now();
+      const server = Number(await rpc<number>('server_now', {}));
+      const t1 = Date.now();
+      if (t1 - t0 < best) {
+        best = t1 - t0;
+        offset = server - (t0 + t1) / 2;
+      }
+    }
+  }
+
+  let loading = false;
+  let dirty = false;
+  async function refresh() {
+    if (closed) return;
+    if (loading) {
+      dirty = true;
+      return;
+    }
+    loading = true;
+    try {
+      const [room, players, questions] = await Promise.all([
+        sb.from('rooms').select('*').eq('code', code).single(),
+        sb.from('players').select('*').eq('room_code', code).order('seat'),
+        sb.from('round_questions').select('*').eq('room_code', code).order('round').order('idx'),
+      ]);
+      if (room.error) throw room.error;
+      const r = room.data;
+      state = {
+        code,
+        hostId: r.host_id,
+        mode: r.mode,
+        status: r.status,
+        round: r.round,
+        qIndex: r.q_index,
+        phase: r.phase,
+        phaseStartedAt: ms(r.phase_started_at),
+        phaseEndsAt: ms(r.phase_ends_at),
+        players: (players.data ?? []).map(toPlayer),
+        questions: (questions.data ?? []).map(toQuestion),
+      };
+      listeners.forEach((l) => l());
+    } catch (e) {
+      console.warn('refresh failed', e);
+    } finally {
+      loading = false;
+      if (dirty) {
+        dirty = false;
+        refresh();
+      }
+    }
+  }
+
+  const channel = sb
+    .channel(`room-${code}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_code=eq.${code}` }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'round_questions', filter: `room_code=eq.${code}` }, refresh)
+    .subscribe();
+
+  await Promise.all([syncClock().catch(() => {}), refresh()]);
+
+  const now = () => Date.now() + offset;
+
+  // Nudge the server when the current phase should be over.
+  let lastTick = 0;
+  const ticker = setInterval(() => {
+    if (!state || state.status === 'lobby' || state.status === 'finished') return;
+    const grace = state.status === 'selecting' || state.phase === 'guess' ? GRACE_MS : 0;
+    const t = now();
+    if (t >= state.phaseEndsAt + grace + 100 && Date.now() - lastTick > 700) {
+      lastTick = Date.now();
+      rpc('tick', { p_code: code }).then(refresh, (e) => console.warn('tick failed', e));
+    }
+  }, 200);
+
+  // Safety net in case a realtime event is missed.
+  const poll = setInterval(refresh, 3000);
+
+  const auth = { p_player: playerId, p_token: token };
+
+  return {
+    kind: 'online',
+    code,
+    playerId,
+    getState: () => state,
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    now,
+    async setMode(mode) {
+      await rpc('set_mode', { ...auth, p_mode: mode });
+      refresh();
+    },
+    async startGame(ids) {
+      await rpc('start_game', { ...auth, p_question_ids: ids });
+      refresh();
+    },
+    async lockPick(round, idx, choice) {
+      await rpc('lock_pick', { ...auth, p_round: round, p_idx: idx, p_choice: choice });
+      refresh();
+    },
+    async submitGuess(round, idx, choice) {
+      await rpc('submit_guess', { ...auth, p_round: round, p_idx: idx, p_choice: choice });
+      refresh();
+    },
+    async leave() {
+      closed = true;
+      clearInterval(ticker);
+      clearInterval(poll);
+      listeners.clear();
+      sb.removeChannel(channel);
+      await rpc('leave_room', auth).catch(() => {});
+    },
+  };
+}
