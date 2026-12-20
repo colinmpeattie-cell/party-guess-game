@@ -57,3 +57,28 @@ export async function loadProfile(): Promise<Profile | null> {
 export async function saveProfile(p: Profile): Promise<void> {
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(p));
 }
+
+// Recently used questions and the host's category choice, so new games feel fresh.
+const RECENT_KEY = 'recentQuestions.v1';
+const CATS_KEY = 'categories.v1';
+const RECENT_MAX = 120;
+
+export async function loadRecent(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(RECENT_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+export async function rememberQuestions(ids: string[]): Promise<void> {
+  const recent = await loadRecent();
+  const next = [...ids, ...recent.filter((id) => !ids.includes(id))].slice(0, RECENT_MAX);
+  await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next));
+}
+
+export async function loadCategories(): Promise<string[] | null> {
+  const raw = await AsyncStorage.getItem(CATS_KEY);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function saveCategories(c: string[]): Promise<void> {
+  await AsyncStorage.setItem(CATS_KEY, JSON.stringify(c));
+}

@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import QRCode from 'react-native-qrcode-svg';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { startError } from '../game/engine.ts';
-import { pickGameQuestions } from '../game/content.ts';
-import { setGame } from '../backend/store.ts';
+import { CATEGORIES, pickGameQuestions, questionsAvailable } from '../game/content.ts';
+import { loadCategories, loadRecent, rememberQuestions, saveCategories, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -17,13 +17,26 @@ import { C } from '../ui/theme.ts';
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
+  const [cats, setCats] = useState<string[]>([...CATEGORIES]);
+  useEffect(() => {
+    loadCategories().then((c) => c && c.length && setCats(c.filter((x) => (CATEGORIES as readonly string[]).includes(x))));
+  }, []);
+  const toggleCat = (c: string) => {
+    const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
+    if (!next.length) return;
+    setCats(next);
+    saveCategories(next);
+  };
+  const short = questionsAvailable(cats) < 8;
   const err = startError(s);
   const joinUrl = Linking.createURL('join', { queryParams: { code: s.code } });
 
   const start = async () => {
     setBusy(true);
     try {
-      await game.startGame(pickGameQuestions());
+      const ids = pickGameQuestions(cats, await loadRecent());
+      await game.startGame(ids);
+      rememberQuestions(ids);
     } catch (e: any) {
       Alert.alert('Could not start', e.message ?? String(e));
     } finally {
@@ -66,6 +79,34 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
           { value: 'duos', label: 'Duos', sub: '2 players' },
         ]}
       />
+
+      {isHost && (
+        <>
+          <Text style={{ color: C.dim, fontWeight: '800' }}>CATEGORIES</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {CATEGORIES.map((c) => {
+              const on = cats.includes(c);
+              return (
+                <Pressable
+                  key={c}
+                  onPress={() => toggleCat(c)}
+                  style={{
+                    paddingVertical: 10,
+                    paddingHorizontal: 14,
+                    borderRadius: 999,
+                    backgroundColor: on ? C.accent2 : C.card,
+                  }}
+                >
+                  <Text style={{ color: on ? C.bg : C.dim, fontWeight: '800' }}>{c}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {short && (
+            <Text style={{ color: C.dim, fontSize: 12 }}>A few questions from other categories will top up the game.</Text>
+          )}
+        </>
+      )}
 
       <Text style={{ color: C.dim, fontWeight: '800' }}>PLAYERS ({s.players.length}/{s.mode === 'duos' ? 2 : 8})</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
