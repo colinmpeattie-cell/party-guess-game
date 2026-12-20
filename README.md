@@ -6,18 +6,22 @@ Built with React Native + Expo (SDK 58) and Supabase. It runs in **Expo Go**, so
 
 ## What's in the beta
 
-- Rooms with a 4-letter code and a QR code to join
-- Name and avatar for each player
+- Rooms with a 4-letter code and a QR code to join; the host can remove people from the lobby
+- Name and avatar for each player, plus Sound effects and Vibration switches
 - Party (3 to 8 players) and Duos (2 players) modes
+- Host picks categories; the phone remembers recent questions so back-to-back games don't repeat
 - A 1-minute selection phase before each round where drivers privately lock their picks
 - 3 rounds of 8 questions, guess timers of 8, 7 and 5 seconds, 1x / 2x / 3x points
 - Kahoot-style speed scoring (1,000 down to 500), 1.10x streak bonus capped at 5, no driver points
 - Green / red / grey / gold / purple answer screens with sounds and haptics, ticking for the last 3 seconds
 - Animated leaderboard after every question with one callout (new leader, highest climber, on fire, biggest loser)
 - Round recap (best guesser, best known, biggest mystery) and a final screen; Duos shows "You know Alex 83%"
+- Share result: a 9:16 card for TikTok and Instagram stories
+- Play again with the same group
+- Rejoin after the app closes or the phone locks ("Rejoin room ABCD" on Home); the game stops waiting for anyone who has been gone 15 seconds (shown with 💤)
 - **Practice with bots**: the whole game on one phone, no Supabase needed
 
-Not in the beta, on purpose: payments, ads, browser guests, final colors, name and images. The question pack has 3 categories (Colors, Food, Getaways) with 9 questions per round tier, shown as color swatches and emoji cards until the Higgsfield images are made.
+Not in the beta, on purpose: payments, ads, browser guests, final colors, name and images. The question pack has 5 categories (Colors, Food, Getaways, Pets, Flowers) with 23 questions per round tier, shown as color swatches and emoji cards until the Higgsfield images are made.
 
 ## Try it on your iPhone
 
@@ -52,6 +56,10 @@ Every player's phone needs the app running from the same dev server (each scans 
 - Phones read the public room state and listen for changes over Supabase Realtime. Any phone can nudge the clock forward when a phase runs out, so the game doesn't stall if the host's screen locks.
 - `src/game/rules.ts` has every timer and scoring number. If you change one, change `supabase/schema.sql` too.
 - `src/game/content.ts` is the question pack.
+
+## Testing online play without phones
+
+The online rules were tested end to end against a local Supabase stack (Supabase CLI + Docker) with three browser players, including a player reloading mid-game, a player's phone dying, and Play again. To do the same: `npx supabase start`, run `supabase/schema.sql` against the local database, put the local URL and anon key in `.env.local`, then `npx expo start --web` and open several browser windows.
 
 ## Commands
 

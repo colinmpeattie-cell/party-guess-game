@@ -16,6 +16,8 @@ export interface GameBackend {
   /** Best estimate of the server clock, in ms. */
   now(): number;
   setMode(mode: Mode): Promise<void>;
+  /** Host only, in the lobby. */
+  removePlayer(playerId: string): Promise<void>;
   startGame(questionIds: string[]): Promise<void>;
   lockPick(round: number, idx: number, choice: number): Promise<void>;
   submitGuess(round: number, idx: number, choice: number): Promise<void>;

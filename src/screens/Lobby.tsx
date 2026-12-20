@@ -28,7 +28,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     saveCategories(next);
   };
   const short = questionsAvailable(cats) < 8;
-  const err = startError(s);
+  // Phones that wandered off don't count toward the player minimum.
+  const err = startError({ ...s, players: s.players.filter((p) => !p.away) });
   const joinUrl = Linking.createURL('join', { queryParams: { code: s.code } });
 
   const start = async () => {
@@ -44,10 +45,29 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     }
   };
 
+  const removeAsk = (id: string, name: string) => {
+    const doIt = () => game.removePlayer(id).catch((e) => Alert.alert('Could not remove', e.message));
+    Alert.alert(`Remove ${name}?`, 'They can join again with the code.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: doIt },
+    ]);
+  };
+
+  const removed = !s.players.some((p) => p.id === game.playerId);
+
   const leave = () => {
     setGame(null);
     router.replace('/');
   };
+
+  if (removed) {
+    return (
+      <Screen style={{ justifyContent: 'center', gap: 16 }}>
+        <Text style={{ color: C.text, fontSize: 26, fontWeight: '900', textAlign: 'center' }}>The host removed you from this room</Text>
+        <Button title="Back to home" onPress={leave} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll style={{ gap: 16 }}>
@@ -108,17 +128,25 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </>
       )}
 
-      <Text style={{ color: C.dim, fontWeight: '800' }}>PLAYERS ({s.players.length}/{s.mode === 'duos' ? 2 : 8})</Text>
+      <Text style={{ color: C.dim, fontWeight: '800' }}>
+        PLAYERS ({s.players.length}/{s.mode === 'duos' ? 2 : 8}){isHost && s.players.length > 1 ? ' · tap someone to remove them' : ''}
+      </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {s.players.map((p) => (
-          <View key={p.id} style={{ alignItems: 'center', width: 72 }}>
+          <Pressable
+            key={p.id}
+            disabled={!isHost || p.isHost}
+            onLongPress={() => removeAsk(p.id, p.name)}
+            onPress={() => removeAsk(p.id, p.name)}
+            style={{ alignItems: 'center', width: 72 }}
+          >
             <Avatar avatar={p.avatar} size={56} ring={p.id === game.playerId ? C.accent2 : undefined} />
             <Text style={{ color: C.text, fontWeight: '700', marginTop: 4 }} numberOfLines={1}>
               {p.name}
             </Text>
             {p.isHost && <Text style={{ color: C.gold, fontSize: 11, fontWeight: '800' }}>HOST</Text>}
             {p.away && <Text style={{ color: C.dim, fontSize: 11, fontWeight: '800' }}>AWAY</Text>}
-          </View>
+          </Pressable>
         ))}
       </View>
 

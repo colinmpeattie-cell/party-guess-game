@@ -277,6 +277,16 @@ begin
     and (select status from rooms where code = p.room_code) = 'lobby';
 end $$;
 
+create or replace function public.remove_player(p_player uuid, p_token text, p_target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players;
+begin
+  p := _auth(p_player, p_token);
+  if not p.is_host then raise exception 'Only the host can remove players.'; end if;
+  if (select status from rooms where code = p.room_code) <> 'lobby' then raise exception 'The game has already started.'; end if;
+  delete from players where id = p_target and room_code = p.room_code and not is_host;
+end $$;
+
 create or replace function public.set_mode(p_player uuid, p_token text, p_mode text) returns void
 language plpgsql security definer set search_path = public as $$
 declare p players;
@@ -434,5 +444,5 @@ revoke execute on function public._active(timestamptz), public._guess_ms(int), p
 grant execute on function public.server_now(), public.create_room(text, jsonb, text), public.join_room(text, text, jsonb),
   public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[]),
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text)
+  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;

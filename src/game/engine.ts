@@ -63,6 +63,13 @@ export function joinRoom(room: ServerRoom, id: string, name: string, avatar: Ava
   s.players.push(newPlayer(id, name, avatar, seat, false));
 }
 
+export function removePlayer(room: ServerRoom, playerId: string, targetId: string): void {
+  const s = room.state;
+  if (playerId !== s.hostId) throw new GameError('Only the host can remove players.');
+  if (s.status !== 'lobby') throw new GameError('The game has already started.');
+  s.players = s.players.filter((p) => p.id !== targetId || p.isHost);
+}
+
 export function setMode(room: ServerRoom, playerId: string, mode: Mode): void {
   const s = room.state;
   if (playerId !== s.hostId) throw new GameError('Only the host can change the mode.');

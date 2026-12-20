@@ -92,6 +92,7 @@ export function createPractice(name: string, avatar: Avatar, mode: Mode, botCoun
     },
     now: () => Date.now(),
     setMode: (m) => act(() => engine.setMode(room, me, m)),
+    removePlayer: (id) => act(() => engine.removePlayer(room, me, id)),
     startGame: (ids) => act(() => engine.startGame(room, me, ids, Date.now())),
     lockPick: (r, i, c) => act(() => engine.lockPick(room, me, r, i, c, Date.now())),
     submitGuess: (r, i, c) => act(() => engine.submitGuess(room, me, r, i, c, Date.now())),
