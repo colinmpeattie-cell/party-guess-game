@@ -37,6 +37,7 @@ function Row({ p, me, animate }: { p: Player; me: boolean; animate: boolean }) {
       <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginLeft: 10, flex: 1 }} numberOfLines={1}>
         {p.name}
         {p.streak >= 3 ? ' 🔥' : ''}
+        {p.away ? ' 💤' : ''}
       </Text>
       {animate && p.lastDelta > 0 && (
         <Text style={{ color: C.green, fontWeight: '800', marginRight: 8 }}>+{p.lastDelta.toLocaleString()}</Text>

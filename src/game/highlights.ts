@@ -108,7 +108,7 @@ export function currentQuestion(s: RoomState): RoundQuestion | null {
 export function waitingOn(s: RoomState): Player[] {
   if (s.status !== 'selecting') return [];
   const ids = new Set(s.questions.filter((q) => q.round === s.round && !q.locked).map((q) => q.driverId));
-  return s.players.filter((p) => ids.has(p.id));
+  return s.players.filter((p) => ids.has(p.id) && !p.away);
 }
 
 export function standings(players: Player[]): Player[] {

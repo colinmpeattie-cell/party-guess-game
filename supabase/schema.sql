@@ -42,7 +42,10 @@ create table public.players (
   last_delta int not null default 0,
   prev_rank int not null default 1,
   rank int not null default 1,
-  joined_at timestamptz not null default now()
+  joined_at timestamptz not null default now(),
+  -- Phones check in every few seconds; a player silent for 15 s is "away"
+  -- and the game stops waiting for them.
+  last_seen timestamptz not null default now()
 );
 create index on public.players (room_code);
 
@@ -137,8 +140,12 @@ begin
   select p.* into v from players p join player_secrets s on s.player_id = p.id
    where p.id = p_player and s.token = p_token;
   if not found then raise exception 'You are not in this game.'; end if;
+  update players set last_seen = now() where id = p_player;
   return v;
 end $$;
+
+create or replace function public._active(p_last_seen timestamptz) returns boolean
+language sql stable as $$ select p_last_seen > now() - interval '15 seconds' $$;
 
 create or replace function public._set_phase(p_code text, p_status text, p_phase text, p_ms int) returns void
 language sql security definer set search_path = public as $$
@@ -287,6 +294,8 @@ begin
   select * into r from rooms where code = p.room_code for update;
   if not p.is_host then raise exception 'Only the host can start.'; end if;
   if r.status <> 'lobby' then raise exception 'The game has already started.'; end if;
+  -- Phones that left the lobby without tapping Leave don't get a seat.
+  delete from players where room_code = r.code and not is_host and not _active(last_seen);
   select array_agg(id order by seat) into v_ids from players where room_code = r.code;
   v_n := array_length(v_ids, 1);
   if r.mode = 'duos' and v_n <> 2 then raise exception 'Duos needs exactly 2 players.'; end if;
@@ -312,7 +321,9 @@ begin
   if q.locked then raise exception 'Already locked.'; end if;
   insert into picks values (r.code, p_round, p_idx, p_choice);
   update round_questions set locked = true where room_code = r.code and round = p_round and idx = p_idx;
-  if not exists (select 1 from round_questions where room_code = r.code and round = p_round and not locked) then
+  -- Start as soon as every phone that's still here has locked in.
+  if not exists (select 1 from round_questions q2 join players d on d.id = q2.driver_id
+                  where q2.room_code = r.code and q2.round = p_round and not q2.locked and _active(d.last_seen)) then
     perform _start_round_play(r.code);
   end if;
 end $$;
@@ -333,12 +344,23 @@ begin
   insert into guesses values (r.code, p_round, p_idx, p.id, p_choice, now());
   update round_questions set guessed_ids = array_append(guessed_ids, p.id)
    where room_code = r.code and round = p_round and idx = p_idx;
-  if (select count(*) from guesses where room_code = r.code and round = p_round and idx = p_idx)
-     >= (select count(*) from players where room_code = r.code) - 1 then
+  -- Reveal as soon as every guesser who's still here has answered.
+  if not exists (select 1 from players pl
+                  where pl.room_code = r.code and pl.id <> q.driver_id and _active(pl.last_seen)
+                    and not exists (select 1 from guesses g where g.room_code = r.code and g.round = p_round
+                                      and g.idx = p_idx and g.player_id = pl.id)) then
     perform _reveal_answer(r.code);
   end if;
 exception when unique_violation then
   raise exception 'Already guessed.';
+end $$;
+
+-- Phones call this every few seconds so the game knows who is still here.
+create or replace function public.heartbeat(p_player uuid, p_token text) returns bigint
+language plpgsql security definer set search_path = public as $$
+begin
+  perform _auth(p_player, p_token);
+  return _ms(now());
 end $$;
 
 -- A driver's own locked picks, so their screen can show them after a reconnect.
@@ -390,12 +412,12 @@ begin
 end $$;
 
 -- Only the public API is callable from the app.
-revoke execute on function public._guess_ms(int), public._mult(int), public._points(numeric, int, int), public._ms(timestamptz),
+revoke execute on function public._active(timestamptz), public._guess_ms(int), public._mult(int), public._points(numeric, int, int), public._ms(timestamptz),
   public._auth(uuid, text), public._set_phase(text, text, text, int), public._begin_selection(text, int),
   public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._new_code()
   from public, anon, authenticated;
 grant execute on function public.server_now(), public.create_room(text, jsonb, text), public.join_room(text, text, jsonb),
   public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[]),
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.my_picks(uuid, text), public.rejoin(uuid, text)
+  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text)
   to anon, authenticated;

@@ -32,7 +32,8 @@
         {
           "cameraPermission": "Scan a room QR code to join a game."
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "partyguess",
     "experiments": {

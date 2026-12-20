@@ -81,8 +81,9 @@ export async function joinOnline(code: string, name: string, avatar: Avatar): Pr
 
 const ms = (t: string | null) => (t ? Date.parse(t) : 0);
 
-function toPlayer(r: any): Player {
+function toPlayer(r: any, serverNow: number): Player {
   return {
+    away: serverNow - ms(r.last_seen) > 15_000,
     id: r.id,
     name: r.name,
     avatar: r.avatar,
@@ -159,7 +160,7 @@ async function connect(j: Joined): Promise<GameBackend> {
         phase: r.phase,
         phaseStartedAt: ms(r.phase_started_at),
         phaseEndsAt: ms(r.phase_ends_at),
-        players: (players.data ?? []).map(toPlayer),
+        players: (players.data ?? []).map((p) => toPlayer(p, Date.now() + offset)),
         questions: (questions.data ?? []).map(toQuestion),
       };
       listeners.forEach((l) => l());
@@ -215,6 +216,11 @@ async function connect(j: Joined): Promise<GameBackend> {
   // Safety net in case a realtime event is missed.
   const poll = setInterval(refresh, 3000);
 
+  // Tell the server this phone is still here.
+  const beat = setInterval(() => {
+    if (AppState.currentState === 'active') rpc('heartbeat', { p_player: playerId, p_token: token }).catch(() => {});
+  }, 4000);
+
   const auth = { p_player: playerId, p_token: token };
 
   return {
@@ -247,6 +253,7 @@ async function connect(j: Joined): Promise<GameBackend> {
       closed = true;
       clearInterval(ticker);
       clearInterval(poll);
+      clearInterval(beat);
       appState.remove();
       listeners.clear();
       await forgetSeat();

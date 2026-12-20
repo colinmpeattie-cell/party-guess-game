@@ -4,6 +4,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SOURCES = {
   ding: require('../../assets/sounds/ding.wav'),
@@ -18,7 +19,23 @@ export type Sound = keyof typeof SOURCES;
 
 const players = new Map<Sound, AudioPlayer>();
 
+// Player settings: sound and haptics can each be turned off.
+export const fxSettings = { sound: true, haptics: true };
+const FX_KEY = 'fxSettings.v1';
+
+export async function loadFxSettings() {
+  const raw = await AsyncStorage.getItem(FX_KEY);
+  if (raw) Object.assign(fxSettings, JSON.parse(raw));
+  return { ...fxSettings };
+}
+
+export async function saveFxSettings(next: Partial<typeof fxSettings>) {
+  Object.assign(fxSettings, next);
+  await AsyncStorage.setItem(FX_KEY, JSON.stringify(fxSettings));
+}
+
 export function initFeedback() {
+  loadFxSettings().catch(() => {});
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   for (const [name, src] of Object.entries(SOURCES)) {
     try {
@@ -31,7 +48,7 @@ export function initFeedback() {
 
 export function play(name: Sound) {
   const p = players.get(name);
-  if (!p) return;
+  if (!p || !fxSettings.sound) return;
   try {
     p.seekTo(0).catch(() => {});
     p.play();
@@ -43,7 +60,7 @@ const canBuzz = Platform.OS === 'ios' || Platform.OS === 'android';
 const { ImpactFeedbackStyle: S } = Haptics;
 
 async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
-  if (!canBuzz) return;
+  if (!canBuzz || !fxSettings.haptics) return;
   for (const s of steps) {
     if (typeof s === 'number') await wait(s);
     else await Haptics.impactAsync(s).catch(() => {});

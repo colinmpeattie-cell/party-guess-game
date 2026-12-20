@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
+import { feel, loadFxSettings, saveFxSettings } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -12,6 +13,16 @@ export default function ProfileScreen() {
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState(() => AVATAR_EMOJI[Math.floor(Math.random() * AVATAR_EMOJI.length)]);
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
+
+  const [fx, setFx] = useState({ sound: true, haptics: true });
+  useEffect(() => {
+    loadFxSettings().then(setFx);
+  }, []);
+  const toggleFx = (k: 'sound' | 'haptics', v: boolean) => {
+    const next = { ...fx, [k]: v };
+    setFx(next);
+    saveFxSettings(next).then(() => v && feel('correct'));
+  };
 
   useEffect(() => {
     loadProfile().then((p) => {
@@ -72,6 +83,17 @@ export default function ProfileScreen() {
           </Pressable>
         ))}
       </View>
+      <Text style={{ color: C.dim, fontWeight: '800', marginBottom: 8 }}>SETTINGS</Text>
+      {(['sound', 'haptics'] as const).map((k) => (
+        <View
+          key={k}
+          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 8 }}
+        >
+          <Text style={{ color: C.text, fontWeight: '700', fontSize: 16 }}>{k === 'sound' ? 'Sound effects' : 'Vibration'}</Text>
+          <Switch value={fx[k]} onValueChange={(v) => toggleFx(k, v)} trackColor={{ true: C.accent2, false: C.cardHi }} />
+        </View>
+      ))}
+      <View style={{ height: 20 }} />
       <Button title="Save" onPress={save} disabled={!name.trim()} />
     </Screen>
   );

@@ -20,6 +20,8 @@ export interface Player {
   /** Rank before the last answered question (1 = first). */
   prevRank: number;
   rank: number;
+  /** Online only: the phone hasn't checked in for a while, so the game stops waiting for them. */
+  away?: boolean;
 }
 
 export interface GuessResult {

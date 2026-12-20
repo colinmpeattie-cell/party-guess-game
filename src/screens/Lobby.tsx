@@ -117,6 +117,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               {p.name}
             </Text>
             {p.isHost && <Text style={{ color: C.gold, fontSize: 11, fontWeight: '800' }}>HOST</Text>}
+            {p.away && <Text style={{ color: C.dim, fontSize: 11, fontWeight: '800' }}>AWAY</Text>}
           </View>
         ))}
       </View>

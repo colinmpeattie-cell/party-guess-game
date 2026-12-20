@@ -8,6 +8,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { ShareButton } from '../ui/ShareCard.tsx';
 import { C } from '../ui/theme.ts';
 
 export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
@@ -57,6 +58,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
 
       <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
       <View style={{ flex: 1 }} />
+      <ShareButton s={s} meId={game.playerId} />
       <Button title="Back to home" onPress={home} />
     </Screen>
   );
