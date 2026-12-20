@@ -93,6 +93,11 @@ alter table public.round_questions enable row level security;
 alter table public.picks enable row level security;
 alter table public.guesses enable row level security;
 
+-- Explicit grants, in case the project doesn't expose new tables automatically.
+grant usage on schema public to anon, authenticated;
+grant select on public.rooms, public.players, public.round_questions to anon, authenticated;
+revoke all on public.player_secrets, public.picks, public.guesses from anon, authenticated;
+
 create policy "read rooms" on public.rooms for select using (true);
 create policy "read players" on public.players for select using (true);
 create policy "read round questions" on public.round_questions for select using (true);
@@ -226,7 +231,7 @@ end $$;
 
 -- ── Public API (called by the app) ────────────────────────────────
 create or replace function public.server_now() returns bigint
-language sql stable as $$ select public._ms(now()) $$;
+language sql stable as $$ select (extract(epoch from now()) * 1000)::bigint $$;
 
 create or replace function public.create_room(p_name text, p_avatar jsonb, p_mode text) returns json
 language plpgsql security definer set search_path = public as $$
@@ -336,6 +341,27 @@ exception when unique_violation then
   raise exception 'Already guessed.';
 end $$;
 
+-- A driver's own locked picks, so their screen can show them after a reconnect.
+create or replace function public.my_picks(p_player uuid, p_token text) returns json
+language plpgsql security definer set search_path = public as $$
+declare p players;
+begin
+  p := _auth(p_player, p_token);
+  return coalesce((select json_agg(json_build_object('round', k.round, 'idx', k.idx, 'choice', k.choice))
+    from picks k join round_questions q using (room_code, round, idx)
+   where q.room_code = p.room_code and q.driver_id = p.id), '[]'::json);
+end $$;
+
+-- Checks a saved seat is still valid before rejoining.
+create or replace function public.rejoin(p_player uuid, p_token text) returns json
+language plpgsql security definer set search_path = public as $$
+declare p players; r rooms;
+begin
+  p := _auth(p_player, p_token);
+  select * into r from rooms where code = p.room_code;
+  return json_build_object('code', r.code, 'status', r.status);
+end $$;
+
 -- Any phone may call tick; it advances one step only once the phase has run out.
 create or replace function public.tick(p_code text) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -370,5 +396,6 @@ revoke execute on function public._guess_ms(int), public._mult(int), public._poi
   from public, anon, authenticated;
 grant execute on function public.server_now(), public.create_room(text, jsonb, text), public.join_room(text, text, jsonb),
   public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[]),
-  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text)
+  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
+  public.my_picks(uuid, text), public.rejoin(uuid, text)
   to anon, authenticated;

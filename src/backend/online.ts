@@ -8,6 +8,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Avatar, Mode, Player, RoomState, RoundQuestion } from '../game/types.ts';
 import { GRACE_MS } from '../game/rules.ts';
 import type { GameBackend } from './types.ts';
+import { AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { myPicks } from './store.ts';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
@@ -33,13 +36,46 @@ interface Joined {
   token: string;
 }
 
+// The seat this phone holds in an online game, so it can rejoin after the
+// app is closed or the phone locks.
+const SEAT_KEY = 'onlineSeat.v1';
+
+export async function savedSeat(): Promise<Joined | null> {
+  const raw = await AsyncStorage.getItem(SEAT_KEY);
+  return raw ? (JSON.parse(raw) as Joined) : null;
+}
+
+export async function forgetSeat(): Promise<void> {
+  await AsyncStorage.removeItem(SEAT_KEY);
+}
+
+/** Rejoin the saved game if it is still running. Returns null if there is nothing to rejoin. */
+export async function resumeOnline(): Promise<GameBackend | null> {
+  if (!onlineConfigured) return null;
+  const seat = await savedSeat();
+  if (!seat) return null;
+  try {
+    const r = await rpc<{ code: string; status: string }>('rejoin', { p_player: seat.player_id, p_token: seat.token });
+    if (!r?.code || r.status === 'finished') {
+      await forgetSeat();
+      return null;
+    }
+  } catch {
+    await forgetSeat();
+    return null;
+  }
+  return connect(seat);
+}
+
 export async function createOnline(name: string, avatar: Avatar, mode: Mode): Promise<GameBackend> {
   const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode });
+  await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
   return connect(j);
 }
 
 export async function joinOnline(code: string, name: string, avatar: Avatar): Promise<GameBackend> {
   const j = await rpc<Joined>('join_room', { p_code: code, p_name: name, p_avatar: avatar });
+  await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
   return connect(j);
 }
 
@@ -145,7 +181,22 @@ async function connect(j: Joined): Promise<GameBackend> {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'round_questions', filter: `room_code=eq.${code}` }, refresh)
     .subscribe();
 
-  await Promise.all([syncClock().catch(() => {}), refresh()]);
+  async function loadMyPicks() {
+    try {
+      const rows = await rpc<{ round: number; idx: number; choice: number }[]>('my_picks', { p_player: playerId, p_token: token });
+      for (const r of rows ?? []) myPicks.set(`${r.round}:${r.idx}`, r.choice);
+    } catch {}
+  }
+
+  await Promise.all([syncClock().catch(() => {}), refresh(), loadMyPicks()]);
+
+  // Coming back from a locked screen or another app: resync the clock and state.
+  const appState = AppState.addEventListener('change', (st) => {
+    if (st === 'active' && !closed) {
+      syncClock().catch(() => {});
+      refresh();
+    }
+  });
 
   const now = () => Date.now() + offset;
 
@@ -196,7 +247,9 @@ async function connect(j: Joined): Promise<GameBackend> {
       closed = true;
       clearInterval(ticker);
       clearInterval(poll);
+      appState.remove();
       listeners.clear();
+      await forgetSeat();
       sb.removeChannel(channel);
       await rpc('leave_room', auth).catch(() => {});
     },
