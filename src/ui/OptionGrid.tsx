@@ -8,7 +8,7 @@ const GAP = 10;
 
 /**
  * The four options as a 2x2 grid that fills the space it is given: cards get
- * the full width and grow taller to use the height, up to a 5:8 portrait.
+ * the full width and stretch to fill all the height; images crop to fit.
  */
 export function OptionGrid({
   options,
@@ -25,7 +25,7 @@ export function OptionGrid({
 }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const w = Math.floor((box.w - GAP) / 2);
-  const h = Math.floor(Math.min((box.h - GAP) / 2, w * 1.6));
+  const h = Math.floor((box.h - GAP) / 2);
   return (
     <View style={{ flex: 1, minHeight: 200 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {w > 0 && (

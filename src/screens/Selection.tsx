@@ -102,16 +102,14 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const meta = getQuestion(current.questionId);
   return (
     <Screen>
-      {header}
-      <Text style={{ color: C.dim, fontWeight: '700' }}>
-        {t('Question {n} of {total} · only you can see this', { n: mine.length - todo.length + 1, total: mine.length })}
-      </Text>
-      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginVertical: 10 }}>{meta.pick}</Text>
-
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ color: C.accent2, fontSize: 20, fontWeight: '900' }}>{t('Pick your answer')}</Text>
+        <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
+      </View>
+      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginVertical: 12 }}>{meta.pick}</Text>
       <OptionGrid options={meta.options} selected={page} onPick={setPage} />
       <View style={{ height: 14 }} />
-      <Button title={t("That's me: #{n} {label}", { n: page + 1, label: meta.options[page].label })} onPress={lock} busy={busy} />
-      <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center', marginTop: 8 }}>{t('Tap your answer, then lock it in. Locked picks can’t be changed.')}</Text>
+      <Button title={t("That's me: {label}", { label: meta.options[page].label })} onPress={lock} busy={busy} />
     </Screen>
   );
 }

@@ -209,4 +209,6 @@ export const UI_ES: Record<string, string> = {
   "{names} tie!": "¡Empate entre {names}!",
   "{name} wins!": "¡Gana {name}!",
   "Tap your answer, then lock it in. Locked picks can’t be changed.": "Toca tu respuesta y fíjala. Lo que fijes no se puede cambiar.",
+  "Pick your answer": "Elige tu respuesta",
+  "That's me: {label}": "Esa soy yo: {label}",
 };
