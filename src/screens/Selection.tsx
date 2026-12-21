@@ -101,14 +101,14 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const meta = getQuestion(current.questionId);
   return (
-    <Screen>
+    <Screen style={{ padding: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ color: C.accent2, fontSize: 20, fontWeight: '900' }}>{t('Pick your answer')}</Text>
         <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
       </View>
-      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginVertical: 12 }}>{meta.pick}</Text>
+      <Text style={{ color: C.text, fontSize: 22, fontWeight: '900', marginVertical: 6 }}>{meta.pick}</Text>
       <OptionGrid options={meta.options} selected={page} onPick={setPage} />
-      <View style={{ height: 14 }} />
+      <View style={{ height: 8 }} />
       <Button title={t("That's me: {label}", { label: meta.options[page].label })} onPress={lock} busy={busy} />
     </Screen>
   );

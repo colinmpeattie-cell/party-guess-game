@@ -81,7 +81,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const myScore = s.players.find((p) => p.id === me)?.score ?? 0;
 
   const topBar = (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
       <Text style={{ color: C.dim, fontWeight: '800' }}>
         {t('ROUND {n} · Q{q}/{total} · {x}x', { n: s.round, q: position, total: played.length, x: ROUND_MULTIPLIER[s.round - 1]! })}
       </Text>
@@ -117,13 +117,13 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const guessers = s.players.filter((p) => p.id !== q.driverId);
 
   return (
-    <Screen>
+    <Screen style={{ padding: 10 }}>
       {topBar}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-        <Avatar avatar={driver.avatar} size={54} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <Avatar avatar={driver.avatar} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: C.accent2, fontWeight: '900' }}>{isDriver ? t("THIS ONE'S YOURS") : t("{NAME}'S QUESTION", { NAME: driver.name.toUpperCase() })}</Text>
-          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>
+          <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>
             {isDriver ? meta.pick : guessText(meta, driver.name)}
           </Text>
         </View>
@@ -138,7 +138,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
         dimOthers={(isDriver && myPick !== undefined) || myGuess !== null}
       />
 
-      <View style={{ minHeight: 96, alignItems: 'center', justifyContent: 'center', paddingTop: 10 }}>
+      <View style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingTop: 6 }}>
         {s.phase === 'reveal' && <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Get ready…')}</Text>}
         {s.phase === 'guess' && isDriver && (
           <>
@@ -146,7 +146,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               {guessers.map((p) => (
                 <View key={p.id} style={{ opacity: q.guessedIds.includes(p.id) ? 1 : 0.3 }}>
-                  <Avatar avatar={p.avatar} size={40} ring={q.guessedIds.includes(p.id) ? C.green : undefined} />
+                  <Avatar avatar={p.avatar} size={32} ring={q.guessedIds.includes(p.id) ? C.green : undefined} />
                 </View>
               ))}
             </View>
