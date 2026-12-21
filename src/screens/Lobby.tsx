@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -7,8 +8,9 @@ import QRCode from 'react-native-qrcode-svg';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { startError } from '../game/engine.ts';
-import { CATEGORIES, customDecks, deckLabel, getDeckVersion, hasDeck, pickGameQuestions, questionsAvailable, subscribeDecks } from '../game/content.ts';
-import { canMakeCustomDecks, useOwnership } from '../backend/purchases.ts';
+import { CATEGORIES, FREE_CATEGORIES, customDecks, deckLabel, getDeckVersion, hasDeck, packOf, pickGameQuestions, questionsAvailable, subscribeDecks } from '../game/content.ts';
+import { GAME_CATEGORIES } from '../game/decks.ts';
+import { canMakeCustomDecks, ownsPack, useOwnership } from '../backend/purchases.ts';
 import { loadCategories, loadRecent, rememberQuestions, saveCategories, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -19,29 +21,35 @@ import { C } from '../ui/theme.ts';
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
-  const [cats, setCats] = useState<string[]>([...CATEGORIES]);
-  useEffect(() => {
-    loadCategories().then((c) => c && c.length && setCats(c.filter((x) => (CATEGORIES as readonly string[]).includes(x) || hasDeck(x))));
-  }, []);
-  const toggleCat = (c: string) => {
-    const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
-    if (!next.length) return;
-    setCats(next);
-    saveCategories(next);
-  };
-  // Clearing keeps one deck on so a game can always start.
-  const setAll = (on: boolean) => {
-    const custom = cats.filter((c) => !(CATEGORIES as readonly string[]).includes(c));
-    const next = on ? [...CATEGORIES, ...custom] : [CATEGORIES[0]!, ...custom];
-    setCats(next);
-    saveCategories(next);
-  };
+  // The host picks exactly GAME_CATEGORIES categories; they cover all 3 rounds.
+  const [cats, setCats] = useState<string[]>(() => FREE_CATEGORIES.slice(0, GAME_CATEGORIES));
   useSyncExternalStore(subscribeDecks, getDeckVersion);
   const owned = useOwnership();
   const mine = canMakeCustomDecks(owned) ? customDecks() : [];
-  // Only play custom decks that still exist and that this host can use.
-  const playing = cats.filter((c) => (CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c));
-  const builtIn = playing.filter((c) => (CATEGORIES as readonly string[]).includes(c));
+  const locked = (c: string) => {
+    const pack = packOf(c);
+    return !!pack && !ownsPack(owned, pack);
+  };
+  const usable = (c: string) => ((CATEGORIES as readonly string[]).includes(c) ? !locked(c) : mine.some((d) => d.id === c));
+  useEffect(() => {
+    loadCategories().then((c) => {
+      const saved = (c ?? []).filter((x) => (CATEGORIES as readonly string[]).includes(x) || hasDeck(x)).slice(-GAME_CATEGORIES);
+      if (saved.length) setCats(saved);
+    });
+  }, []);
+  // Tapping a 5th category drops the oldest pick, so the host never has to un-tap first.
+  const toggleCat = (c: string) => {
+    if (locked(c)) {
+      router.push('/shop');
+      return;
+    }
+    const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c].slice(-GAME_CATEGORIES);
+    setCats(next);
+    saveCategories(next);
+  };
+  // Only play picks that still exist and that this host can use.
+  const playing = cats.filter(usable);
+  const missing = GAME_CATEGORIES - playing.length;
   const short = questionsAvailable(playing) < 8;
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, players: s.players.filter((p) => !p.away) });
@@ -50,7 +58,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const start = async () => {
     setBusy(true);
     try {
-      const ids = pickGameQuestions(playing.length ? playing : CATEGORIES, await loadRecent());
+      const ids = pickGameQuestions(playing, await loadRecent());
       await game.startGame(ids);
       rememberQuestions(ids);
     } catch (e: any) {
@@ -117,17 +125,14 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
 
       {isHost && (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: C.dim, fontWeight: '800' }}>
-              {t('DECKS · {n} of {total}', { n: builtIn.length, total: CATEGORIES.length })}
-            </Text>
-            <Pressable onPress={() => setAll(builtIn.length < CATEGORIES.length)} hitSlop={10}>
-              <Text style={{ color: C.accent2, fontWeight: '800' }}>{builtIn.length < CATEGORIES.length ? t('Select all') : t('Clear')}</Text>
-            </Pressable>
-          </View>
+          <Text style={{ color: C.dim, fontWeight: '800' }}>
+            {t('CATEGORIES · {n} of {total}', { n: playing.length, total: GAME_CATEGORIES })}
+          </Text>
+          <Text style={{ color: C.dim, fontSize: 12, marginTop: -10 }}>{t('Pick 4 for the whole game.')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {CATEGORIES.map((c) => {
-              const on = cats.includes(c);
+            {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter(locked)].map((c) => {
+              const on = cats.includes(c) && !locked(c);
+              const lock = locked(c);
               return (
                 <Pressable
                   key={c}
@@ -137,8 +142,13 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                     paddingHorizontal: 14,
                     borderRadius: 999,
                     backgroundColor: on ? C.accent2 : C.card,
+                    opacity: lock ? 0.55 : 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
                   }}
                 >
+                  {lock && <Ionicons name="lock-closed" size={13} color={C.dim} />}
                   <Text style={{ color: on ? C.bg : C.dim, fontWeight: '800' }}>{deckLabel(c)}</Text>
                 </Pressable>
               );
@@ -165,7 +175,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               <Text style={{ color: C.dim, fontWeight: '800' }}>{canMakeCustomDecks(owned) ? t('+ New deck') : t('+ Your own photos (4cast+)')}</Text>
             </Pressable>
           </View>
-          {short && (
+          {!missing && short && (
             <Text style={{ color: C.dim, fontSize: 12 }}>{t('A few questions from other decks will top up the game.')}</Text>
           )}
         </>
@@ -196,8 +206,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       <View style={{ flex: 1 }} />
       {isHost ? (
         <>
-          {err && <Text style={{ color: C.dim, textAlign: 'center' }}>{t(err)}</Text>}
-          <Button title={t('Start game')} onPress={start} disabled={!!err} busy={busy} />
+          {err ? (
+            <Text style={{ color: C.dim, textAlign: 'center' }}>{t(err)}</Text>
+          ) : missing > 0 ? (
+            <Text style={{ color: C.dim, textAlign: 'center' }}>{t(missing === 1 ? 'Pick 1 more category' : 'Pick {n} more categories', { n: missing })}</Text>
+          ) : null}
+          <Button title={t('Start game')} onPress={start} disabled={!!err || missing > 0} busy={busy} />
         </>
       ) : (
         <Text style={{ color: C.dim, textAlign: 'center', fontSize: 16 }}>{t('Waiting for the host to start…')}</Text>

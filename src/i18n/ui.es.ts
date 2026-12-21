@@ -211,4 +211,11 @@ export const UI_ES: Record<string, string> = {
   "Tap your answer, then lock it in. Locked picks can’t be changed.": "Toca tu respuesta y fíjala. Lo que fijes no se puede cambiar.",
   "Pick your answer": "Elige tu respuesta",
   "That's me: {label}": "Esa soy yo: {label}",
+  "CATEGORIES · {n} of {total}": "CATEGORÍAS · {n} de {total}",
+  "Pick 4 for the whole game.": "Elige 4 para toda la partida.",
+  "Pick 1 more category": "Elige 1 categoría más",
+  "Pick {n} more categories": "Elige {n} categorías más",
+  "Foodie": "Gourmet",
+  "Home & Style": "Hogar y estilo",
+  "{n} categories": "{n} categorías",
 };

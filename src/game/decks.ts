@@ -971,5 +971,15 @@ export interface Pack {
   decks: string[];
 }
 
-/** Paid packs. Empty for launch: the first ones (Foodie, Night Out, Style, Seasonal, Couples) come next. */
-export const PACKS: Pack[] = [];
+/**
+ * Paid packs. Every built-in deck not listed here is free. The free set is
+ * sized so a host can play 3 games of fully different categories
+ * (GAME_CATEGORIES each) before hitting a lock.
+ */
+export const PACKS: Pack[] = [
+  { id: 'foodie', name: 'Foodie', decks: ['pizza', 'breakfast', 'coffee'] },
+  { id: 'homestyle', name: 'Home & Style', decks: ['flowers', 'shoes', 'sunday', 'holidays', 'houses'] },
+];
+
+/** Categories the host picks for a whole game (all 3 rounds). 8 questions a round = 2 per category. */
+export const GAME_CATEGORIES = 4;

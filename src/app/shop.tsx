@@ -89,8 +89,8 @@ export default function Shop() {
           return (
             <View key={p.id} style={{ backgroundColor: C.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{p.name}</Text>
-                <Text style={{ color: C.dim }}>{p.decks.length} decks</Text>
+                <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{t(p.name)}</Text>
+                <Text style={{ color: C.dim }}>{t('{n} categories', { n: p.decks.length })}</Text>
               </View>
               {has ? (
                 <Text style={{ color: C.lime, fontWeight: '900' }}>{t('Owned')}</Text>

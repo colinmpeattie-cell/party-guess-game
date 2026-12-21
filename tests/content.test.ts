@@ -96,3 +96,22 @@ test('every deck, option and prompt is translated', async () => {
     }
   }
 });
+
+test('a host picks 4 categories that cover the whole game, 12 of them free', async () => {
+  const { FREE_CATEGORIES, packOf } = await import('../src/game/content.ts');
+  const { GAME_CATEGORIES } = await import('../src/game/decks.ts');
+  assert.equal(GAME_CATEGORIES, 4);
+  assert.equal(FREE_CATEGORIES.length, 12, '3 games of fully different free categories');
+  assert.ok(CATEGORIES.filter((c) => !FREE_CATEGORIES.includes(c)).every((c) => packOf(c)));
+  for (const four of [['Pets', 'Desserts', 'Travel destination', 'Superpower'], FREE_CATEGORIES.slice(0, 4), FREE_CATEGORIES.slice(8, 12)]) {
+    const ids = pickGameQuestions(four);
+    assert.equal(ids.length, 24);
+    for (let r = 0; r < 3; r++) {
+      const cats = ids.slice(r * 8, r * 8 + 8).map((id) => {
+        const deck = DECKS.find((d) => d.id === id.split('.')[0])!;
+        return deck.group ?? deck.name;
+      });
+      for (const c of four) assert.equal(cats.filter((x) => x === c).length, 2, `${c} twice in round ${r + 1}`);
+    }
+  }
+});

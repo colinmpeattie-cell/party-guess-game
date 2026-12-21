@@ -211,4 +211,11 @@ export const UI_FR: Record<string, string> = {
   "Tap your answer, then lock it in. Locked picks can’t be changed.": "Touche ta réponse, puis verrouille-la. Un choix verrouillé ne change plus.",
   "Pick your answer": "Choisis ta réponse",
   "That's me: {label}": "C’est moi : {label}",
+  "CATEGORIES · {n} of {total}": "CATÉGORIES · {n} sur {total}",
+  "Pick 4 for the whole game.": "Choisis-en 4 pour toute la partie.",
+  "Pick 1 more category": "Choisis encore 1 catégorie",
+  "Pick {n} more categories": "Choisis encore {n} catégories",
+  "Foodie": "Gourmand",
+  "Home & Style": "Maison et style",
+  "{n} categories": "{n} catégories",
 };

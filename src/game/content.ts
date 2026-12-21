@@ -2,7 +2,7 @@
 // prompt and the 4 options drawn for it ("dogs.adopt:golden,pug,husky,corgi"),
 // so every phone and the server agree on what was shown without storing it.
 
-import { DECKS, type Deck, type Prompt } from './decks.ts';
+import { DECKS, PACKS, type Deck, type Prompt } from './decks.ts';
 import { getLang, t } from '../i18n/core.ts';
 import { DECK_TEXT } from '../i18n/decks.ts';
 
@@ -24,6 +24,13 @@ export interface Question {
 /** The lobby's categories: a deck's group if it has one (Pets), else its name. */
 const catOf = (d: Deck): string => d.group ?? d.name;
 export const CATEGORIES: readonly string[] = [...new Set(DECKS.map(catOf))];
+
+/** The pack that unlocks a built-in category, or undefined when it is free. */
+export function packOf(category: string): string | undefined {
+  const ids = DECKS.filter((d) => catOf(d) === category).map((d) => d.id);
+  return PACKS.find((p) => p.decks.some((id) => ids.includes(id)))?.id;
+}
+export const FREE_CATEGORIES: readonly string[] = CATEGORIES.filter((c) => !packOf(c));
 
 const deckById = new Map<string, Deck>(DECKS.map((d) => [d.id, d]));
 
@@ -174,25 +181,29 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
       ...shuffle(all.filter((s) => !mine(s) && !fresh(s))),
     ];
     if (ranked.length < perRound) throw new Error(`Need ${perRound} tier ${tier} questions`);
-    // Use the host's chosen decks first, spread one per deck, then fill from
-    // other decks (again one per deck where possible).
     const picked: Slot[] = [];
-    const take = (pool: Slot[], spread: boolean) => {
-      // Spread by category, so a group like Pets counts as one deck here.
-      const used = new Set(picked.map((s) => catOf(s.deck)));
+    // Each category gets at most `cap` questions per round, so 4 picked
+    // categories share a round 2-2-2-2 even when one (like Pets) has more decks.
+    const take = (pool: Slot[], cap: number) => {
+      const count = new Map<string, number>();
+      for (const s of picked) count.set(catOf(s.deck), (count.get(catOf(s.deck)) ?? 0) + 1);
       for (const s of pool) {
         if (picked.length === perRound) return;
-        if (picked.includes(s) || (spread && used.has(catOf(s.deck)))) continue;
+        const c = catOf(s.deck);
+        if (picked.includes(s) || (count.get(c) ?? 0) >= cap) continue;
         picked.push(s);
-        used.add(catOf(s.deck));
+        count.set(c, (count.get(c) ?? 0) + 1);
       }
     };
     const mineRanked = ranked.filter(mine);
     const otherRanked = ranked.filter((s) => !mine(s));
-    take(mineRanked, true);
-    take(mineRanked, false);
-    take(otherRanked, true);
-    take(otherRanked, false);
+    const mineCats = new Set(mineRanked.map((s) => catOf(s.deck))).size || 1;
+    // Use the host's categories first, spread evenly, then top up from others.
+    take(mineRanked, 1);
+    take(mineRanked, Math.ceil(perRound / mineCats));
+    take(mineRanked, perRound);
+    take(otherRanked, 1);
+    take(otherRanked, perRound);
     ids.push(...shuffle(picked).map(questionId));
   }
   return ids;
