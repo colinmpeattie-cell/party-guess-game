@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
 import { CATEGORIES, CUSTOM_PROMPTS, getQuestion, pickGameQuestions, promptKey, questionsAvailable, registerDecks, unregisterDeck } from '../src/game/content.ts';
 
-test('the free baseline is 20 well formed decks', () => {
-  assert.equal(DECKS.length, 20);
+test('the free baseline is 20 categories of well formed decks', () => {
+  assert.equal(CATEGORIES.length, 20);
+  assert.equal(DECKS.filter((d) => d.group === 'Pets').length, 5);
   const deckIds = new Set<string>();
   for (const d of DECKS) {
     assert.ok(!deckIds.has(d.id), `duplicate deck ${d.id}`);
@@ -46,14 +47,20 @@ test('a game is 8 questions per round, easiest first, 4 different options each',
 });
 
 test('chosen decks come first and recent prompts are avoided', () => {
-  const two = pickGameQuestions(['Pets', 'Desserts']);
+  const two = pickGameQuestions(['Shoes', 'Desserts']);
   const round1 = two.slice(0, 8).map((id) => getQuestion(id).category);
-  assert.equal(round1.filter((c) => c === 'Pets' || c === 'Desserts').length, 4, 'both decks fully used before topping up');
+  assert.equal(round1.filter((c) => c === 'Shoes' || c === 'Desserts').length, 4, 'both decks fully used before topping up');
+  // Pets is a group: choosing it alone fills a whole game from its sub-decks,
+  // and each question only mixes options from one sub-deck.
+  const petNames = new Set(DECKS.filter((d) => d.group === 'Pets').map((d) => d.name));
+  const pets = pickGameQuestions(['Pets']);
+  assert.ok(pets.every((id) => petNames.has(getQuestion(id).category)));
   const first = pickGameQuestions();
   const second = pickGameQuestions(CATEGORIES, first);
   const seen = new Set(first.map(promptKey));
   assert.equal(second.filter((id) => seen.has(promptKey(id))).length, 0, 'enough prompts for two fresh games');
-  assert.ok(questionsAvailable(['Pets']) < 8);
+  assert.ok(questionsAvailable(['Pets']) >= 8);
+  assert.ok(questionsAvailable(['Shoes']) < 8);
   assert.ok(questionsAvailable(CATEGORIES) >= 8);
 });
 

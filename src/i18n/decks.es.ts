@@ -1,7 +1,7 @@
 // Spanish deck text. See deckText.ts for the format.
-import { deck, type DeckTexts } from './deckText.ts';
+import { deck, withItems, type DeckTexts } from './deckText.ts';
 
-export const DECKS_ES: DeckTexts = {
+const BASE: DeckTexts = {
   colors: deck(
     'Colores',
     'cherry=Rojo cereza; burgundy=Burdeos; coral=Coral; orange=Naranja; mustard=Mostaza; yellow=Amarillo sol; lime=Lima; forest=Verde bosque; sage=Verde salvia; teal=Verde azulado; sky=Azul cielo; cobalt=Cobalto; navy=Azul marino; lavender=Lavanda; purple=Morado real; hotpink=Rosa fucsia; blush=Rosa pálido; black=Negro; white=Blanco; gray=Gris carbón; brown=Chocolate; gold=Dorado',
@@ -202,4 +202,76 @@ party=La casa donde harías fiestas || ¿Dónde haría fiestas {name}?
 hide=Dónde te esconderías del mundo || ¿Dónde se escondería {name} del mundo?
 personality=La casa que va con tu personalidad || ¿Qué casa se parece a {name}?`,
   ),
+  dogs: deck(
+    'Perros',
+    'golden=Golden retriever; frenchie=Bulldog francés; husky=Husky; corgi=Corgi; dachshund=Salchicha; pug=Pug; bernese=Boyero de Berna; germanshep=Pastor alemán; yellowlab=Labrador dorado; blacklab=Labrador negro; chocolab=Labrador chocolate; aussie=Pastor australiano; poodle=Caniche; beagle=Beagle; bordercollie=Border collie; rottweiler=Rottweiler; shihtzu=Shih tzu; chihuahua=Chihuahua; pitbull=Pit bull; boxer=Bóxer; doberman=Dóberman; greatdane=Gran danés; cavalier=Cavalier King Charles; pomeranian=Pomerania; goldendoodle=Goldendoodle; shiba=Shiba Inu; bulldog=Bulldog inglés; yorkie=Yorkie; samoyed=Samoyedo; bostonterrier=Boston terrier',
+    `adopt=El perro que adoptarías hoy || ¿Qué perro adoptaría {name} hoy?
+walk=El perro que quieres en tu paseo matutino || ¿Qué perro quiere {name} para pasear?
+match=El perro que va con tu personalidad || ¿Qué perro se parece más a {name}?
+handle=El perro que de verdad podrías cuidar ahora || ¿Qué perro podría cuidar {name} de verdad?
+lastlife=El perro que fuiste en otra vida || ¿Qué perro fue {name} en otra vida?
+famous=El perro que harías famoso en Instagram || ¿Qué perro haría famoso {name}?`,
+  ),
+  cats: deck(
+    'Gatos',
+    'tabby=Gato naranja atigrado; blackcat=Gato negro; persian=Gato blanco peludo; siamese=Siamés; mainecoon=Maine Coon; ragdoll=Ragdoll; bengal=Bengalí; sphynx=Esfinge; scottishfold=Scottish fold; britishshort=Británico de pelo corto; russianblue=Azul ruso; calico=Gato calicó; tuxedo=Gato esmoquin; graytabby=Gato gris atigrado; tortie=Carey; abyssinian=Abisinio; norwegian=Bosque de Noruega; siberian=Siberiano; devonrex=Devon rex; exotic=Exótico de pelo corto; birman=Sagrado de Birmania; savannah=Savannah; himalayan=Himalayo; burmese=Burmés; munchkin=Munchkin; snowshoe=Snowshoe; egyptianmau=Mau egipcio',
+    `adopt=El gato que adoptarías hoy || ¿Qué gato adoptaría {name} hoy?
+lap=El gato que quieres en tu regazo || ¿Qué gato quiere {name} en su regazo?
+match=El gato que va con tu personalidad || ¿Qué gato se parece más a {name}?
+roommate=El gato que querrías de compañero de piso || ¿Qué gato querría {name} de compañero?
+lastlife=El gato que fuiste en otra vida || ¿Qué gato fue {name} en otra vida?
+famous=El gato que harías famoso en Instagram || ¿Qué gato haría famoso {name}?`,
+  ),
+  babies: deck(
+    'Cachorros y gatitos',
+    'goldenpup=Cachorro golden; huskypup=Cachorro husky; frenchiepup=Cachorro bulldog francés; corgipup=Cachorro corgi; labpup=Cachorro labrador negro; doxiepup=Cachorro salchicha; pugpup=Cachorro pug; shepherdpup=Cachorro pastor alemán; bernesepup=Cachorro boyero de Berna; aussiepup=Cachorro pastor australiano; tabbykit=Gatito naranja; blackkit=Gatito negro; siamesekit=Gatito siamés; calicokit=Gatito calicó; ragdollkit=Gatito ragdoll; coonkit=Gatito Maine Coon; persiankit=Gatito persa; foldkit=Gatito scottish fold; sphynxkit=Gatito esfinge; tuxkit=Gatito esmoquin',
+    `adopt=El que te llevarías a casa ahora mismo || ¿Cuál se llevaría {name} a casa ahora?
+cutest=El más tierno de todos || ¿Cuál le parece más tierno a {name}?
+match=El que va con tu energía || ¿Cuál tiene la energía de {name}?
+cantsayno=Al que nunca le dirías que no || ¿A cuál nunca le diría que no {name}?
+baby=El que eras de bebé || ¿Cuál era {name} de bebé?
+famous=El que harías famoso en Instagram || ¿Cuál haría famoso {name}?`,
+  ),
+  smallpets: deck(
+    'Mascotas pequeñas',
+    'bunny=Conejo; hamster=Hámster; parrot=Loro; goldfish=Pez dorado; turtle=Tortuga; hedgehog=Erizo; lizard=Dragón barbudo; guineapig=Cobaya; ferret=Hurón; chinchilla=Chinchilla; cockatiel=Cacatúa ninfa; budgie=Periquito; betta=Pez betta; gecko=Gecko leopardo; python=Pitón bola; hermitcrab=Cangrejo ermitaño; axolotl=Ajolote; tarantula=Tarántula; treefrog=Rana arborícola; rat=Rata mascota; minipig=Minicerdo; chicken=Gallina; duck=Pato',
+    `adopt=La mascota pequeña que tendrías hoy || ¿Qué mascota pequeña tendría {name} hoy?
+childhood=La mascota que querías de niño || ¿Qué mascota quería {name} de niño?
+alive=La mascota que de verdad podrías mantener viva || ¿Qué mascota podría mantener viva {name}?
+match=La mascota que va con tu personalidad || ¿Qué mascota se parece más a {name}?
+work=La mascota que llevarías al trabajo || ¿Qué mascota llevaría {name} al trabajo?
+lastlife=La mascota que fuiste en otra vida || ¿Qué mascota fue {name} en otra vida?`,
+  ),
+  wildpets: deck(
+    'Mascotas salvajes',
+    'capybara=Capibara; sloth=Perezoso; fennec=Zorro fénec; redpanda=Panda rojo; alpaca=Alpaca; owl=Búho; otter=Nutria; raccoon=Mapache; skunk=Mofeta; penguin=Pingüino; koala=Koala; kangaroo=Canguro; tigercub=Cachorro de tigre; monkey=Mono; minihorse=Caballo miniatura; goat=Cabra enana; llama=Llama; flamingo=Flamenco',
+    `adopt=El animal salvaje que tendrías si fuera legal || ¿Qué animal salvaje tendría {name} de mascota?
+cuddle=El animal que abrazarías primero || ¿Qué animal abrazaría primero {name}?
+spirit=Tu animal espiritual || ¿Cuál es el animal espiritual de {name}?
+match=El animal que va con tu personalidad || ¿Qué animal se parece más a {name}?
+lastlife=El animal que fuiste en otra vida || ¿Qué animal fue {name} en otra vida?
+famous=El animal que harías famoso en Instagram || ¿Qué animal haría famoso {name}?`,
+  ),
 };
+
+export const DECKS_ES = withItems(BASE, {
+  colors: 'mint=Menta; peach=Melocotón; turquoise=Turquesa; maroon=Granate; olive=Verde oliva; beige=Beige; silver=Plateado; magenta=Magenta; emerald=Esmeralda; rust=Óxido',
+  flowers: 'plumeria=Plumeria; birdofparadise=Ave del paraíso; magnolia=Magnolia; gardenia=Gardenia; marigold=Caléndula; iris=Iris; ranunculus=Ranúnculo; protea=Protea rey; babysbreath=Paniculata; succulent=Suculenta',
+  sports: 'padel=Pádel; waterpolo=Waterpolo; beachvolley=Vóley playa; spikeball=Spikeball; gymnastics=Gimnasia; cricket=Críquet; rugby=Rugby; lacrosse=Lacrosse; mma=MMA; track=Atletismo; cycling=Ciclismo; skiing=Esquí; figureskating=Patinaje artístico; climbing=Escalada; pingpong=Ping pong; badminton=Bádminton; softball=Sóftbol; discgolf=Disc golf; horseriding=Equitación; wrestling=Lucha libre',
+  fastfood: 'kebab=Plato de kebab; gyro=Gyro; shawarma=Shawarma; falafel=Pita de falafel; poke=Poke bowl; ramen=Ramen; padthai=Pad thai; orangechicken=Pollo a la naranja; fishchips=Fish and chips; cheesesteak=Philly cheesesteak; cornedog=Corn dog; nachos=Nachos cargados; burritobowl=Bowl de burrito; banhmi=Bánh mì; sliders=Minihamburguesas; mozzsticks=Palitos de mozzarella; spammusubi=Spam musubi; platelunch=Plate lunch hawaiano',
+  breakfast: 'huevos=Huevos rancheros; shakshuka=Shakshuka; lox=Bagel con salmón; bfsando=Sándwich de desayuno; chilaquiles=Chilaquiles; crepes=Crepes; hashbrowns=Hash browns; locomoco=Loco moco; fullenglish=Desayuno inglés; smoothiebowl=Smoothie bowl; congee=Congee; cinnamontoast=Tostada con mermelada; dutchbaby=Dutch baby; steakeggs=Bistec con huevos',
+  desserts: 'gelato=Gelato; baklava=Baklava; pannacotta=Panna cotta; shortcake=Tarta de fresas; redvelvet=Red velvet; lavacake=Volcán de chocolate; cobbler=Cobbler de melocotón; funnelcake=Funnel cake; shaveice=Raspado hawaiano; malasada=Malasadas; pecanpie=Tarta de nuez pecana; eclair=Éclair; cannoli=Cannoli; flan=Flan; tresleches=Tres leches; fruittart=Tarta de frutas',
+  drinks: 'espmartini=Espresso martini; oldfashioned=Old fashioned; kombucha=Kombucha; coconut=Agua de coco; arnoldpalmer=Arnold Palmer; horchata=Horchata; rootbeer=Root beer float; thaitea=Té tailandés helado; maitai=Mai tai; sangria=Sangría; spritz=Aperol spritz; seltzer=Hard seltzer; whiskey=Whisky solo; champagne=Champán; chocmilk=Batido de chocolate; icedtea=Té helado',
+  pizza: 'hawaiian=Hawaiana; meatlovers=Carnívora; supreme=Suprema; veggie=Vegetal; fourcheese=Cuatro quesos; white=Pizza blanca; pesto=Pesto; cbr=Pollo, bacon y ranch; prosciutto=Prosciutto y rúcula; sausagepep=Salchicha y pimientos; detroit=Estilo Detroit; deepdish=Deep dish de Chicago; nyslice=Porción de Nueva York; macncheese=Pizza de macarrones con queso',
+  coffee: 'matchalatte=Matcha latte helado; cortado=Cortado; oatlatte=Latte con avena; dirtychai=Dirty chai; vietnamese=Café vietnamita helado; nitro=Nitro cold brew; brownsugar=Espresso batido con azúcar morena; turkish=Café turco',
+  datenight: 'wine=Cata de vinos; pottery=Clase de cerámica; sunsetsail=Paseo en velero al atardecer; aquarium=Acuario; amusement=Parque de atracciones; hotspring=Aguas termales; sushidate=Barra de sushi; bookstore=Librería y café',
+  cars: 'jeep=Todoterreno 4x4; vintagebug=Escarabajo clásico; jdm=Deportivo de los 90; vespa=Scooter; limo=Limusina; hotrod=Hot rod; cybertruck=Camioneta futurista; dunebuggy=Buggy de arena',
+  travel: 'amalfi=Costa Amalfitana; santorini=Santorini; bora=Bora Bora; seoul=Seúl; barcelona=Barcelona; banff=Banff; cappadocia=Capadocia; kyoto=Kioto; tulum=Tulum; norway=Fiordos noruegos',
+  movies: 'crime=True crime; sports=Deportes; anime=Anime; period=Drama de época; zombie=Zombis; spy=Espías',
+  music: 'afrobeats=Afrobeats; latinpop=Pop latino; gospel=Gospel; folk=Folk; house=House; broadway=Musicales de Broadway; grunge=Grunge; islandreggae=Música isleña',
+  powers: 'clone=Clonarte; tele=Telequinesis; regen=No cansarte nunca; languages=Hablar todos los idiomas; plants=Controlar plantas; electric=Rayos; portal=Portales; tiny=Encogerte',
+  shoes: 'crocs=Zuecos con charms; uggs=Botas de borrego; jordans=Zapatillas de básquet retro; birks=Sandalias de corcho; vans=Slip-ons a cuadros; docs=Botas de cuero; mules=Mules; rainboots=Botas de lluvia',
+  sunday: 'church=Misa; surf=Surf al amanecer; pancakes=Desayuno de tortitas; dogpark=Parque de perros; thrift=Tiendas de segunda mano; football=Fútbol americano en la tele; crossword=Crucigrama y café; carwash=Lavar el coche',
+  holidays: 'mothersday=Día de la Madre; cincodemayo=Cinco de Mayo; oktoberfest=Oktoberfest; eid=Eid; graduation=Graduación',
+  houses: 'brownstone=Brownstone; ranch=Casa de rancho; mediterranean=Villa mediterránea; houseboat=Casa flotante; container=Casa contenedor; igloo=Iglú de cristal; plantation=Bungaló hawaiano; loft=Loft industrial',
+});

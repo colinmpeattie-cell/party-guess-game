@@ -24,3 +24,12 @@ export function deck(name: string, items: string, prompts: string): DeckText {
   }
   return { name, items: it, prompts: pr };
 }
+
+/** Adds more "id=Label; id=Label" items to decks that already have text. */
+export function withItems(base: DeckTexts, extra: Record<string, string>): DeckTexts {
+  for (const [id, items] of Object.entries(extra)) {
+    const d = base[id];
+    if (d) Object.assign(d.items, deck('', items, '').items);
+  }
+  return base;
+}
