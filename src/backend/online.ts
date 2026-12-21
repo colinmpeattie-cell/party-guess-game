@@ -12,8 +12,11 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { myPicks } from './store.ts';
 
-const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+// The live 4cast project. The publishable key is meant to ship inside the app;
+// the database rules in supabase/schema.sql decide what it can do. Set the
+// EXPO_PUBLIC_ variables (e.g. in .env.local) to point at another project.
+const URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://euxvaumebbczupxvutlk.supabase.co';
+const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Nk_6k4vUGnNwSDpUMI5LzA_3UDwkpL1';
 
 export const onlineConfigured = Boolean(URL && KEY);
 
