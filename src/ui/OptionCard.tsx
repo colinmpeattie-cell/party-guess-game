@@ -9,12 +9,15 @@ export function OptionCard({
   art,
   number,
   size,
+  height,
   highlight,
   dim,
 }: {
   art: OptionArt;
   number: number;
   size: number;
+  /** Card height, if taller than wide. Defaults to a square. */
+  height?: number;
   highlight?: string;
   dim?: boolean;
 }) {
@@ -23,7 +26,7 @@ export function OptionCard({
     <View
       style={{
         width: size,
-        height: size,
+        height: height ?? size,
         borderRadius: 18,
         backgroundColor: art.kind === 'swatch' ? art.color : C.card,
         borderWidth: highlight ? 5 : 0,

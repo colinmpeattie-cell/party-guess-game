@@ -208,4 +208,5 @@ export const UI_PT: Record<string, string> = {
   "ROUND {n} \u00b7 Q{q}/{total} \u00b7 {x}x": "RODADA {n} · P{q}/{total} · x{x}",
   "{names} tie!": "Empate entre {names}!",
   "{name} wins!": "{name} venceu!",
+  "Tap your answer, then lock it in. Locked picks can’t be changed.": "Toque na sua resposta e trave. Escolhas travadas não mudam.",
 };

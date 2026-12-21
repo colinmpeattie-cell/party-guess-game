@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Text, View, useWindowDimensions } from 'react-native';
 import type { Player, RoomState, RoundQuestion } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { getQuestion, guessText, type Question } from '../game/content.ts';
@@ -12,6 +12,7 @@ import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { OptionCard } from '../ui/OptionCard.tsx';
+import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { TimerRing } from '../ui/TimerRing.tsx';
 import { C } from '../ui/theme.ts';
@@ -129,15 +130,15 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
         {s.phase === 'guess' && <TimerRing remainingMs={remaining} totalMs={guessMs(s.round)} />}
       </View>
 
-      <Grid
-        meta={meta}
+      <OptionGrid
+        options={meta.options}
         onPick={submit}
         selected={isDriver ? myPick ?? null : myGuess}
         disabled={s.phase !== 'guess' || isDriver || myGuess !== null}
         dimOthers={(isDriver && myPick !== undefined) || myGuess !== null}
       />
 
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ minHeight: 96, alignItems: 'center', justifyContent: 'center', paddingTop: 10 }}>
         {s.phase === 'reveal' && <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Get ready…')}</Text>}
         {s.phase === 'guess' && isDriver && (
           <>
@@ -163,41 +164,6 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   );
 }
 
-function Grid({
-  meta,
-  onPick,
-  selected,
-  disabled,
-  dimOthers,
-}: {
-  meta: Question;
-  onPick: (i: number) => void;
-  selected: number | null;
-  disabled: boolean;
-  dimOthers: boolean;
-}) {
-  const { width } = useWindowDimensions();
-  const size = Math.min((width - 40 - 12) / 2, 220);
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-      {meta.options.map((o, i) => (
-        <Pressable key={i} onPress={() => onPick(i)} disabled={disabled}>
-          {({ pressed }) => (
-            <View style={{ transform: [{ scale: pressed ? 0.96 : 1 }] }}>
-              <OptionCard
-                art={o}
-                number={i + 1}
-                size={size}
-                highlight={selected === i ? C.accent2 : undefined}
-                dim={dimOthers && selected !== i}
-              />
-            </View>
-          )}
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
 function AnswerScreen({
   q,
