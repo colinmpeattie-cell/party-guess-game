@@ -3,12 +3,14 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initFeedback } from '../fx/feedback.ts';
 import { initPurchases } from '../backend/purchases.ts';
+import { loadCustomDecks } from '../backend/customDecks.ts';
 import { C } from '../ui/theme.ts';
 
 export default function RootLayout() {
   useEffect(() => {
     initFeedback();
     initPurchases();
+    loadCustomDecks();
   }, []);
   return (
     <>

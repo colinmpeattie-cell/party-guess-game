@@ -6,7 +6,7 @@ import { DECKS, type Deck, type Prompt } from './decks.ts';
 
 export type OptionArt =
   | { kind: 'swatch'; color: string; label: string }
-  | { kind: 'image'; key: string; label: string };
+  | { kind: 'image'; key: string; label: string; uri?: string };
 
 export interface Question {
   id: string;
@@ -21,12 +21,62 @@ export interface Question {
 
 export const CATEGORIES: readonly string[] = DECKS.map((d) => d.name);
 
-const deckById = new Map(DECKS.map((d) => [d.id, d]));
+const deckById = new Map<string, Deck>(DECKS.map((d) => [d.id, d]));
+
+// Custom photo decks (4cast+). Their ids start with "c-" and they are added at
+// run time, from this phone's saved decks or fetched for an online game.
+const custom = new Map<string, Deck>();
+const listeners = new Set<() => void>();
+let deckVersion = 0;
+
+export function registerDecks(decks: readonly Deck[]): void {
+  for (const d of decks) {
+    custom.set(d.id, d);
+    deckById.set(d.id, d);
+  }
+  deckVersion++;
+  listeners.forEach((f) => f());
+}
+
+export function unregisterDeck(id: string): void {
+  custom.delete(id);
+  deckById.delete(id);
+  deckVersion++;
+  listeners.forEach((f) => f());
+}
+
+export function customDecks(): Deck[] {
+  return [...custom.values()];
+}
+
+export function hasDeck(id: string): boolean {
+  return deckById.has(id);
+}
+
+export function subscribeDecks(f: () => void): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
+
+export function getDeckVersion(): number {
+  return deckVersion;
+}
+
+/** Prompts every custom deck uses, two per round. */
+export const CUSTOM_PROMPTS: readonly Prompt[] = [
+  { id: 'a', tier: 1, pick: 'Which one would you pick?', guess: 'Which one would {name} pick?' },
+  { id: 'b', tier: 1, pick: 'Which one do you like most?', guess: 'Which one does {name} like most?' },
+  { id: 'c', tier: 2, pick: 'Which is your favorite?', guess: "Which is {name}'s favorite?" },
+  { id: 'd', tier: 2, pick: 'Which one would you choose first?', guess: 'Which one would {name} choose first?' },
+  { id: 'e', tier: 3, pick: 'If you could only keep one, which?', guess: 'If {name} could only keep one, which?' },
+  { id: 'f', tier: 3, pick: 'Which one says the most about you?', guess: 'Which one says the most about {name}?' },
+];
 
 function artFor(deck: Deck, itemId: string): OptionArt {
   const item = deck.items.find((i) => i[0] === itemId);
   if (!item) return { kind: 'swatch', color: '#333333', label: '?' };
   if (deck.look === 'swatch') return { kind: 'swatch', color: item[2], label: item[1] };
+  if (deck.look === 'photo') return { kind: 'image', key: `${deck.id}/${item[0]}`, label: item[1], uri: item[2] };
   return { kind: 'image', key: `${deck.id}/${item[0]}`, label: item[1] };
 }
 
@@ -83,12 +133,13 @@ function questionId({ deck, prompt }: Slot): string {
  */
 export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8): string[] {
   const chosen = new Set(categories.length ? categories : CATEGORIES);
+  const pool = [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {
-    const all: Slot[] = DECKS.flatMap((deck) => deck.prompts.filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
+    const all: Slot[] = pool.flatMap((deck) => deck.prompts.filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
     const fresh = (s: Slot) => !seen.has(`${s.deck.id}.${s.prompt.id}`);
-    const mine = (s: Slot) => chosen.has(s.deck.name);
+    const mine = (s: Slot) => chosen.has(s.deck.name) || chosen.has(s.deck.id);
     const ranked = [
       ...shuffle(all.filter((s) => mine(s) && fresh(s))),
       ...shuffle(all.filter((s) => mine(s) && !fresh(s))),
@@ -122,7 +173,7 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
 /** How many questions per round the chosen categories can fill on their own. */
 export function questionsAvailable(categories: readonly string[]): number {
   const chosen = new Set(categories);
-  const decks = DECKS.filter((d) => chosen.has(d.name));
+  const decks = [...DECKS, ...customDecks()].filter((d) => chosen.has(d.name) || chosen.has(d.id));
   return Math.min(...([1, 2, 3] as const).map((t) => decks.reduce((n, d) => n + d.prompts.filter((p) => p.tier === t).length, 0)));
 }
 

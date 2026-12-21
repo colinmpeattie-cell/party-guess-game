@@ -24,6 +24,16 @@ function db(): SupabaseClient {
   return client;
 }
 
+/** Shared client, also used for custom deck photos in Storage. */
+export function supabase(): SupabaseClient {
+  return db();
+}
+
+/** Public URL of a file in a public Storage bucket. */
+export function publicFileUrl(bucket: string, path: string): string {
+  return `${URL}/storage/v1/object/public/${bucket}/${path}`;
+}
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await db().rpc(fn, args);
   if (error) throw new Error(error.message);

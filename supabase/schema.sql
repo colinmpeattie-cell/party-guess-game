@@ -446,3 +446,17 @@ grant execute on function public.server_now(), public.create_room(text, jsonb, t
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
   public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;
+
+-- ── Custom photo decks (4cast+) ──────────────────────────────────────────
+-- Public bucket: anyone with a deck id can view its photos, which is how
+-- other phones in a room load the host's deck. Uploads are small JPEGs and
+-- one deck.json per deck. Beta note: any app user can upload; tighten this
+-- (e.g. a signed-upload function that checks 4cast+) before launch.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('decks', 'decks', true, 1048576, array['image/jpeg', 'application/json'])
+on conflict (id) do nothing;
+
+drop policy if exists "decks upload" on storage.objects;
+create policy "decks upload" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'decks' and name ~ '^c-[a-z0-9]+/(p[0-9]{1,2}\.jpg|deck\.json)$');

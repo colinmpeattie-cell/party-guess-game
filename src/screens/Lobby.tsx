@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -6,7 +6,8 @@ import QRCode from 'react-native-qrcode-svg';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { startError } from '../game/engine.ts';
-import { CATEGORIES, pickGameQuestions, questionsAvailable } from '../game/content.ts';
+import { CATEGORIES, customDecks, getDeckVersion, hasDeck, pickGameQuestions, questionsAvailable, subscribeDecks } from '../game/content.ts';
+import { canMakeCustomDecks, useOwnership } from '../backend/purchases.ts';
 import { loadCategories, loadRecent, rememberQuestions, saveCategories, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -19,7 +20,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const [busy, setBusy] = useState(false);
   const [cats, setCats] = useState<string[]>([...CATEGORIES]);
   useEffect(() => {
-    loadCategories().then((c) => c && c.length && setCats(c.filter((x) => (CATEGORIES as readonly string[]).includes(x))));
+    loadCategories().then((c) => c && c.length && setCats(c.filter((x) => (CATEGORIES as readonly string[]).includes(x) || hasDeck(x))));
   }, []);
   const toggleCat = (c: string) => {
     const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
@@ -29,11 +30,18 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   };
   // Clearing keeps one deck on so a game can always start.
   const setAll = (on: boolean) => {
-    const next = on ? [...CATEGORIES] : [CATEGORIES[0]!];
+    const custom = cats.filter((c) => !(CATEGORIES as readonly string[]).includes(c));
+    const next = on ? [...CATEGORIES, ...custom] : [CATEGORIES[0]!, ...custom];
     setCats(next);
     saveCategories(next);
   };
-  const short = questionsAvailable(cats) < 8;
+  useSyncExternalStore(subscribeDecks, getDeckVersion);
+  const owned = useOwnership();
+  const mine = canMakeCustomDecks(owned) ? customDecks() : [];
+  // Only play custom decks that still exist and that this host can use.
+  const playing = cats.filter((c) => (CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c));
+  const builtIn = playing.filter((c) => (CATEGORIES as readonly string[]).includes(c));
+  const short = questionsAvailable(playing) < 8;
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, players: s.players.filter((p) => !p.away) });
   const joinUrl = Linking.createURL('join', { queryParams: { code: s.code } });
@@ -41,7 +49,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const start = async () => {
     setBusy(true);
     try {
-      const ids = pickGameQuestions(cats, await loadRecent());
+      const ids = pickGameQuestions(playing.length ? playing : CATEGORIES, await loadRecent());
       await game.startGame(ids);
       rememberQuestions(ids);
     } catch (e: any) {
@@ -110,10 +118,10 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: C.dim, fontWeight: '800' }}>
-              DECKS · {cats.length} of {CATEGORIES.length}
+              DECKS · {builtIn.length} of {CATEGORIES.length}
             </Text>
-            <Pressable onPress={() => setAll(cats.length < CATEGORIES.length)} hitSlop={10}>
-              <Text style={{ color: C.accent2, fontWeight: '800' }}>{cats.length < CATEGORIES.length ? 'Select all' : 'Clear'}</Text>
+            <Pressable onPress={() => setAll(builtIn.length < CATEGORIES.length)} hitSlop={10}>
+              <Text style={{ color: C.accent2, fontWeight: '800' }}>{builtIn.length < CATEGORIES.length ? 'Select all' : 'Clear'}</Text>
             </Pressable>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -134,6 +142,27 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                 </Pressable>
               );
             })}
+          </View>
+          <Text style={{ color: C.dim, fontWeight: '800' }}>YOUR DECKS</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {mine.map((d) => {
+              const on = cats.includes(d.id);
+              return (
+                <Pressable
+                  key={d.id}
+                  onPress={() => toggleCat(d.id)}
+                  style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: on ? C.lime : C.card }}
+                >
+                  <Text style={{ color: on ? C.bg : C.dim, fontWeight: '800' }}>{d.name}</Text>
+                </Pressable>
+              );
+            })}
+            <Pressable
+              onPress={() => router.push('/decks')}
+              style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim }}
+            >
+              <Text style={{ color: C.dim, fontWeight: '800' }}>{canMakeCustomDecks(owned) ? '+ New deck' : '+ Your own photos (4cast+)'}</Text>
+            </Pressable>
           </View>
           {short && (
             <Text style={{ color: C.dim, fontSize: 12 }}>A few questions from other decks will top up the game.</Text>

@@ -1,0 +1,195 @@
+// Custom photo decks (4cast+). A deck is a name plus 4 to 24 photos with
+// labels. Photos are shrunk to 512px JPEGs. When online play is set up, the
+// deck is uploaded to the public "decks" Storage bucket so every phone in a
+// room can show it; otherwise it stays on this phone (practice games only).
+// Each save makes a new deck id, so a room never sees half-edited decks.
+
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Directory, File, Paths } from 'expo-file-system';
+import { CUSTOM_PROMPTS, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
+import type { Deck, Item } from '../game/decks.ts';
+import { onlineConfigured, publicFileUrl, supabase } from './online.ts';
+
+export const MIN_PHOTOS = 4;
+export const MAX_PHOTOS = 24;
+const KEY = 'customDecks.v1';
+const BUCKET = 'decks';
+
+/** What we keep on the phone. `src` is a URL, a data URI, or "local:<path>" under the app's documents. */
+export interface SavedDeck {
+  id: string;
+  name: string;
+  items: { id: string; label: string; src: string }[];
+  shared: boolean;
+}
+
+export interface DraftPhoto {
+  label: string;
+  /** A picked photo (file or data URI) or an already saved src. */
+  uri: string;
+}
+
+function resolve(src: string): string {
+  if (!src.startsWith('local:')) return src;
+  return new File(Paths.document, 'decks', ...src.slice(6).split('/')).uri;
+}
+
+function toDeck(d: SavedDeck): Deck {
+  const items: Item[] = d.items.map((i) => [i.id, i.label, resolve(i.src)] as const);
+  return { id: d.id, name: d.name, look: 'photo', items, prompts: CUSTOM_PROMPTS };
+}
+
+async function readAll(): Promise<SavedDeck[]> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(KEY)) ?? '[]') as SavedDeck[];
+  } catch {
+    return [];
+  }
+}
+
+async function writeAll(decks: SavedDeck[]): Promise<void> {
+  await AsyncStorage.setItem(KEY, JSON.stringify(decks));
+}
+
+/** Loads this phone's decks into the game. Call once at start. */
+export async function loadCustomDecks(): Promise<SavedDeck[]> {
+  const decks = await readAll();
+  registerDecks(decks.map(toDeck));
+  return decks;
+}
+
+export async function listCustomDecks(): Promise<SavedDeck[]> {
+  return readAll();
+}
+
+/** Opens the photo library for one square photo. Returns its uri, or null if cancelled. */
+export async function pickPhoto(): Promise<string | null> {
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  return res.canceled ? null : (res.assets[0]?.uri ?? null);
+}
+
+async function shrink(uri: string): Promise<string> {
+  const ctx = ImageManipulator.manipulate(uri);
+  ctx.resize({ width: 512, height: 512 });
+  const img = await ctx.renderAsync();
+  const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
+  if (!out.base64) throw new Error('Could not read the photo.');
+  return out.base64;
+}
+
+function bytes(base64: string): Uint8Array {
+  const bin = atob(base64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function newId(): string {
+  return `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+async function keepLocally(deckId: string, itemId: string, base64: string): Promise<string> {
+  if (Platform.OS === 'web') return `data:image/jpeg;base64,${base64}`;
+  new Directory(Paths.document, 'decks', deckId).create({ intermediates: true, idempotent: true });
+  const file = new File(Paths.document, 'decks', deckId, `${itemId}.jpg`);
+  file.create({ overwrite: true });
+  await file.write(bytes(base64));
+  return `local:${deckId}/${itemId}.jpg`;
+}
+
+async function upload(path: string, body: Uint8Array | string, contentType: string): Promise<void> {
+  const { error } = await supabase().storage.from(BUCKET).upload(path, body, { contentType, upsert: true });
+  if (error) throw new Error(error.message);
+}
+
+async function photoBase64(uri: string): Promise<string> {
+  if (uri.startsWith('local:')) uri = resolve(uri);
+  return shrink(uri);
+}
+
+/**
+ * Saves a deck (new, or replacing `replaces`). Returns the saved deck.
+ * Throws with a readable message when something is missing.
+ */
+export async function saveCustomDeck(name: string, photos: DraftPhoto[], replaces?: string): Promise<SavedDeck> {
+  const clean = name.trim();
+  if (!clean) throw new Error('Give your deck a name.');
+  if (photos.length < MIN_PHOTOS) throw new Error(`Add at least ${MIN_PHOTOS} photos.`);
+  if (photos.length > MAX_PHOTOS) throw new Error(`A deck can have up to ${MAX_PHOTOS} photos.`);
+  if (photos.some((p) => !p.label.trim())) throw new Error('Give every photo a short label.');
+
+  const id = newId();
+  let shared = onlineConfigured;
+  const items: SavedDeck['items'] = [];
+  for (const [n, p] of photos.entries()) {
+    const itemId = `p${n + 1}`;
+    const base64 = await photoBase64(p.uri);
+    let src = '';
+    if (shared) {
+      try {
+        await upload(`${id}/${itemId}.jpg`, bytes(base64), 'image/jpeg');
+        src = publicFileUrl(BUCKET, `${id}/${itemId}.jpg`);
+      } catch {
+        shared = false; // no network or bucket: fall back to this phone only
+      }
+    }
+    if (!src) src = await keepLocally(id, itemId, base64);
+    items.push({ id: itemId, label: p.label.trim().slice(0, 24), src });
+  }
+  // If uploads stopped partway, keep every photo on this phone instead.
+  if (!shared) {
+    for (const [n, it] of items.entries()) {
+      if (it.src.startsWith('http')) it.src = await keepLocally(id, it.id, await photoBase64(photos[n]!.uri));
+    }
+  }
+  const deck: SavedDeck = { id, name: clean.slice(0, 28), items, shared };
+  if (shared) {
+    try {
+      await upload(`${id}/deck.json`, JSON.stringify({ id, name: deck.name, items: items.map(({ id: i, label, src }) => ({ id: i, label, src })) }), 'application/json');
+    } catch {
+      deck.shared = false;
+    }
+  }
+  const all = (await readAll()).filter((d) => d.id !== replaces);
+  await writeAll([...all, deck]);
+  if (replaces) await deleteCustomDeck(replaces, false);
+  registerDecks([toDeck(deck)]);
+  return deck;
+}
+
+export async function deleteCustomDeck(id: string, rewrite = true): Promise<void> {
+  if (rewrite) await writeAll((await readAll()).filter((d) => d.id !== id));
+  unregisterDeck(id);
+  if (Platform.OS !== 'web') {
+    try {
+      const dir = new Directory(Paths.document, 'decks', id);
+      if (dir.exists) dir.delete();
+    } catch {
+      // already gone
+    }
+  }
+}
+
+/**
+ * Makes sure every custom deck used by these questions is loaded, fetching
+ * other players' shared decks. Returns false if one could not be loaded.
+ */
+export async function ensureDecks(questionIds: readonly string[]): Promise<boolean> {
+  const missing = [...new Set(questionIds.map((q) => q.split('.')[0] ?? ''))].filter((d) => d.startsWith('c-') && !hasDeck(d));
+  if (!missing.length || !onlineConfigured) return missing.length === 0;
+  let ok = true;
+  for (const id of missing) {
+    try {
+      const res = await fetch(publicFileUrl(BUCKET, `${id}/deck.json`));
+      if (!res.ok) throw new Error(String(res.status));
+      const d = (await res.json()) as Omit<SavedDeck, 'shared'>;
+      registerDecks([toDeck({ ...d, shared: true })]);
+    } catch {
+      ok = false;
+    }
+  }
+  return ok;
+}

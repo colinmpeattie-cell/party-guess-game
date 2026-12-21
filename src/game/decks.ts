@@ -6,7 +6,8 @@
 // `look` picks the image recipe: 'object' (one item on a sunset backdrop) or
 // 'scene' (a small diorama-like place). Images live in assets/options/<deck>/<item>.jpg.
 
-export type Look = 'swatch' | 'object' | 'scene';
+/** 'photo' is a custom deck: the item's third field is the photo's URL. */
+export type Look = 'swatch' | 'object' | 'scene' | 'photo';
 export type Item = readonly [id: string, label: string, subject: string];
 
 export interface Prompt {

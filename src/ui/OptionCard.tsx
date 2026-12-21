@@ -18,7 +18,7 @@ export function OptionCard({
   highlight?: string;
   dim?: boolean;
 }) {
-  const source = art.kind === 'image' ? IMAGES[art.key] : undefined;
+  const source = art.kind === 'image' ? (art.uri ? { uri: art.uri } : IMAGES[art.key]) : undefined;
   return (
     <View
       style={{

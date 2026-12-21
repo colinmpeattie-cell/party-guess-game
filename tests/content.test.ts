@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
-import { CATEGORIES, getQuestion, pickGameQuestions, promptKey, questionsAvailable } from '../src/game/content.ts';
+import { CATEGORIES, CUSTOM_PROMPTS, getQuestion, pickGameQuestions, promptKey, questionsAvailable, registerDecks, unregisterDeck } from '../src/game/content.ts';
 
 test('the free baseline is 20 well formed decks', () => {
   assert.equal(DECKS.length, 20);
@@ -60,4 +60,17 @@ test('chosen decks come first and recent prompts are avoided', () => {
 test('unknown ids do not crash', () => {
   assert.equal(getQuestion('col-1a').options.length, 4);
   assert.equal(getQuestion('nope.nope:a,b,c,d').options.length, 4);
+});
+
+test('custom photo decks play when chosen and never otherwise', () => {
+  const items = Array.from({ length: 6 }, (_, i) => [`p${i + 1}`, `Photo ${i + 1}`, `https://x.test/p${i + 1}.jpg`] as const);
+  registerDecks([{ id: 'c-test', name: 'Our Friends', look: 'photo', items, prompts: CUSTOM_PROMPTS }]);
+  const ids = pickGameQuestions(['c-test']);
+  assert.equal(ids.length, 24);
+  assert.ok(ids.filter((i) => i.startsWith('c-test.')).length >= 6);
+  const q = getQuestion(ids.find((i) => i.startsWith('c-test.'))!);
+  assert.equal(q.category, 'Our Friends');
+  assert.ok(q.options.every((o) => o.kind === 'image' && o.uri?.startsWith('https://x.test/')));
+  assert.ok(!pickGameQuestions(CATEGORIES).some((i) => i.startsWith('c-test.')));
+  unregisterDeck('c-test');
 });
