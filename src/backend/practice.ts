@@ -7,13 +7,13 @@ import { guessMs } from '../game/rules.ts';
 import type { GameBackend } from './types.ts';
 
 const BOTS: { name: string; avatar: Avatar }[] = [
-  { name: 'Robo Rita', avatar: { emoji: 'R', color: '#E53935' } },
-  { name: 'Bot Bobby', avatar: { emoji: 'B', color: '#1E88E5' } },
-  { name: 'Chip', avatar: { emoji: 'C', color: '#FB8C00' } },
-  { name: 'Pixel', avatar: { emoji: 'P', color: '#43A047' } },
-  { name: 'Sparky', avatar: { emoji: 'S', color: '#8E24AA' } },
-  { name: 'Nova', avatar: { emoji: 'N', color: '#D81B60' } },
-  { name: 'Gizmo', avatar: { emoji: 'G', color: '#00897B' } },
+  { name: 'Robo Rita', avatar: { emoji: 'R', face: 'w4', color: '#E53935' } },
+  { name: 'Bot Bobby', avatar: { emoji: 'B', face: 'm3', color: '#1E88E5' } },
+  { name: 'Chip', avatar: { emoji: 'C', face: 'm2', color: '#FB8C00' } },
+  { name: 'Pixel', avatar: { emoji: 'P', face: 'w3', color: '#43A047' } },
+  { name: 'Sparky', avatar: { emoji: 'S', face: 'm4', color: '#8E24AA' } },
+  { name: 'Nova', avatar: { emoji: 'N', face: 'w5', color: '#D81B60' } },
+  { name: 'Gizmo', avatar: { emoji: 'G', face: 'm5', color: '#00897B' } },
 ];
 
 /** How often bots guess right. */

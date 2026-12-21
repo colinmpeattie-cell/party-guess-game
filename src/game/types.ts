@@ -3,8 +3,11 @@ export type Status = 'lobby' | 'selecting' | 'playing' | 'recap' | 'finished';
 export type Phase = 'reveal' | 'guess' | 'answer' | 'leaderboard';
 
 export interface Avatar {
+  /** Letter fallback (older profiles stored an emoji here). */
   emoji: string;
   color: string;
+  /** Key of a character portrait in AVATAR_FACES, e.g. 'm1'. */
+  face?: string;
 }
 
 export interface Player {
