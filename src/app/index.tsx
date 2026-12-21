@@ -1,7 +1,8 @@
-import { t } from '../i18n/index.ts';
+import { t, useLang } from '../i18n/index.ts';
+import { RELATIONS } from '../i18n/relations.ts';
 import { Image } from 'expo-image';
-import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -54,12 +55,9 @@ export default function Home() {
         )}
       </View>
 
-      <View style={{ alignItems: 'center' }}>
-        <Image source={require('../../assets/logo.png')} style={{ width: 120, height: 120, borderRadius: 28, marginBottom: 8 }} />
-        <Text style={{ color: C.text, fontSize: 40, fontWeight: '900', textAlign: 'center' }}>4cast</Text>
-        <Text style={{ color: C.dim, fontSize: 16, marginTop: 6, textAlign: 'center' }}>
-          {t('How well do you really know them?')}
-        </Text>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <FloatingFour />
+        <RelationTagline />
       </View>
 
       <View style={{ gap: 12 }}>
@@ -76,5 +74,79 @@ export default function Home() {
         )}
       </View>
     </Screen>
+  );
+}
+
+/** The 4 from the icon, floating: tilts side to side and bobs up and down. */
+function FloatingFour() {
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width * 0.72, height * 0.36, 340);
+  const tilt = useState(() => new Animated.Value(0))[0];
+  const bob = useState(() => new Animated.Value(0))[0];
+
+  useEffect(() => {
+    const swing = (v: Animated.Value, ms: number) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(v, { toValue: -1, duration: ms * 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]),
+      );
+    const a = swing(tilt, 1300);
+    const b = swing(bob, 950);
+    a.start();
+    b.start();
+    return () => {
+      a.stop();
+      b.stop();
+    };
+  }, [tilt, bob]);
+
+  const transform = [
+    { perspective: 800 },
+    { translateY: bob.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] }) },
+    { rotateY: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-16deg', '16deg'] }) },
+    { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) },
+  ];
+  return (
+    <Animated.View style={{ width: size, height: size, transform }}>
+      <Image source={require('../../assets/logo-4.png')} style={{ width: size, height: size }} contentFit="contain" />
+    </Animated.View>
+  );
+}
+
+/** "How well do you really know your ___?" with the last word always changing. */
+function RelationTagline() {
+  const lang = useLang();
+  const { lead, words, end } = RELATIONS[lang];
+  const [i, setI] = useState(0);
+  const fade = useState(() => new Animated.Value(1))[0];
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      Animated.timing(fade, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+        setI((n) => (n + 1) % words.length);
+        Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+      });
+    }, 1700);
+    return () => clearInterval(id);
+  }, [words, fade]);
+
+  const word = {
+    opacity: fade,
+    transform: [
+      { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+      { scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+    ],
+  };
+  return (
+    <View style={{ alignItems: 'center', marginTop: 18 }}>
+      <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>{lead}</Text>
+      <Animated.Text style={[{ color: C.accent, fontSize: 30, fontWeight: '900', textAlign: 'center', marginTop: 4 }, word]}>
+        {words[i % words.length]}
+        {end}
+      </Animated.Text>
+    </View>
   );
 }

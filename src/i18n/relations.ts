@@ -1,0 +1,58 @@
+// The home screen tagline: a fixed lead plus a word that keeps changing.
+// Outside English the possessive changes with the word, so each word carries its own.
+import type { Lang } from './core.ts';
+
+export const RELATIONS: Record<Lang, { lead: string; words: string[]; end: string }> = {
+  en: {
+    lead: 'How well do you really know your',
+    end: '?',
+    words: [
+      'friends', 'mom', 'dad', 'boyfriend', 'girlfriend', 'wife', 'husband', 'brother', 'sister', 'cousin',
+      'niece', 'nephew', 'grandma', 'grandpa', 'aunt', 'uncle', 'best friend', 'roommate', 'coworkers', 'boss',
+      'classmates', 'teachers', 'students', 'coach', 'teammates', 'neighbors', 'crush', 'partner', 'in-laws',
+      'kids', 'bandmates', 'squad', 'stepmom', 'stepdad', 'godparents', 'bridesmaids', 'groomsmen', 'situationship',
+    ],
+  },
+  es: {
+    lead: '¿Qué tan bien conoces de verdad a',
+    end: '?',
+    words: [
+      'tus amigos', 'tu mamá', 'tu papá', 'tu novio', 'tu novia', 'tu esposa', 'tu esposo', 'tu hermano', 'tu hermana',
+      'tu primo', 'tu prima', 'tu sobrina', 'tu sobrino', 'tu abuela', 'tu abuelo', 'tu tía', 'tu tío', 'tu mejor amigo',
+      'tu compañero de piso', 'tus compañeros de trabajo', 'tu jefe', 'tus compañeros de clase', 'tus profes',
+      'tus alumnos', 'tu entrenador', 'tu equipo', 'tus vecinos', 'tu crush', 'tu pareja', 'tus suegros', 'tus hijos',
+    ],
+  },
+  pt: {
+    lead: 'Quanto você conhece de verdade',
+    end: '?',
+    words: [
+      'seus amigos', 'sua mãe', 'seu pai', 'seu namorado', 'sua namorada', 'sua esposa', 'seu marido', 'seu irmão',
+      'sua irmã', 'seu primo', 'sua prima', 'sua sobrinha', 'seu sobrinho', 'sua avó', 'seu avô', 'sua tia', 'seu tio',
+      'seu melhor amigo', 'seu colega de quarto', 'seus colegas de trabalho', 'seu chefe', 'seus colegas de classe',
+      'seus professores', 'seus alunos', 'seu treinador', 'seu time', 'seus vizinhos', 'seu crush', 'seu parceiro',
+      'seus sogros', 'seus filhos',
+    ],
+  },
+  fr: {
+    lead: 'Tu connais vraiment',
+    end: ' ?',
+    words: [
+      'tes amis', 'ta mère', 'ton père', 'ton copain', 'ta copine', 'ta femme', 'ton mari', 'ton frère', 'ta sœur',
+      'ton cousin', 'ta cousine', 'ta nièce', 'ton neveu', 'ta grand-mère', 'ton grand-père', 'ta tante', 'ton oncle',
+      'ton meilleur ami', 'ton coloc', 'tes collègues', 'ton boss', 'tes camarades de classe', 'tes profs', 'tes élèves',
+      'ton coach', 'ton équipe', 'tes voisins', 'ton crush', 'ton partenaire', 'ta belle-famille', 'tes enfants',
+    ],
+  },
+  de: {
+    lead: 'Wie gut kennst du wirklich',
+    end: '?',
+    words: [
+      'deine Freunde', 'deine Mama', 'deinen Papa', 'deinen Freund', 'deine Freundin', 'deine Frau', 'deinen Mann',
+      'deinen Bruder', 'deine Schwester', 'deinen Cousin', 'deine Cousine', 'deine Nichte', 'deinen Neffen', 'deine Oma',
+      'deinen Opa', 'deine Tante', 'deinen Onkel', 'deinen besten Freund', 'deine Mitbewohner', 'deine Kollegen',
+      'deinen Chef', 'deine Klasse', 'deine Lehrer', 'deine Schüler', 'deinen Trainer', 'dein Team', 'deine Nachbarn',
+      'deinen Crush', 'deine Schwiegereltern', 'deine Kinder',
+    ],
+  },
+};
