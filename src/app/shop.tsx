@@ -1,0 +1,112 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import {
+  FALLBACK_PRICES,
+  PRODUCTS,
+  buy,
+  loadPrices,
+  resetTestPurchases,
+  restore,
+  storeLive,
+  useOwnership,
+} from '../backend/purchases.ts';
+import { PACKS } from '../game/decks.ts';
+import { Button } from '../ui/Button.tsx';
+import { Screen } from '../ui/Screen.tsx';
+import { C } from '../ui/theme.ts';
+
+const PERKS: [React.ComponentProps<typeof Ionicons>['name'], string][] = [
+  ['albums', 'Every deck pack, including new ones'],
+  ['camera', 'Make custom decks with your own photos'],
+  ['ban', 'No ads for anyone in your room'],
+];
+
+export default function Shop() {
+  const owned = useOwnership();
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, PRODUCTS.hostUnlock, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
+  }, []);
+  const price = (id: string) => prices[id] ?? FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack;
+
+  const purchase = async (id: string) => {
+    setBusy(id);
+    try {
+      await buy(id);
+    } catch (e) {
+      Alert.alert('Purchase failed', (e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Screen scroll style={{ gap: 14 }}>
+      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Close">
+        <Ionicons name="close" size={28} color={C.dim} />
+      </Pressable>
+
+      <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 18, gap: 12, borderWidth: 2, borderColor: C.accent }}>
+        <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>4CAST+</Text>
+        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{owned.plus ? "You're a 4cast+ member" : 'Unlock everything'}</Text>
+        {PERKS.map(([icon, text]) => (
+          <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Ionicons name={icon} size={20} color={C.accent2} />
+            <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', flex: 1 }}>{text}</Text>
+          </View>
+        ))}
+        {!owned.plus && (
+          <View style={{ gap: 10, marginTop: 6 }}>
+            <Button title={`Try 3 days free, then ${price(PRODUCTS.plusYearly)}/year`} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
+            <Button title={`${price(PRODUCTS.plusMonthly)}/month`} kind="secondary" onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
+            <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{"Cancel any time in your phone's settings."}</Text>
+          </View>
+        )}
+      </View>
+
+      <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 8 }}>
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Host Unlock</Text>
+        <Text style={{ color: C.dim }}>Pay once. No ads in the games you host.</Text>
+        {owned.hostUnlock || owned.plus ? (
+          <Text style={{ color: C.lime, fontWeight: '900' }}>Unlocked</Text>
+        ) : (
+          <Button title={`Buy for ${price(PRODUCTS.hostUnlock)}`} kind="secondary" onPress={() => purchase(PRODUCTS.hostUnlock)} busy={busy === PRODUCTS.hostUnlock} />
+        )}
+      </View>
+
+      <Text style={{ color: C.dim, fontWeight: '800', marginTop: 4 }}>DECK PACKS</Text>
+      {PACKS.length === 0 ? (
+        <Text style={{ color: C.dim }}>New packs are on the way: Foodie, Night Out, Style, Seasonal and Couples.</Text>
+      ) : (
+        PACKS.map((p) => {
+          const has = owned.plus || owned.packs.includes(p.id);
+          const id = PRODUCTS.pack(p.id);
+          return (
+            <View key={p.id} style={{ backgroundColor: C.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{p.name}</Text>
+                <Text style={{ color: C.dim }}>{p.decks.length} decks</Text>
+              </View>
+              {has ? (
+                <Text style={{ color: C.lime, fontWeight: '900' }}>Owned</Text>
+              ) : (
+                <Button title={price(id)} kind="secondary" onPress={() => purchase(id)} busy={busy === id} style={{ paddingVertical: 10 }} />
+              )}
+            </View>
+          );
+        })
+      )}
+
+      <Button title="Restore purchases" kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', (e as Error).message))} />
+      {!storeLive && (
+        <Pressable onLongPress={resetTestPurchases}>
+          <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>Test mode: nothing is charged. Long-press here to reset.</Text>
+        </Pressable>
+      )}
+    </Screen>
+  );
+}

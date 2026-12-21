@@ -1,15 +1,18 @@
+import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
+import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { C } from '../ui/theme.ts';
 
 export default function Home() {
+  const owned = useOwnership();
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [seat, setSeat] = useState<string | null>(null);
   const [rejoining, setRejoining] = useState(false);
@@ -51,12 +54,11 @@ export default function Home() {
       </View>
 
       <View style={{ alignItems: 'center' }}>
-        <Text style={{ fontSize: 64 }}>🃏</Text>
+        <Image source={require('../../assets/logo.png')} style={{ width: 120, height: 120, borderRadius: 28, marginBottom: 8 }} />
         <Text style={{ color: C.text, fontSize: 40, fontWeight: '900', textAlign: 'center' }}>4cast</Text>
         <Text style={{ color: C.dim, fontSize: 16, marginTop: 6, textAlign: 'center' }}>
           How well do you really know them?
         </Text>
-        <Text style={{ color: C.accent2, fontSize: 12, marginTop: 6, fontWeight: '700' }}>BETA · name and look are placeholders</Text>
       </View>
 
       <View style={{ gap: 12 }}>
@@ -64,6 +66,7 @@ export default function Home() {
         <Button title="Host a game" onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title="Join a game" kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
         <Button title="Practice with bots" kind="secondary" onPress={() => go('/host?practice=1')} />
+        <Button title={owned.plus ? '4cast+ member' : 'Get 4cast+'} kind="ghost" onPress={() => router.push('/shop')} />
         {!onlineConfigured && (
           <Text style={{ color: C.dim, textAlign: 'center', fontSize: 13 }}>
             Online play turns on once the Supabase keys are added. Practice works now.

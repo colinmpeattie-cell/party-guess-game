@@ -1,0 +1,150 @@
+// What this player has bought: the 4cast+ subscription, the one-time Host Unlock, and deck packs.
+//
+// Real purchases go through RevenueCat (Apple and Google in one place). Until the store keys are set
+// (EXPO_PUBLIC_RC_IOS_KEY / EXPO_PUBLIC_RC_ANDROID_KEY, or EXPO_PUBLIC_RC_TEST_KEY for Expo Go),
+// the app runs in test mode: buying just flips the flag on this phone and nothing is charged.
+
+import { useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
+
+export interface Ownership {
+  plus: boolean;
+  hostUnlock: boolean;
+  packs: string[];
+}
+
+/** Product ids, created with the same ids in App Store Connect, Google Play and RevenueCat. */
+export const PRODUCTS = {
+  plusMonthly: 'fourcast_plus_monthly',
+  plusYearly: 'fourcast_plus_yearly',
+  hostUnlock: 'fourcast_host_unlock',
+  pack: (packId: string) => `fourcast_pack_${packId}`,
+} as const;
+
+/** RevenueCat entitlement ids. */
+const ENT = { plus: 'plus', host: 'host', pack: (id: string) => `pack_${id}` };
+
+/** Shown until the store returns real, localized prices. */
+export const FALLBACK_PRICES: Record<string, string> = {
+  [PRODUCTS.plusMonthly]: '$3.99',
+  [PRODUCTS.plusYearly]: '$24.99',
+  [PRODUCTS.hostUnlock]: '$4.99',
+  pack: '$1.99',
+};
+
+const isExpoGo = Constants.executionEnvironment === 'storeClient';
+const apiKey =
+  (isExpoGo || Platform.OS === 'web'
+    ? process.env.EXPO_PUBLIC_RC_TEST_KEY
+    : Platform.OS === 'ios'
+      ? process.env.EXPO_PUBLIC_RC_IOS_KEY
+      : process.env.EXPO_PUBLIC_RC_ANDROID_KEY) || '';
+
+/** False until RevenueCat keys exist: purchases are simulated on this phone. */
+export const storeLive = apiKey.length > 0;
+
+const STORAGE_KEY = 'ownership.v1';
+let owned: Ownership = { plus: false, hostUnlock: false, packs: [] };
+const listeners = new Set<() => void>();
+const emit = (next: Ownership) => {
+  owned = next;
+  listeners.forEach((l) => l());
+};
+
+// Loaded lazily so Expo Go, web and tests never touch the native module unless keys are set.
+let rc: typeof import('react-native-purchases').default | null = null;
+let started: Promise<void> | null = null;
+
+function fromCustomerInfo(info: { entitlements: { active: Record<string, unknown> } }): Ownership {
+  const active = Object.keys(info.entitlements.active);
+  return {
+    plus: active.includes(ENT.plus),
+    hostUnlock: active.includes(ENT.host),
+    packs: active.filter((k) => k.startsWith('pack_')).map((k) => k.slice(5)),
+  };
+}
+
+export function initPurchases(): Promise<void> {
+  if (started) return started;
+  started = (async () => {
+    if (!storeLive) {
+      const raw = await AsyncStorage.getItem(STORAGE_KEY);
+      if (raw) emit({ ...owned, ...(JSON.parse(raw) as Ownership) });
+      return;
+    }
+    rc = (await import('react-native-purchases')).default;
+    rc.configure({ apiKey });
+    rc.addCustomerInfoUpdateListener((info) => emit(fromCustomerInfo(info)));
+    emit(fromCustomerInfo(await rc.getCustomerInfo()));
+  })().catch((e) => {
+    console.warn('Purchases failed to start', e);
+  });
+  return started;
+}
+
+export function useOwnership(): Ownership {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => owned,
+  );
+}
+
+export const adFree = (o: Ownership) => o.plus || o.hostUnlock;
+export const ownsPack = (o: Ownership, packId: string) => o.plus || o.packs.includes(packId);
+export const canMakeCustomDecks = (o: Ownership) => o.plus;
+
+/** Localized prices from the store, keyed by product id. Falls back to FALLBACK_PRICES. */
+export async function loadPrices(ids: string[]): Promise<Record<string, string>> {
+  await initPurchases();
+  if (!rc) return {};
+  try {
+    const subs = await rc.getProducts(ids, rc.PRODUCT_CATEGORY.SUBSCRIPTION);
+    const once = await rc.getProducts(ids, rc.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+    return Object.fromEntries([...subs, ...once].map((p) => [p.identifier, p.priceString]));
+  } catch {
+    return {};
+  }
+}
+
+/** Buys a product. Resolves true if it went through, false if the player cancelled. */
+export async function buy(productId: string): Promise<boolean> {
+  await initPurchases();
+  if (!rc) {
+    const next: Ownership = { ...owned, packs: [...owned.packs] };
+    if (productId === PRODUCTS.plusMonthly || productId === PRODUCTS.plusYearly) next.plus = true;
+    else if (productId === PRODUCTS.hostUnlock) next.hostUnlock = true;
+    else if (productId.startsWith('fourcast_pack_')) next.packs.push(productId.slice('fourcast_pack_'.length));
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    emit(next);
+    return true;
+  }
+  const isSub = productId === PRODUCTS.plusMonthly || productId === PRODUCTS.plusYearly;
+  const [product] = await rc.getProducts([productId], isSub ? rc.PRODUCT_CATEGORY.SUBSCRIPTION : rc.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  if (!product) throw new Error('That item is not available in the store yet.');
+  try {
+    const { customerInfo } = await rc.purchaseStoreProduct(product);
+    emit(fromCustomerInfo(customerInfo));
+    return true;
+  } catch (e) {
+    if ((e as { userCancelled?: boolean }).userCancelled) return false;
+    throw e;
+  }
+}
+
+export async function restore(): Promise<void> {
+  await initPurchases();
+  if (!rc) return;
+  emit(fromCustomerInfo(await rc.restorePurchases()));
+}
+
+/** Test mode only: clears simulated purchases. */
+export async function resetTestPurchases(): Promise<void> {
+  if (storeLive) return;
+  await AsyncStorage.removeItem(STORAGE_KEY);
+  emit({ plus: false, hostUnlock: false, packs: [] });
+}

@@ -602,3 +602,14 @@ export const DECKS: readonly Deck[] = [
     ],
   },
 ];
+
+/** A paid bundle of decks, sold once (product id fourcast_pack_<id>) and included in 4cast+. */
+export interface Pack {
+  id: string;
+  name: string;
+  /** Ids of decks in DECKS that this pack unlocks. */
+  decks: string[];
+}
+
+/** Paid packs. Empty for launch: the first ones (Foodie, Night Out, Style, Seasonal, Couples) come next. */
+export const PACKS: Pack[] = [];
