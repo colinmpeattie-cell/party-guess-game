@@ -33,7 +33,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
       <View style={{ position: 'absolute', bottom: -100 * u, left: -60 * u, width: 280 * u, height: 280 * u, borderRadius: 140 * u, backgroundColor: C.accent2, opacity: 0.25 }} />
 
       <View>
-        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 14 * u, letterSpacing: 2 * u }}>PARTY GUESS</Text>
+        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 14 * u, letterSpacing: 2 * u }}>4CAST</Text>
         <Text style={{ color: C.text, fontWeight: '900', fontSize: 30 * u, marginTop: 4 * u }}>
           {other ? 'How well do we know each other?' : 'Who knows the group best?'}
         </Text>

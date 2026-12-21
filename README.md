@@ -1,4 +1,4 @@
-# Party Guess (beta)
+# 4cast (beta)
 
 An iPhone party game for 2 to 8 players: each question one player secretly picks which of four options is really them, and everyone else races the clock to guess it. This is the first playable beta of the base game from the design doc. The name, colors, prices and final image style are still placeholders.
 

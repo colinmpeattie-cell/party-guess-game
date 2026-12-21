@@ -52,7 +52,7 @@ export default function Home() {
 
       <View style={{ alignItems: 'center' }}>
         <Text style={{ fontSize: 64 }}>🃏</Text>
-        <Text style={{ color: C.text, fontSize: 40, fontWeight: '900', textAlign: 'center' }}>Party Guess</Text>
+        <Text style={{ color: C.text, fontSize: 40, fontWeight: '900', textAlign: 'center' }}>4cast</Text>
         <Text style={{ color: C.dim, fontSize: 16, marginTop: 6, textAlign: 'center' }}>
           How well do you really know them?
         </Text>

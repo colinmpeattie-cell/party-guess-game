@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Party Guess (beta)",
+    "name": "4cast",
     "slug": "party-guess-game",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,16 +8,17 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.colinpeattie.partyguess"
+      "bundleIdentifier": "com.colinpeattie.fourcast"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#2B1A52",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.colinpeattie.fourcast"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -35,7 +36,7 @@
       ],
       "expo-sharing"
     ],
-    "scheme": "partyguess",
+    "scheme": "fourcast",
     "experiments": {
       "typedRoutes": false
     }
