@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -22,27 +23,27 @@ export default function Decks() {
   const thumbs = new Map(customDecks().map((d) => [d.id, d.items.slice(0, 4).map((i) => i[2])]));
 
   const remove = (d: SavedDeck) =>
-    Alert.alert(`Delete "${d.name}"?`, 'This removes the deck from this phone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteCustomDeck(d.id).then(() => listCustomDecks().then(setDecks)) },
+    Alert.alert(t('Delete "{name}"?', { name: d.name }), t('This removes the deck from this phone.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Delete'), style: 'destructive', onPress: () => deleteCustomDeck(d.id).then(() => listCustomDecks().then(setDecks)) },
     ]);
 
   return (
     <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
+      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
         <Ionicons name="chevron-back" size={28} color={C.dim} />
       </Pressable>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>Your decks</Text>
-      <Text style={{ color: C.dim }}>{"Make a deck from your own photos: inside jokes, your friends' faces, your favorite spots. Turn it on in the lobby to play it."}</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Your decks')}</Text>
+      <Text style={{ color: C.dim }}>{t("Make a deck from your own photos: inside jokes, your friends' faces, your favorite spots. Turn it on in the lobby to play it.")}</Text>
 
       {!canMakeCustomDecks(owned) ? (
         <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10, borderWidth: 2, borderColor: C.accent }}>
-          <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>4CAST+</Text>
-          <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>Custom photo decks come with 4cast+.</Text>
-          <Button title="See 4cast+" onPress={() => router.push('/shop')} />
+          <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>{t('4CAST+')}</Text>
+          <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>{t('Custom photo decks come with 4cast+.')}</Text>
+          <Button title={t('See 4cast+')} onPress={() => router.push('/shop')} />
         </View>
       ) : (
-        <Button title="New deck" onPress={() => router.push('/deck-edit')} />
+        <Button title={t('New deck')} onPress={() => router.push('/deck-edit')} />
       )}
 
       {decks.map((d) => (
@@ -60,10 +61,10 @@ export default function Decks() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{d.name}</Text>
             <Text style={{ color: C.dim }}>
-              {d.items.length} photos · {d.shared ? 'works in online rooms' : 'this phone only'}
+              {t('{n} photos', { n: d.items.length })} · {d.shared ? t('works in online rooms') : t('this phone only')}
             </Text>
           </View>
-          <Pressable onPress={() => remove(d)} hitSlop={10} accessibilityLabel={`Delete ${d.name}`}>
+          <Pressable onPress={() => remove(d)} hitSlop={10} accessibilityLabel={t('Delete "{name}"?', { name: d.name })}>
             <Ionicons name="trash-outline" size={22} color={C.dim} />
           </Pressable>
         </Pressable>

@@ -74,3 +74,18 @@ test('custom photo decks play when chosen and never otherwise', () => {
   assert.ok(!pickGameQuestions(CATEGORIES).some((i) => i.startsWith('c-test.')));
   unregisterDeck('c-test');
 });
+
+test('every deck, option and prompt is translated', async () => {
+  const { DECK_TEXT } = await import('../src/i18n/decks.ts');
+  for (const [lang, texts] of Object.entries(DECK_TEXT)) {
+    for (const d of DECKS) {
+      const tx = texts![d.id];
+      assert.ok(tx, `${lang} ${d.id}`);
+      for (const i of d.items) assert.ok(tx.items[i[0]], `${lang} ${d.id} item ${i[0]}`);
+      for (const p of d.prompts) {
+        assert.ok(tx.prompts[p.id], `${lang} ${d.id} prompt ${p.id}`);
+        assert.ok(tx.prompts[p.id]![1].includes('{name}'), `${lang} ${d.id} ${p.id} guess has {name}`);
+      }
+    }
+  }
+});

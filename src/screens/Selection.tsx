@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
@@ -47,7 +48,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       setPage(0);
       scroller.current?.scrollTo({ x: 0, animated: false });
     } catch (e: any) {
-      Alert.alert('Could not lock that in', e.message ?? String(e));
+      Alert.alert(t('Could not lock that in'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
     }
@@ -57,21 +58,21 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
       <View>
         <Text style={{ color: C.accent2, fontWeight: '900' }}>
-          ROUND {s.round} OF 3 · {ROUND_MULTIPLIER[s.round - 1]}x POINTS · {GUESS_SECONDS[s.round - 1]}s GUESSES
+          {t('ROUND {n} OF 3 · {x}x POINTS · {s}s GUESSES', { n: s.round, x: ROUND_MULTIPLIER[s.round - 1]!, s: GUESS_SECONDS[s.round - 1]! })}
         </Text>
-        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>Pick your answers</Text>
+        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>{t('Pick your answers')}</Text>
       </View>
       <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
     </View>
   );
 
   if (intro) {
-    const blurb = ['Easy ones to warm up', 'Getting narrower', 'Really know them? Fast and specific'][s.round - 1];
+    const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 18, letterSpacing: 2 }}>ROUND {s.round} OF 3</Text>
+        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 18, letterSpacing: 2 }}>{t('ROUND {n} OF 3', { n: s.round })}</Text>
         <Text style={{ color: C.text, fontSize: 96, fontWeight: '900' }}>{ROUND_MULTIPLIER[s.round - 1]}x</Text>
-        <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>points · {GUESS_SECONDS[s.round - 1]} second guesses</Text>
+        <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>{t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}</Text>
         <Text style={{ color: C.dim, fontSize: 16, marginTop: 8 }}>{blurb}</Text>
       </Screen>
     );
@@ -83,10 +84,10 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         {header}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <Ionicons name="lock-closed" size={64} color={C.text} />
-          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>You’re locked in</Text>
+          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>{t('You’re locked in')}</Text>
           {waiting.length > 0 && (
             <>
-              <Text style={{ color: C.dim, fontSize: 16 }}>Waiting on {waiting.map((p) => p.name).join(', ')}</Text>
+              <Text style={{ color: C.dim, fontSize: 16 }}>{t('Waiting on {names}', { names: waiting.map((p) => p.name).join(', ') })}</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {waiting.map((p) => (
                   <Avatar key={p.id} avatar={p.avatar} size={40} />
@@ -95,7 +96,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
             </>
           )}
           <Text style={{ color: C.dim, fontSize: 13, textAlign: 'center', marginTop: 10 }}>
-            The round starts when everyone is done.{'\n'}Anything not picked in time gets skipped.
+            {t('The round starts when everyone is done.')}{'\n'}{t('Anything not picked in time gets skipped.')}
           </Text>
         </View>
       </Screen>
@@ -107,7 +108,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     <Screen>
       {header}
       <Text style={{ color: C.dim, fontWeight: '700' }}>
-        Question {mine.length - todo.length + 1} of {mine.length} · only you can see this
+        {t('Question {n} of {total} · only you can see this', { n: mine.length - todo.length + 1, total: mine.length })}
       </Text>
       <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginVertical: 10 }}>{meta.pick}</Text>
 
@@ -138,8 +139,8 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         ))}
       </View>
       <View style={{ flex: 1 }} />
-      <Button title={`That's me: #${page + 1} ${meta.options[page].label}`} onPress={lock} busy={busy} />
-      <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center', marginTop: 8 }}>Swipe to see all 4. Locked picks can’t be changed.</Text>
+      <Button title={t("That's me: #{n} {label}", { n: page + 1, label: meta.options[page].label })} onPress={lock} busy={busy} />
+      <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center', marginTop: 8 }}>{t('Swipe to see all 4. Locked picks can’t be changed.')}</Text>
     </Screen>
   );
 }

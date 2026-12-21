@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { Image } from 'expo-image';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -57,20 +58,20 @@ export default function Home() {
         <Image source={require('../../assets/logo.png')} style={{ width: 120, height: 120, borderRadius: 28, marginBottom: 8 }} />
         <Text style={{ color: C.text, fontSize: 40, fontWeight: '900', textAlign: 'center' }}>4cast</Text>
         <Text style={{ color: C.dim, fontSize: 16, marginTop: 6, textAlign: 'center' }}>
-          How well do you really know them?
+          {t('How well do you really know them?')}
         </Text>
       </View>
 
       <View style={{ gap: 12 }}>
-        {seat && onlineConfigured && <Button title={`Rejoin room ${seat}`} onPress={rejoin} busy={rejoining} />}
-        <Button title="Host a game" onPress={() => go('/host')} disabled={!onlineConfigured} />
-        <Button title="Join a game" kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
-        <Button title="Practice with bots" kind="secondary" onPress={() => go('/host?practice=1')} />
-        <Button title="Your photo decks" kind="ghost" onPress={() => router.push('/decks')} />
-        <Button title={owned.plus ? '4cast+ member' : 'Get 4cast+'} kind="ghost" onPress={() => router.push('/shop')} />
+        {seat && onlineConfigured && <Button title={t('Rejoin room {code}', { code: seat })} onPress={rejoin} busy={rejoining} />}
+        <Button title={t('Host a game')} onPress={() => go('/host')} disabled={!onlineConfigured} />
+        <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
+        <Button title={t('Practice with bots')} kind="secondary" onPress={() => go('/host?practice=1')} />
+        <Button title={t('Your photo decks')} kind="ghost" onPress={() => router.push('/decks')} />
+        <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" onPress={() => router.push('/shop')} />
         {!onlineConfigured && (
           <Text style={{ color: C.dim, textAlign: 'center', fontSize: 13 }}>
-            Online play turns on once the Supabase keys are added. Practice works now.
+            {t('Online play turns on once the Supabase keys are added. Practice works now.')}
           </Text>
         )}
       </View>

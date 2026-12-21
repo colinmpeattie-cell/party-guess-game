@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useRef, useState } from 'react';
 import { Alert, Modal, Platform, Text, View, useWindowDimensions, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -35,7 +36,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
       <View>
         <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 14 * u, letterSpacing: 2 * u }}>4CAST</Text>
         <Text style={{ color: C.text, fontWeight: '900', fontSize: 30 * u, marginTop: 4 * u }}>
-          {other ? 'How well do we know each other?' : 'Who knows the group best?'}
+          {other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Text>
       </View>
 
@@ -84,15 +85,15 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
           ))}
           {me.rank > 3 && (
             <Text style={{ color: C.dim, fontSize: 15 * u, textAlign: 'center', fontWeight: '700' }}>
-              {me.name} came #{me.rank}
+              {t('{name} came #{n}', { name: me.name, n: me.rank })}
             </Text>
           )}
         </View>
       )}
 
       <View>
-        <Text style={{ color: C.dim, fontSize: 14 * u, fontWeight: '700' }}>{s.players.length} players · {s.questions.filter((q) => !q.dropped).length} questions</Text>
-        <Text style={{ color: C.text, fontSize: 16 * u, fontWeight: '900', marginTop: 2 * u }}>Think you know your friends? Play us.</Text>
+        <Text style={{ color: C.dim, fontSize: 14 * u, fontWeight: '700' }}>{t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length })}</Text>
+        <Text style={{ color: C.text, fontSize: 16 * u, fontWeight: '900', marginTop: 2 * u }}>{t('Think you know your friends? Play us.')}</Text>
       </View>
     </View>
   );
@@ -110,12 +111,12 @@ export function ShareButton({ s, meId }: { s: RoomState; meId: string }) {
     try {
       const uri = await captureRef(ref, { format: 'png', quality: 1, width: 1080, height: 1920 });
       if (Platform.OS !== 'web' && (await Sharing.isAvailableAsync())) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your result' });
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: t('Share your result') });
       } else {
         Alert.alert('Sharing works on the phone app');
       }
     } catch (e: any) {
-      Alert.alert('Could not share', e.message ?? String(e));
+      Alert.alert(t('Could not share'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
     }
@@ -123,15 +124,15 @@ export function ShareButton({ s, meId }: { s: RoomState; meId: string }) {
 
   return (
     <>
-      <Button title="Share result" kind="secondary" onPress={() => setOpen(true)} />
+      <Button title={t('Share result')} kind="secondary" onPress={() => setOpen(true)} />
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
           <View ref={ref} collapsable={false}>
             <Card s={s} meId={meId} width={cardW} />
           </View>
           <View style={{ width: cardW, gap: 10 }}>
-            <Button title="Share" onPress={share} busy={busy} />
-            <Button title="Close" kind="ghost" onPress={() => setOpen(false)} />
+            <Button title={t('Share')} onPress={share} busy={busy} />
+            <Button title={t('Close')} kind="ghost" onPress={() => setOpen(false)} />
           </View>
         </View>
       </Modal>

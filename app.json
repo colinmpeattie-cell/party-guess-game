@@ -41,7 +41,8 @@
           "photosPermission": "Pick photos for your own 4cast decks.",
           "cameraPermission": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "scheme": "fourcast",
     "experiments": {

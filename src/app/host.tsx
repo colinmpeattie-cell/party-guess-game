@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -28,7 +29,7 @@ export default function Host() {
       setGame(game);
       router.replace('/room');
     } catch (e: any) {
-      Alert.alert('Could not create the room', e.message ?? String(e));
+      Alert.alert(t('Could not create the room'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
     }
@@ -36,29 +37,29 @@ export default function Host() {
 
   return (
     <Screen style={{ gap: 18 }}>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{isPractice ? 'Practice with bots' : 'Host a game'}</Text>
-      <Text style={{ color: C.dim, fontWeight: '800' }}>MODE</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{isPractice ? t('Practice with bots') : t('Host a game')}</Text>
+      <Text style={{ color: C.dim, fontWeight: '800' }}>{t('MODE')}</Text>
       <Segmented
         value={mode}
         onChange={setMode}
         options={[
-          { value: 'party', label: 'Party', sub: '3 to 8 players' },
-          { value: 'duos', label: 'Duos', sub: '2 players' },
+          { value: 'party', label: t('Party'), sub: t('3 to 8 players') },
+          { value: 'duos', label: t('Duos'), sub: t('2 players') },
         ]}
       />
       {isPractice && mode === 'party' && (
         <>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>BOTS</Text>
+          <Text style={{ color: C.dim, fontWeight: '800' }}>{t('BOTS')}</Text>
           <Segmented
             value={bots}
             onChange={setBots}
-            options={[2, 3, 5, 7].map((n) => ({ value: n, label: String(n), sub: `${n + 1} players` }))}
+            options={[2, 3, 5, 7].map((n) => ({ value: n, label: String(n), sub: t('{n} players', { n: n + 1 }) }))}
           />
         </>
       )}
       <View style={{ flex: 1 }} />
-      <Button title={isPractice ? 'Start practice' : 'Create room'} onPress={create} busy={busy} />
-      <Button title="Back" kind="ghost" onPress={() => router.back()} />
+      <Button title={isPractice ? t('Start practice') : t('Create room')} onPress={create} busy={busy} />
+      <Button title={t('Back')} kind="ghost" onPress={() => router.back()} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -42,10 +43,10 @@ export default function DeckEdit() {
     setBusy(true);
     try {
       const d = await saveCustomDeck(name, photos, id);
-      if (!d.shared) Alert.alert('Saved on this phone', 'We could not upload it, so it works in practice games only for now. Save it again when you are online.');
+      if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so it works in practice games only for now. Save it again when you are online.'));
       router.back();
     } catch (e) {
-      Alert.alert('Could not save', (e as Error).message);
+      Alert.alert(t('Could not save'), t((e as Error).message));
     } finally {
       setBusy(false);
     }
@@ -53,13 +54,13 @@ export default function DeckEdit() {
 
   return (
     <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back">
+      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
         <Ionicons name="chevron-back" size={28} color={C.dim} />
       </Pressable>
-      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{id ? 'Edit deck' : 'New deck'}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder="Deck name, like Our Friends" placeholderTextColor={C.dim} maxLength={28} style={input} />
+      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{id ? t('Edit deck') : t('New deck')}</Text>
+      <TextInput value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} placeholderTextColor={C.dim} maxLength={28} style={input} />
       <Text style={{ color: C.dim, fontWeight: '800' }}>
-        PHOTOS · {photos.length} of {MAX_PHOTOS} · at least {MIN_PHOTOS}
+        {t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {photos.map((p, i) => (
@@ -69,27 +70,27 @@ export default function DeckEdit() {
               <Pressable
                 onPress={() => drop(i)}
                 hitSlop={8}
-                accessibilityLabel="Remove photo"
+                accessibilityLabel={t('Remove photo')}
                 style={{ position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 4 }}
               >
                 <Ionicons name="close" size={18} color="#fff" />
               </Pressable>
             </View>
-            <TextInput value={p.label} onChangeText={(t) => setLabel(i, t)} placeholder="Label" placeholderTextColor={C.dim} maxLength={24} style={input} />
+            <TextInput value={p.label} onChangeText={(t) => setLabel(i, t)} placeholder={t('Label')} placeholderTextColor={C.dim} maxLength={24} style={input} />
           </View>
         ))}
         {photos.length < MAX_PHOTOS && (
           <Pressable
             onPress={add}
-            accessibilityLabel="Add photo"
+            accessibilityLabel={t('Add photo')}
             style={{ width: tile, height: tile, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Ionicons name="add" size={36} color={C.dim} />
-            <Text style={{ color: C.dim, fontWeight: '800' }}>Add photo</Text>
+            <Text style={{ color: C.dim, fontWeight: '800' }}>{t('Add photo')}</Text>
           </Pressable>
         )}
       </View>
-      <Button title={busy ? 'Saving...' : 'Save deck'} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />
+      <Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />
     </Screen>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
@@ -27,7 +28,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
       myPicks.clear();
       await game.playAgain();
     } catch (e: any) {
-      Alert.alert('Could not start a new game', e.message ?? String(e));
+      Alert.alert(t('Could not start a new game'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
     }
@@ -40,7 +41,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
 
   return (
     <Screen scroll style={{ gap: 14 }}>
-      <Text style={{ color: C.accent2, fontWeight: '900', textAlign: 'center' }}>GAME OVER</Text>
+      <Text style={{ color: C.accent2, fontWeight: '900', textAlign: 'center' }}>{t('GAME OVER')}</Text>
 
       {other ? (
         <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 22, alignItems: 'center', gap: 14 }}>
@@ -52,10 +53,10 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             You know {other.name} {knowsPct(s, me.id, other.id) ?? 0}%
           </Text>
           <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center', opacity: 0.85 }}>
-            {other.name} knows you {knowsPct(s, other.id, me.id) ?? 0}%
+            {t('{name} knows you {pct}%', { name: other.name, pct: knowsPct(s, other.id, me.id) ?? 0 })}
           </Text>
           <Text style={{ color: C.dim, textAlign: 'center' }}>
-            {winners.length > 1 ? 'Tied on points!' : `${winners[0].name} wins on points`}
+            {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0].name })}
           </Text>
         </View>
       ) : (
@@ -67,7 +68,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             ))}
           </View>
           <Text style={{ color: C.text, fontSize: 32, fontWeight: '900', textAlign: 'center' }}>
-            {winners.map((w) => w.name).join(' & ')} {winners.length > 1 ? 'tie!' : 'wins!'}
+            {winners.length > 1 ? t('{names} tie!', { names: winners.map((w) => w.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name })}
           </Text>
         </View>
       )}
@@ -75,12 +76,12 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
       <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
       <View style={{ flex: 1 }} />
       {isHost ? (
-        <Button title="Play again with this group" onPress={again} busy={busy} />
+        <Button title={t('Play again with this group')} onPress={again} busy={busy} />
       ) : (
-        <Text style={{ color: C.dim, textAlign: 'center' }}>Stay here if the host starts another game.</Text>
+        <Text style={{ color: C.dim, textAlign: 'center' }}>{t('Stay here if the host starts another game.')}</Text>
       )}
       <ShareButton s={s} meId={game.playerId} />
-      <Button title="Back to home" kind="ghost" onPress={home} />
+      <Button title={t('Back to home')} kind="ghost" onPress={home} />
     </Screen>
   );
 }

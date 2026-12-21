@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -32,7 +33,7 @@ export default function Join() {
       router.replace('/room');
     } catch (e: any) {
       scanned.current = false;
-      Alert.alert('Could not join', e.message ?? String(e));
+      Alert.alert(t('Could not join'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
     }
@@ -58,7 +59,7 @@ export default function Join() {
   if (scanning) {
     return (
       <Screen style={{ gap: 16 }}>
-        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>Scan the host’s QR code</Text>
+        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>{t('Scan the host’s QR code')}</Text>
         <View style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
@@ -74,14 +75,14 @@ export default function Join() {
             }}
           />
         </View>
-        <Button title="Type the code instead" kind="ghost" onPress={() => setScanning(false)} />
+        <Button title={t('Type the code instead')} kind="ghost" onPress={() => setScanning(false)} />
       </Screen>
     );
   }
 
   return (
     <Screen style={{ gap: 18 }}>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>Join a game</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Join a game')}</Text>
       <TextInput
         value={code}
         onChangeText={(t) => setCode(t.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
@@ -101,10 +102,10 @@ export default function Join() {
           borderRadius: 18,
         }}
       />
-      <Button title="Join" onPress={() => join()} disabled={code.length !== 4} busy={busy} />
-      <Button title="Scan QR code" kind="secondary" onPress={startScan} />
+      <Button title={t('Join')} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
+      <Button title={t('Scan QR code')} kind="secondary" onPress={startScan} />
       <View style={{ flex: 1 }} />
-      <Button title="Back" kind="ghost" onPress={() => router.back()} />
+      <Button title={t('Back')} kind="ghost" onPress={() => router.back()} />
     </Screen>
   );
 }

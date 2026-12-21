@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -18,9 +19,9 @@ import { Screen } from '../ui/Screen.tsx';
 import { C } from '../ui/theme.ts';
 
 const PERKS: [React.ComponentProps<typeof Ionicons>['name'], string][] = [
-  ['albums', 'Every deck pack, including new ones'],
-  ['camera', 'Make custom decks with your own photos'],
-  ['ban', 'No ads for anyone in your room'],
+  ['albums', t('Every deck pack, including new ones')],
+  ['camera', t('Make custom decks with your own photos')],
+  ['ban', t('No ads for anyone in your room')],
 ];
 
 export default function Shop() {
@@ -38,7 +39,7 @@ export default function Shop() {
     try {
       await buy(id);
     } catch (e) {
-      Alert.alert('Purchase failed', (e as Error).message);
+      Alert.alert('Purchase failed', t((e as Error).message));
     } finally {
       setBusy(null);
     }
@@ -46,13 +47,13 @@ export default function Shop() {
 
   return (
     <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Close">
+      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
         <Ionicons name="close" size={28} color={C.dim} />
       </Pressable>
 
       <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 18, gap: 12, borderWidth: 2, borderColor: C.accent }}>
-        <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>4CAST+</Text>
-        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{owned.plus ? "You're a 4cast+ member" : 'Unlock everything'}</Text>
+        <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>{t('4CAST+')}</Text>
+        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}</Text>
         {PERKS.map(([icon, text]) => (
           <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name={icon} size={20} color={C.accent2} />
@@ -61,26 +62,26 @@ export default function Shop() {
         ))}
         {!owned.plus && (
           <View style={{ gap: 10, marginTop: 6 }}>
-            <Button title={`Try 3 days free, then ${price(PRODUCTS.plusYearly)}/year`} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
-            <Button title={`${price(PRODUCTS.plusMonthly)}/month`} kind="secondary" onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
-            <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{"Cancel any time in your phone's settings."}</Text>
+            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
+            <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
+            <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{t("Cancel any time in your phone's settings.")}</Text>
           </View>
         )}
       </View>
 
       <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 8 }}>
-        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>Host Unlock</Text>
-        <Text style={{ color: C.dim }}>Pay once. No ads in the games you host.</Text>
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{t('Host Unlock')}</Text>
+        <Text style={{ color: C.dim }}>{t('Pay once. No ads in the games you host.')}</Text>
         {owned.hostUnlock || owned.plus ? (
-          <Text style={{ color: C.lime, fontWeight: '900' }}>Unlocked</Text>
+          <Text style={{ color: C.lime, fontWeight: '900' }}>{t('Unlocked')}</Text>
         ) : (
-          <Button title={`Buy for ${price(PRODUCTS.hostUnlock)}`} kind="secondary" onPress={() => purchase(PRODUCTS.hostUnlock)} busy={busy === PRODUCTS.hostUnlock} />
+          <Button title={t('Buy for {price}', { price: price(PRODUCTS.hostUnlock) })} kind="secondary" onPress={() => purchase(PRODUCTS.hostUnlock)} busy={busy === PRODUCTS.hostUnlock} />
         )}
       </View>
 
-      <Text style={{ color: C.dim, fontWeight: '800', marginTop: 4 }}>DECK PACKS</Text>
+      <Text style={{ color: C.dim, fontWeight: '800', marginTop: 4 }}>{t('DECK PACKS')}</Text>
       {PACKS.length === 0 ? (
-        <Text style={{ color: C.dim }}>New packs are on the way: Foodie, Night Out, Style, Seasonal and Couples.</Text>
+        <Text style={{ color: C.dim }}>{t('New packs are on the way: Foodie, Night Out, Style, Seasonal and Couples.')}</Text>
       ) : (
         PACKS.map((p) => {
           const has = owned.plus || owned.packs.includes(p.id);
@@ -92,7 +93,7 @@ export default function Shop() {
                 <Text style={{ color: C.dim }}>{p.decks.length} decks</Text>
               </View>
               {has ? (
-                <Text style={{ color: C.lime, fontWeight: '900' }}>Owned</Text>
+                <Text style={{ color: C.lime, fontWeight: '900' }}>{t('Owned')}</Text>
               ) : (
                 <Button title={price(id)} kind="secondary" onPress={() => purchase(id)} busy={busy === id} style={{ paddingVertical: 10 }} />
               )}
@@ -101,10 +102,10 @@ export default function Shop() {
         })
       )}
 
-      <Button title="Restore purchases" kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', (e as Error).message))} />
+      <Button title={t('Restore purchases')} kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', t((e as Error).message)))} />
       {!storeLive && (
         <Pressable onLongPress={resetTestPurchases}>
-          <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>Test mode: nothing is charged. Long-press here to reset.</Text>
+          <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{t('Test mode: nothing is charged. Long-press here to reset.')}</Text>
         </Pressable>
       )}
     </Screen>

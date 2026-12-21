@@ -1,3 +1,4 @@
+import { t } from '../i18n/core.ts';
 // Callouts, recaps and Duos stats, worked out from the public room state.
 
 import type { Player, RoomState, RoundQuestion } from './types.ts';
@@ -38,13 +39,13 @@ export function calloutFor(players: Player[]): Callout | null {
 export function calloutText(c: Callout): string {
   switch (c.kind) {
     case 'newLeader':
-      return `New leader: ${c.player.name}!`;
+      return t('New leader: {name}!', { name: c.player.name });
     case 'climber':
-      return `${c.player.name} climbed ${c.places} place${c.places > 1 ? 's' : ''}`;
+      return c.places > 1 ? t('{name} climbed {n} places', { name: c.player.name, n: c.places }) : t('{name} climbed 1 place', { name: c.player.name });
     case 'onFire':
-      return `${c.player.name} is on fire: ${c.player.streak} in a row`;
+      return t('{name} is on fire: {n} in a row', { name: c.player.name, n: c.player.streak });
     case 'loser':
-      return `Ouch, ${c.player.name}`;
+      return t('Ouch, {name}', { name: c.player.name });
   }
 }
 

@@ -3,6 +3,8 @@
 // so every phone and the server agree on what was shown without storing it.
 
 import { DECKS, type Deck, type Prompt } from './decks.ts';
+import { getLang, t } from '../i18n/core.ts';
+import { DECK_TEXT } from '../i18n/decks.ts';
 
 export type OptionArt =
   | { kind: 'swatch'; color: string; label: string }
@@ -75,9 +77,10 @@ export const CUSTOM_PROMPTS: readonly Prompt[] = [
 function artFor(deck: Deck, itemId: string): OptionArt {
   const item = deck.items.find((i) => i[0] === itemId);
   if (!item) return { kind: 'swatch', color: '#333333', label: '?' };
-  if (deck.look === 'swatch') return { kind: 'swatch', color: item[2], label: item[1] };
-  if (deck.look === 'photo') return { kind: 'image', key: `${deck.id}/${item[0]}`, label: item[1], uri: item[2] };
-  return { kind: 'image', key: `${deck.id}/${item[0]}`, label: item[1] };
+  const label = DECK_TEXT[getLang()]?.[deck.id]?.items[item[0]] ?? item[1];
+  if (deck.look === 'swatch') return { kind: 'swatch', color: item[2], label };
+  if (deck.look === 'photo') return { kind: 'image', key: `${deck.id}/${item[0]}`, label, uri: item[2] };
+  return { kind: 'image', key: `${deck.id}/${item[0]}`, label };
 }
 
 const UNKNOWN: Question = {
@@ -102,7 +105,23 @@ export function getQuestion(id: string): Question {
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
-  return { id, category: deck.name, tier: prompt.tier, pick: prompt.pick, guess: prompt.guess, options };
+  const text = DECK_TEXT[getLang()]?.[deck.id];
+  const local = text?.prompts[prompt.id];
+  const custom = deck.look === 'photo';
+  return {
+    id,
+    category: custom ? deck.name : (text?.name ?? deck.name),
+    tier: prompt.tier,
+    pick: local?.[0] ?? (custom ? t(prompt.pick) : prompt.pick),
+    guess: local?.[1] ?? (custom ? t(prompt.guess) : prompt.guess),
+    options,
+  };
+}
+
+/** A built-in deck's name in the player's language. `name` is the English name. */
+export function deckLabel(name: string): string {
+  const deck = DECKS.find((d) => d.name === name);
+  return (deck && DECK_TEXT[getLang()]?.[deck.id]?.name) ?? name;
 }
 
 /** The deck and prompt part of a question id, used to avoid repeats across games. */
@@ -121,8 +140,12 @@ function shuffle<T>(arr: T[]): T[] {
 
 type Slot = { deck: Deck; prompt: Prompt };
 
+/** Options that only make sense in the US. Hosts playing in another language never draw them. */
+const US_ONLY: Record<string, readonly string[]> = { holidays: ['thanksgiving', 'july4', 'superbowl'] };
+
 function questionId({ deck, prompt }: Slot): string {
-  const items = shuffle([...deck.items]).slice(0, 4).map((i) => i[0]);
+  const skip = getLang() === 'en' ? [] : (US_ONLY[deck.id] ?? []);
+  const items = shuffle(deck.items.filter((i) => !skip.includes(i[0]))).slice(0, 4).map((i) => i[0]);
   return `${deck.id}.${prompt.id}:${items.join(',')}`;
 }
 

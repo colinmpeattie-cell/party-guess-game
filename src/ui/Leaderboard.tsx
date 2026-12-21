@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import type { Player } from '../game/types.ts';
@@ -36,8 +37,8 @@ function Row({ p, me, animate }: { p: Player; me: boolean; animate: boolean }) {
       <Avatar avatar={p.avatar} size={36} />
       <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginLeft: 10, flex: 1 }} numberOfLines={1}>
         {p.name}
-        {p.streak >= 3 ? ` · ${p.streak} streak` : ''}
-        {p.away ? ' · away' : ''}
+        {p.streak >= 3 ? t(' · {n} streak', { n: p.streak }) : ''}
+        {p.away ? t(' · away') : ''}
       </Text>
       {animate && p.lastDelta > 0 && (
         <Text style={{ color: C.green, fontWeight: '800', marginRight: 8 }}>+{p.lastDelta.toLocaleString()}</Text>

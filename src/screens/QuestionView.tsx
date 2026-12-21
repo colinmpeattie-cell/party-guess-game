@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View, useWindowDimensions } from 'react-native';
@@ -81,7 +82,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const topBar = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
       <Text style={{ color: C.dim, fontWeight: '800' }}>
-        ROUND {s.round} · Q{position}/{played.length} · {ROUND_MULTIPLIER[s.round - 1]}x
+        {t('ROUND {n} · Q{q}/{total} · {x}x', { n: s.round, q: position, total: played.length, x: ROUND_MULTIPLIER[s.round - 1]! })}
       </Text>
       <Text style={{ color: C.text, fontWeight: '900' }}>{myScore.toLocaleString()} pts</Text>
     </View>
@@ -91,7 +92,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     return (
       <Screen>
         {topBar}
-        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginBottom: 14 }}>Leaderboard</Text>
+        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginBottom: 14 }}>{t('Leaderboard')}</Text>
         <Leaderboard key={key} players={s.players} meId={me} />
       </Screen>
     );
@@ -107,7 +108,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     try {
       await game.submitGuess(q.round, q.idx, choice);
     } catch (e: any) {
-      if (!/closed|Time is up/.test(e.message)) Alert.alert('Guess not counted', e.message ?? String(e));
+      if (!/closed|Time is up/.test(e.message)) Alert.alert(t('Guess not counted'), t(e.message ?? String(e)));
     }
   };
 
@@ -120,7 +121,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 }}>
         <Avatar avatar={driver.avatar} size={54} />
         <View style={{ flex: 1 }}>
-          <Text style={{ color: C.accent2, fontWeight: '900' }}>{isDriver ? "THIS ONE'S YOURS" : `${driver.name.toUpperCase()}'S QUESTION`}</Text>
+          <Text style={{ color: C.accent2, fontWeight: '900' }}>{isDriver ? t("THIS ONE'S YOURS") : t("{NAME}'S QUESTION", { NAME: driver.name.toUpperCase() })}</Text>
           <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>
             {isDriver ? meta.pick : guessText(meta, driver.name)}
           </Text>
@@ -137,10 +138,10 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
       />
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        {s.phase === 'reveal' && <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>Get ready…</Text>}
+        {s.phase === 'reveal' && <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Get ready…')}</Text>}
         {s.phase === 'guess' && isDriver && (
           <>
-            <Text style={{ color: C.dim, fontWeight: '700', marginBottom: 8 }}>Who has guessed</Text>
+            <Text style={{ color: C.dim, fontWeight: '700', marginBottom: 8 }}>{t('Who has guessed')}</Text>
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               {guessers.map((p) => (
                 <View key={p.id} style={{ opacity: q.guessedIds.includes(p.id) ? 1 : 0.3 }}>
@@ -151,12 +152,12 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
           </>
         )}
         {s.phase === 'guess' && !isDriver && myGuess !== null && (
-          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>Locked in. Fingers crossed.</Text>
+          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>{t('Locked in. Fingers crossed.')}</Text>
         )}
         {s.phase === 'guess' && !isDriver && myGuess === null && (
-          <Text style={{ color: C.dim, fontSize: 16, fontWeight: '700' }}>Faster right answers score more</Text>
+          <Text style={{ color: C.dim, fontSize: 16, fontWeight: '700' }}>{t('Faster right answers score more')}</Text>
         )}
-        {s.phase === 'answer' && <Text style={{ color: C.dim }}>Revealing…</Text>}
+        {s.phase === 'answer' && <Text style={{ color: C.dim }}>{t('Revealing…')}</Text>}
       </View>
     </Screen>
   );
@@ -225,38 +226,38 @@ function AnswerScreen({
       bg = C.green;
       icon = 'checkmark';
       title = `+${outcome.points.toLocaleString()}`;
-      sub = 'You know them!';
+      sub = t('You know them!');
     } else if (outcome.kind === 'wrong') {
       bg = C.red;
       icon = 'close';
       title = 'Nope';
-      sub = `${driver.name} picked this one`;
+      sub = t('{name} picked this one', { name: driver.name });
     } else {
       bg = C.grey;
       icon = 'time-outline';
-      title = 'Too slow';
-      sub = `${driver.name} picked this one`;
+      title = t('Too slow');
+      sub = t('{name} picked this one', { name: driver.name });
     }
   } else if (outcome.kind === 'allRight') {
     bg = C.gold;
     icon = 'trophy';
-    title = 'They know you!';
-    sub = 'Everyone guessed it';
+    title = t('They know you!');
+    sub = t('Everyone guessed it');
   } else if (outcome.kind === 'noneRight') {
     bg = C.purple;
     icon = 'eye-off';
-    title = 'Mystery person';
-    sub = 'Nobody guessed it';
+    title = t('Mystery person');
+    sub = t('Nobody guessed it');
   } else {
     icon = 'people';
-    title = `${outcome.right} of ${outcome.total} got you`;
-    sub = 'Your pick';
+    title = t('{right} of {total} got you', { right: outcome.right, total: outcome.total });
+    sub = t('Your pick');
   }
   const answer = q.answer ?? 0;
   const myStreak = players.find((p) => p.id === me)?.streak ?? 0;
   const streakLine =
     outcome.who === 'guesser' && outcome.kind === 'correct' && myStreak >= 2
-      ? `${myStreak} in a row · next one ${Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2)}x`
+      ? t('{n} in a row · next one {x}x', { n: myStreak, x: Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2) })
       : null;
   return (
     <Screen bg={bg}>
