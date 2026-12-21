@@ -16,3 +16,11 @@ export const C = {
 };
 
 export const AVATAR_COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E63D6', '#8E24AA', '#D81B60'];
+
+/** Fonts. Display = chunky arcade face for titles, buttons and big numbers; Nunito for the rest. */
+export const F = {
+  display: 'LilitaOne_400Regular',
+  heavy: 'Nunito_800ExtraBold',
+  bold: 'Nunito_700Bold',
+  body: 'Nunito_600SemiBold',
+};

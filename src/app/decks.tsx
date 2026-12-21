@@ -9,7 +9,7 @@ import { canMakeCustomDecks, useOwnership } from '../backend/purchases.ts';
 import { customDecks } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 /** Your custom photo decks (4cast+). */
 export default function Decks() {
@@ -33,13 +33,13 @@ export default function Decks() {
       <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
         <Ionicons name="chevron-back" size={28} color={C.dim} />
       </Pressable>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Your decks')}</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{t('Your decks')}</Text>
       <Text style={{ color: C.dim }}>{t("Make a deck from your own photos: inside jokes, your friends' faces, your favorite spots. Turn it on in the lobby to play it.")}</Text>
 
       {!canMakeCustomDecks(owned) ? (
         <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10, borderWidth: 2, borderColor: C.accent }}>
-          <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>{t('4CAST+')}</Text>
-          <Text style={{ color: C.text, fontSize: 18, fontWeight: '800' }}>{t('Custom photo decks come with 4cast+.')}</Text>
+          <Text style={{ color: C.accent, fontFamily: F.display, letterSpacing: 2 }}>{t('4CAST+')}</Text>
+          <Text style={{ color: C.text, fontSize: 18, fontFamily: F.heavy }}>{t('Custom photo decks come with 4cast+.')}</Text>
           <Button title={t('See 4cast+')} onPress={() => router.push('/shop')} />
         </View>
       ) : (
@@ -59,7 +59,7 @@ export default function Decks() {
             ))}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{d.name}</Text>
+            <Text style={{ color: C.text, fontSize: 17, fontFamily: F.display }}>{d.name}</Text>
             <Text style={{ color: C.dim }}>
               {t('{n} photos', { n: d.items.length })} · {d.shared ? t('works in online rooms') : t('this phone only')}
             </Text>

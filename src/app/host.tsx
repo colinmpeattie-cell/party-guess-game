@@ -9,7 +9,7 @@ import { loadProfile, setGame } from '../backend/store.ts';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 export default function Host() {
   const { practice } = useLocalSearchParams<{ practice?: string }>();
@@ -37,8 +37,8 @@ export default function Host() {
 
   return (
     <Screen style={{ gap: 18 }}>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{isPractice ? t('Practice with bots') : t('Host a game')}</Text>
-      <Text style={{ color: C.dim, fontWeight: '800' }}>{t('MODE')}</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{isPractice ? t('Practice with bots') : t('Host a game')}</Text>
+      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5 }}>{t('MODE')}</Text>
       <Segmented
         value={mode}
         onChange={setMode}
@@ -49,7 +49,7 @@ export default function Host() {
       />
       {isPractice && mode === 'party' && (
         <>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>{t('BOTS')}</Text>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5 }}>{t('BOTS')}</Text>
           <Segmented
             value={bots}
             onChange={setBots}

@@ -7,7 +7,7 @@ import { joinOnline } from '../backend/online.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 /** Pull a 4-letter room code out of a scanned QR (a join link or the bare code). */
 function codeFrom(text: string): string | null {
@@ -59,7 +59,7 @@ export default function Join() {
   if (scanning) {
     return (
       <Screen style={{ gap: 16 }}>
-        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>{t('Scan the host’s QR code')}</Text>
+        <Text style={{ color: C.text, fontSize: 24, fontFamily: F.display }}>{t('Scan the host’s QR code')}</Text>
         <View style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
@@ -82,7 +82,7 @@ export default function Join() {
 
   return (
     <Screen style={{ gap: 18 }}>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Join a game')}</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{t('Join a game')}</Text>
       <TextInput
         value={code}
         onChangeText={(t) => setCode(t.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
@@ -95,7 +95,7 @@ export default function Join() {
           backgroundColor: C.card,
           color: C.text,
           fontSize: 48,
-          fontWeight: '900',
+          fontFamily: F.display,
           letterSpacing: 16,
           textAlign: 'center',
           padding: 18,

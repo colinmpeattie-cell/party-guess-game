@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 import type { Avatar as A } from '../game/types.ts';
 import { AVATAR_FACES } from './faces.ts';
+import { F } from './theme.ts';
 
 /** The letter shown when a player has no portrait. Older saved profiles stored an emoji here, so fall back to "?". */
 export function avatarMark(avatar: A): string {
@@ -29,7 +30,7 @@ export function Avatar({ avatar, size = 44, ring }: { avatar: A; size?: number; 
       {face ? (
         <Image source={face} style={{ width: '100%', height: '100%' }} contentFit="cover" />
       ) : (
-        <Text style={{ color: '#fff', fontSize: size * 0.46, fontWeight: '900' }}>{avatarMark(avatar)}</Text>
+        <Text style={{ color: '#fff', fontSize: size * 0.46, fontFamily: F.display }}>{avatarMark(avatar)}</Text>
       )}
     </View>
   );

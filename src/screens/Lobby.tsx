@@ -16,7 +16,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
@@ -86,7 +86,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   if (removed) {
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
-        <Text style={{ color: C.text, fontSize: 26, fontWeight: '900', textAlign: 'center' }}>{t('The host removed you from this room')}</Text>
+        <Text style={{ color: C.text, fontSize: 26, fontFamily: F.display, textAlign: 'center' }}>{t('The host removed you from this room')}</Text>
         <Button title={t('Back to home')} onPress={leave} />
       </Screen>
     );
@@ -96,8 +96,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     <Screen scroll style={{ gap: 16 }}>
       {game.kind === 'online' ? (
         <View style={{ alignItems: 'center', backgroundColor: C.card, borderRadius: 20, padding: 18 }}>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>{t('ROOM CODE')}</Text>
-          <Text style={{ color: C.text, fontSize: 60, fontWeight: '900', letterSpacing: 12 }}>{s.code}</Text>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5 }}>{t('ROOM CODE')}</Text>
+          <Text style={{ color: C.text, fontSize: 60, fontFamily: F.display, letterSpacing: 12 }}>{s.code}</Text>
           <View style={{ backgroundColor: '#fff', padding: 10, borderRadius: 12, marginTop: 6 }}>
             <QRCode value={joinUrl} size={150} />
           </View>
@@ -107,12 +107,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </View>
       ) : (
         <View style={{ alignItems: 'center', backgroundColor: C.card, borderRadius: 20, padding: 18 }}>
-          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>{t('Practice room')}</Text>
+          <Text style={{ color: C.text, fontSize: 26, fontFamily: F.display }}>{t('Practice room')}</Text>
           <Text style={{ color: C.dim, marginTop: 4, textAlign: 'center' }}>{t('Bots pick at random and guess right about half the time.')}</Text>
         </View>
       )}
 
-      <Text style={{ color: C.dim, fontWeight: '800' }}>{t('MODE')}</Text>
+      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5 }}>{t('MODE')}</Text>
       <Segmented
         value={s.mode}
         disabled={!isHost || game.kind === 'practice'}
@@ -125,7 +125,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
 
       {isHost && (
         <>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>
+          <Text style={{ color: C.dim, fontFamily: F.heavy }}>
             {t('CATEGORIES · {n} of {total}', { n: playing.length, total: GAME_CATEGORIES })}
           </Text>
           <Text style={{ color: C.dim, fontSize: 12, marginTop: -10 }}>{t('Pick 4 for the whole game.')}</Text>
@@ -149,12 +149,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                   }}
                 >
                   {lock && <Ionicons name="lock-closed" size={13} color={C.dim} />}
-                  <Text style={{ color: on ? C.bg : C.dim, fontWeight: '800' }}>{deckLabel(c)}</Text>
+                  <Text style={{ color: on ? C.bg : C.dim, fontFamily: F.heavy }}>{deckLabel(c)}</Text>
                 </Pressable>
               );
             })}
           </View>
-          <Text style={{ color: C.dim, fontWeight: '800' }}>{t('YOUR DECKS')}</Text>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5 }}>{t('YOUR DECKS')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {mine.map((d) => {
               const on = cats.includes(d.id);
@@ -164,7 +164,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                   onPress={() => toggleCat(d.id)}
                   style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: on ? C.lime : C.card }}
                 >
-                  <Text style={{ color: on ? C.bg : C.dim, fontWeight: '800' }}>{d.name}</Text>
+                  <Text style={{ color: on ? C.bg : C.dim, fontFamily: F.heavy }}>{d.name}</Text>
                 </Pressable>
               );
             })}
@@ -172,7 +172,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               onPress={() => router.push('/decks')}
               style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim }}
             >
-              <Text style={{ color: C.dim, fontWeight: '800' }}>{canMakeCustomDecks(owned) ? t('+ New deck') : t('+ Your own photos (4cast+)')}</Text>
+              <Text style={{ color: C.dim, fontFamily: F.heavy }}>{canMakeCustomDecks(owned) ? t('+ New deck') : t('+ Your own photos (4cast+)')}</Text>
             </Pressable>
           </View>
           {!missing && short && (
@@ -181,7 +181,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </>
       )}
 
-      <Text style={{ color: C.dim, fontWeight: '800' }}>
+      <Text style={{ color: C.dim, fontFamily: F.heavy }}>
         {t('PLAYERS ({n}/{max})', { n: s.players.length, max: s.mode === 'duos' ? 2 : 8 })}{isHost && s.players.length > 1 ? t(' · tap someone to remove them') : ''}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
@@ -194,11 +194,11 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             style={{ alignItems: 'center', width: 72 }}
           >
             <Avatar avatar={p.avatar} size={56} ring={p.id === game.playerId ? C.accent2 : undefined} />
-            <Text style={{ color: C.text, fontWeight: '700', marginTop: 4 }} numberOfLines={1}>
+            <Text style={{ color: C.text, fontFamily: F.bold, marginTop: 4 }} numberOfLines={1}>
               {p.name}
             </Text>
-            {p.isHost && <Text style={{ color: C.gold, fontSize: 11, fontWeight: '800' }}>{t('HOST')}</Text>}
-            {p.away && <Text style={{ color: C.dim, fontSize: 11, fontWeight: '800' }}>{t('AWAY')}</Text>}
+            {p.isHost && <Text style={{ color: C.gold, fontSize: 11, fontFamily: F.heavy }}>{t('HOST')}</Text>}
+            {p.away && <Text style={{ color: C.dim, fontSize: 11, fontFamily: F.heavy }}>{t('AWAY')}</Text>}
           </Pressable>
         ))}
       </View>

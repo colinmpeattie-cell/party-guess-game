@@ -9,7 +9,7 @@ import { useNow } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 function Highlight({ icon, label, name, avatar, detail }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; name: string; avatar: any; detail: string }) {
   return (
@@ -17,10 +17,10 @@ function Highlight({ icon, label, name, avatar, detail }: { icon: React.Componen
       <Ionicons name={icon} size={28} color={C.accent2} />
       <Avatar avatar={avatar} size={40} />
       <View style={{ flex: 1 }}>
-        <Text style={{ color: C.dim, fontWeight: '800', fontSize: 12 }}>{label}</Text>
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 18 }}>{name}</Text>
+        <Text style={{ color: C.dim, fontFamily: F.heavy, fontSize: 12 }}>{label}</Text>
+        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18 }}>{name}</Text>
       </View>
-      <Text style={{ color: C.accent2, fontWeight: '900' }}>{detail}</Text>
+      <Text style={{ color: C.accent2, fontFamily: F.display }}>{detail}</Text>
     </View>
   );
 }
@@ -32,8 +32,8 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
   const last = s.round >= ROUNDS;
   return (
     <Screen scroll style={{ gap: 12 }}>
-      <Text style={{ color: C.accent2, fontWeight: '900' }}>{t('ROUND {n} OF {total} DONE', { n: s.round, total: ROUNDS })}</Text>
-      <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Round recap')}</Text>
+      <Text style={{ color: C.accent2, fontFamily: F.display }}>{t('ROUND {n} OF {total} DONE', { n: s.round, total: ROUNDS })}</Text>
+      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{t('Round recap')}</Text>
       {r.bestGuesser && (
         <Highlight icon="locate" label={t('BEST GUESSER')} name={r.bestGuesser.player.name} avatar={r.bestGuesser.player.avatar} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
       )}
@@ -45,7 +45,7 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
       )}
       <View style={{ height: 8 }} />
       <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
-      <Text style={{ color: C.dim, textAlign: 'center', marginTop: 8, fontWeight: '700' }}>
+      <Text style={{ color: C.dim, textAlign: 'center', marginTop: 8, fontFamily: F.bold }}>
         {last ? t('Final results in {secs}…', { secs }) : t('Round {n} ({x}x points) starts in {secs}…', { n: s.round + 1, x: ROUND_MULTIPLIER[s.round]!, secs })}
       </Text>
     </Screen>

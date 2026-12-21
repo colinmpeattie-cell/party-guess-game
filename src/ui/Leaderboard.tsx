@@ -1,10 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Animated, Text, View } from 'react-native';
 import type { Player } from '../game/types.ts';
 import { calloutFor, calloutText, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 const ROW = 58;
 
@@ -33,22 +34,23 @@ function Row({ p, me, animate }: { p: Player; me: boolean; animate: boolean }) {
         transform: [{ translateY: shift }],
       }}
     >
-      <Text style={{ color: C.dim, width: 28, fontWeight: '900', fontSize: 18 }}>{p.rank}</Text>
+      <Text style={{ color: C.dim, width: 28, fontFamily: F.display, fontSize: 18 }}>{p.rank}</Text>
       <Avatar avatar={p.avatar} size={36} />
-      <Text style={{ color: C.text, fontWeight: '800', fontSize: 17, marginLeft: 10, flex: 1 }} numberOfLines={1}>
+      <Text style={{ color: C.text, fontFamily: F.heavy, fontSize: 17, marginLeft: 10, flex: 1 }} numberOfLines={1}>
         {p.name}
         {p.streak >= 3 ? t(' · {n} streak', { n: p.streak }) : ''}
         {p.away ? t(' · away') : ''}
       </Text>
       {animate && p.lastDelta > 0 && (
-        <Text style={{ color: C.green, fontWeight: '800', marginRight: 8 }}>+{p.lastDelta.toLocaleString()}</Text>
+        <Text style={{ color: C.lime, fontFamily: F.heavy, marginRight: 8 }}>+{p.lastDelta.toLocaleString()}</Text>
       )}
       {animate && moved !== 0 && (
-        <Text style={{ color: moved > 0 ? C.green : C.red, fontWeight: '900', marginRight: 8 }}>
-          {moved > 0 ? `▲${moved}` : `▼${-moved}`}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8 }}>
+          <Ionicons name={moved > 0 ? 'caret-up' : 'caret-down'} size={14} color={moved > 0 ? C.lime : C.accent} />
+          <Text style={{ color: moved > 0 ? C.lime : C.accent, fontFamily: F.display }}>{Math.abs(moved)}</Text>
+        </View>
       )}
-      <Text style={{ color: C.text, fontWeight: '900', fontSize: 17, minWidth: 64, textAlign: 'right' }}>
+      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, minWidth: 64, textAlign: 'right' }}>
         {p.score.toLocaleString()}
       </Text>
     </Animated.View>
@@ -71,7 +73,7 @@ export function Leaderboard({
     <View style={{ width: '100%' }}>
       {callout && (
         <View style={{ backgroundColor: C.accent, borderRadius: 14, padding: 12, marginBottom: 14 }}>
-          <Text style={{ color: C.text, fontWeight: '900', fontSize: 18, textAlign: 'center' }}>{calloutText(callout)}</Text>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18, textAlign: 'center' }}>{calloutText(callout)}</Text>
         </View>
       )}
       {standings(players).map((p) => (

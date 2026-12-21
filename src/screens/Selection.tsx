@@ -13,7 +13,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 const INTRO_MS = 2500;
 
@@ -53,12 +53,12 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const header = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
       <View>
-        <Text style={{ color: C.accent2, fontWeight: '900' }}>
+        <Text style={{ color: C.accent2, fontFamily: F.display }}>
           {t('ROUND {n} OF 3 · {x}x POINTS · {s}s GUESSES', { n: s.round, x: ROUND_MULTIPLIER[s.round - 1]!, s: GUESS_SECONDS[s.round - 1]! })}
         </Text>
-        <Text style={{ color: C.text, fontSize: 24, fontWeight: '900' }}>{t('Pick your answers')}</Text>
+        <Text style={{ color: C.text, fontSize: 24, fontFamily: F.display }}>{t('Pick your answers')}</Text>
       </View>
-      <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
+      <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontFamily: F.display }}>{secs}s</Text>
     </View>
   );
 
@@ -66,9 +66,9 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 18, letterSpacing: 2 }}>{t('ROUND {n} OF 3', { n: s.round })}</Text>
-        <Text style={{ color: C.text, fontSize: 96, fontWeight: '900' }}>{ROUND_MULTIPLIER[s.round - 1]}x</Text>
-        <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>{t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}</Text>
+        <Text style={{ color: C.accent2, fontFamily: F.display, fontSize: 18, letterSpacing: 2 }}>{t('ROUND {n} OF 3', { n: s.round })}</Text>
+        <Text style={{ color: C.text, fontSize: 96, fontFamily: F.display }}>{ROUND_MULTIPLIER[s.round - 1]}x</Text>
+        <Text style={{ color: C.text, fontSize: 22, fontFamily: F.heavy }}>{t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}</Text>
         <Text style={{ color: C.dim, fontSize: 16, marginTop: 8 }}>{blurb}</Text>
       </Screen>
     );
@@ -80,7 +80,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         {header}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
           <Ionicons name="lock-closed" size={64} color={C.text} />
-          <Text style={{ color: C.text, fontSize: 26, fontWeight: '900' }}>{t('You’re locked in')}</Text>
+          <Text style={{ color: C.text, fontSize: 26, fontFamily: F.display }}>{t('You’re locked in')}</Text>
           {waiting.length > 0 && (
             <>
               <Text style={{ color: C.dim, fontSize: 16 }}>{t('Waiting on {names}', { names: waiting.map((p) => p.name).join(', ') })}</Text>
@@ -103,10 +103,10 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen style={{ padding: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ color: C.accent2, fontSize: 20, fontWeight: '900' }}>{t('Pick your answer')}</Text>
-        <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontWeight: '900' }}>{secs}s</Text>
+        <Text style={{ color: C.accent2, fontSize: 20, fontFamily: F.display }}>{t('Pick your answer')}</Text>
+        <Text style={{ color: secs <= 10 ? C.red : C.text, fontSize: 28, fontFamily: F.display }}>{secs}s</Text>
       </View>
-      <Text style={{ color: C.text, fontSize: 22, fontWeight: '900', marginVertical: 6 }}>{meta.pick}</Text>
+      <Text style={{ color: C.text, fontSize: 22, fontFamily: F.display, marginVertical: 6 }}>{meta.pick}</Text>
       <OptionGrid options={meta.options} selected={page} onPick={setPage} />
       <View style={{ height: 8 }} />
       <Button title={t("That's me: {label}", { label: meta.options[page].label })} onPress={lock} busy={busy} />

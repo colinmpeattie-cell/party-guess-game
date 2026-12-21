@@ -8,9 +8,9 @@ import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, typ
 import { customDecks } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
-const input = { backgroundColor: C.card, color: C.text, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontWeight: '700' } as const;
+const input = { backgroundColor: C.card, color: C.text, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontFamily: F.bold } as const;
 
 /** Make or edit a custom photo deck. */
 export default function DeckEdit() {
@@ -57,9 +57,9 @@ export default function DeckEdit() {
       <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
         <Ionicons name="chevron-back" size={28} color={C.dim} />
       </Pressable>
-      <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{id ? t('Edit deck') : t('New deck')}</Text>
+      <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display }}>{id ? t('Edit deck') : t('New deck')}</Text>
       <TextInput value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} placeholderTextColor={C.dim} maxLength={28} style={input} />
-      <Text style={{ color: C.dim, fontWeight: '800' }}>
+      <Text style={{ color: C.dim, fontFamily: F.heavy }}>
         {t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -86,7 +86,7 @@ export default function DeckEdit() {
             style={{ width: tile, height: tile, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Ionicons name="add" size={36} color={C.dim} />
-            <Text style={{ color: C.dim, fontWeight: '800' }}>{t('Add photo')}</Text>
+            <Text style={{ color: C.dim, fontFamily: F.heavy }}>{t('Add photo')}</Text>
           </Pressable>
         )}
       </View>

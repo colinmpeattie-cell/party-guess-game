@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, Text, type ViewStyle } from 'react-native';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 export function Button({
   title,
@@ -37,7 +37,7 @@ export function Button({
       {busy ? (
         <ActivityIndicator color={C.text} />
       ) : (
-        <Text style={{ color: kind === 'ghost' ? C.dim : C.text, fontSize: 18, fontWeight: '800' }}>{title}</Text>
+        <Text style={{ color: kind === 'ghost' ? C.dim : C.text, fontSize: 18, fontFamily: F.heavy }}>{title}</Text>
       )}
     </Pressable>
   );

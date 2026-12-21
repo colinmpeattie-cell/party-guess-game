@@ -6,16 +6,28 @@ import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
 import { loadLang, useLang } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { LilitaOne_400Regular } from '@expo-google-fonts/lilita-one';
+import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   // Changing language remounts every screen so all text switches at once.
   const lang = useLang();
+  const [fontsLoaded, fontError] = useFonts({ LilitaOne_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  const ready = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
   useEffect(() => {
     initFeedback();
     initPurchases();
     loadCustomDecks();
     loadLang();
   }, []);
+  if (!ready) return null;
   return (
     <>
       <StatusBar style="light" />

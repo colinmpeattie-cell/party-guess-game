@@ -42,7 +42,9 @@
           "cameraPermission": false
         }
       ],
-      "expo-localization"
+      "expo-localization",
+      "expo-font",
+      "expo-splash-screen"
     ],
     "scheme": "fourcast",
     "experiments": {

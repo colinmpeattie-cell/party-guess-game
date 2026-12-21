@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { OptionArt } from '../game/content.ts';
 import { IMAGES } from '../game/images.ts';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 /** One of the four numbered options: a color swatch or a PS2-style picture. */
 export function OptionCard({
@@ -51,10 +51,10 @@ export function OptionCard({
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>{number}</Text>
+        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 16 }}>{number}</Text>
       </View>
       <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.5)', paddingVertical: 5 }}>
-        <Text style={{ color: C.text, textAlign: 'center', fontWeight: '800', fontSize: Math.max(11, size * 0.075) }} numberOfLines={1}>
+        <Text style={{ color: C.text, textAlign: 'center', fontFamily: F.heavy, fontSize: Math.max(11, size * 0.075) }} numberOfLines={1}>
           {art.label}
         </Text>
       </View>

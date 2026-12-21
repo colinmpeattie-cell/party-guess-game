@@ -15,7 +15,7 @@ import { OptionCard } from '../ui/OptionCard.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { TimerRing } from '../ui/TimerRing.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 type Outcome =
   | { who: 'guesser'; kind: 'correct' | 'wrong' | 'missed'; points: number }
@@ -82,10 +82,10 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const topBar = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-      <Text style={{ color: C.dim, fontWeight: '800' }}>
+      <Text style={{ color: C.dim, fontFamily: F.heavy }}>
         {t('ROUND {n} · Q{q}/{total}', { n: s.round, q: position, total: played.length })}
       </Text>
-      <Text style={{ color: C.text, fontWeight: '900' }}>{myScore.toLocaleString()} pts</Text>
+      <Text style={{ color: C.text, fontFamily: F.display }}>{myScore.toLocaleString()} pts</Text>
     </View>
   );
 
@@ -93,7 +93,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     return (
       <Screen>
         {topBar}
-        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900', marginBottom: 14 }}>{t('Leaderboard')}</Text>
+        <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display, marginBottom: 14 }}>{t('Leaderboard')}</Text>
         <Leaderboard key={key} players={s.players} meId={me} />
       </Screen>
     );
@@ -120,7 +120,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     <Screen style={{ padding: 10 }}>
       {topBar}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <Text style={{ flex: 1, color: C.text, fontSize: 20, fontWeight: '900' }}>
+        <Text style={{ flex: 1, color: C.text, fontSize: 20, fontFamily: F.display }}>
           {isDriver ? meta.pick : guessText(meta, driver.name)}
         </Text>
         {s.phase === 'guess' && <TimerRing remainingMs={remaining} totalMs={guessMs(s.round)} />}
@@ -170,34 +170,37 @@ function AnswerScreen({
   topBar: React.ReactNode;
 }) {
   const { width } = useWindowDimensions();
-  let bg = C.card;
+  let bg = C.bg;
+  let tone = C.accent2;
   let icon: IconName = 'help';
   let title = '';
   let sub = '';
   if (outcome.who === 'guesser') {
     if (outcome.kind === 'correct') {
-      bg = C.green;
+      tone = C.lime;
+      bg = '#1F3A4A';
       icon = 'checkmark';
       title = `+${outcome.points.toLocaleString()}`;
       sub = t('You know them!');
     } else if (outcome.kind === 'wrong') {
-      bg = C.red;
+      tone = C.accent;
+      bg = '#4A1A4E';
       icon = 'close';
       title = 'Nope';
       sub = t('{name} picked this one', { name: driver.name });
     } else {
-      bg = C.grey;
+      tone = C.dim;
       icon = 'time-outline';
       title = t('Too slow');
       sub = t('{name} picked this one', { name: driver.name });
     }
   } else if (outcome.kind === 'allRight') {
-    bg = C.gold;
+    tone = C.gold;
     icon = 'trophy';
     title = t('They know you!');
     sub = t('Everyone guessed it');
   } else if (outcome.kind === 'noneRight') {
-    bg = C.purple;
+    tone = C.accent2;
     icon = 'eye-off';
     title = t('Mystery person');
     sub = t('Nobody guessed it');
@@ -216,14 +219,27 @@ function AnswerScreen({
     <Screen bg={bg}>
       {topBar}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-        <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={icon} size={76} color="#fff" />
+        <View
+          style={{
+            width: 112,
+            height: 112,
+            borderRadius: 56,
+            backgroundColor: tone,
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: tone,
+            shadowOpacity: 0.6,
+            shadowRadius: 24,
+            shadowOffset: { width: 0, height: 6 },
+          }}
+        >
+          <Ionicons name={icon} size={70} color={C.bg} />
         </View>
-        <Text style={{ color: C.text, fontSize: 44, fontWeight: '900', textAlign: 'center' }}>{title}</Text>
-        <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', opacity: 0.9 }}>{sub}</Text>
-        {streakLine && <Text style={{ color: C.text, fontSize: 16, fontWeight: '900' }}>{streakLine}</Text>}
+        <Text style={{ color: tone, fontSize: 60, fontFamily: F.display, textAlign: 'center', marginTop: 6 }}>{title}</Text>
+        <Text style={{ color: C.text, fontSize: 18, fontFamily: F.bold }}>{sub}</Text>
+        {streakLine && <Text style={{ color: C.gold, fontSize: 17, fontFamily: F.display }}>{streakLine}</Text>}
         <View style={{ marginTop: 10 }}>
-          <OptionCard art={meta.options[answer]} number={answer + 1} size={Math.min(width * 0.5, 220)} highlight="#FFFFFF" />
+          <OptionCard art={meta.options[answer]} number={answer + 1} size={Math.min(width * 0.5, 220)} highlight={tone} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 14 }}>
           {players
@@ -233,8 +249,8 @@ function AnswerScreen({
               return (
                 <View key={p.id} style={{ alignItems: 'center' }}>
                   <Avatar avatar={p.avatar} size={38} ring={p.id === me ? '#fff' : undefined} />
-                  <View style={{ marginTop: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: r?.correct ? C.green : r?.choice === null ? C.grey : C.red, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={r?.correct ? 'checkmark' : r?.choice === null ? 'time-outline' : 'close'} size={13} color="#fff" />
+                  <View style={{ marginTop: -12, width: 22, height: 22, borderRadius: 11, backgroundColor: r?.correct ? C.lime : r?.choice === null ? C.grey : C.accent, borderWidth: 2, borderColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={r?.correct ? 'checkmark' : r?.choice === null ? 'time-outline' : 'close'} size={13} color={C.bg} />
                   </View>
                 </View>
               );

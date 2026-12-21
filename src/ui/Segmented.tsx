@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 export function Segmented<T extends string | number>({
   options,
@@ -31,7 +31,7 @@ export function Segmented<T extends string | number>({
               opacity: disabled && !on ? 0.5 : 1,
             }}
           >
-            <Text style={{ color: C.text, fontWeight: '900', fontSize: 18, textAlign: 'center' }}>{o.label}</Text>
+            <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18, textAlign: 'center' }}>{o.label}</Text>
             {o.sub && <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center', marginTop: 2 }}>{o.sub}</Text>}
           </Pressable>
         );

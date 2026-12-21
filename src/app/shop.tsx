@@ -16,7 +16,7 @@ import {
 import { PACKS } from '../game/decks.ts';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 const PERKS: [React.ComponentProps<typeof Ionicons>['name'], string][] = [
   ['albums', t('Every deck pack, including new ones')],
@@ -52,12 +52,12 @@ export default function Shop() {
       </Pressable>
 
       <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 18, gap: 12, borderWidth: 2, borderColor: C.accent }}>
-        <Text style={{ color: C.accent, fontWeight: '900', letterSpacing: 2 }}>{t('4CAST+')}</Text>
-        <Text style={{ color: C.text, fontSize: 28, fontWeight: '900' }}>{owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}</Text>
+        <Text style={{ color: C.accent, fontFamily: F.display, letterSpacing: 2 }}>{t('4CAST+')}</Text>
+        <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display }}>{owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}</Text>
         {PERKS.map(([icon, text]) => (
           <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name={icon} size={20} color={C.accent2} />
-            <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', flex: 1 }}>{text}</Text>
+            <Text style={{ color: C.text, fontSize: 16, fontFamily: F.bold, flex: 1 }}>{text}</Text>
           </View>
         ))}
         {!owned.plus && (
@@ -70,16 +70,16 @@ export default function Shop() {
       </View>
 
       <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 8 }}>
-        <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{t('Host Unlock')}</Text>
+        <Text style={{ color: C.text, fontSize: 20, fontFamily: F.display }}>{t('Host Unlock')}</Text>
         <Text style={{ color: C.dim }}>{t('Pay once. No ads in the games you host.')}</Text>
         {owned.hostUnlock || owned.plus ? (
-          <Text style={{ color: C.lime, fontWeight: '900' }}>{t('Unlocked')}</Text>
+          <Text style={{ color: C.lime, fontFamily: F.display }}>{t('Unlocked')}</Text>
         ) : (
           <Button title={t('Buy for {price}', { price: price(PRODUCTS.hostUnlock) })} kind="secondary" onPress={() => purchase(PRODUCTS.hostUnlock)} busy={busy === PRODUCTS.hostUnlock} />
         )}
       </View>
 
-      <Text style={{ color: C.dim, fontWeight: '800', marginTop: 4 }}>{t('DECK PACKS')}</Text>
+      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginTop: 4 }}>{t('DECK PACKS')}</Text>
       {PACKS.length === 0 ? (
         <Text style={{ color: C.dim }}>{t('New packs are on the way: Foodie, Night Out, Style, Seasonal and Couples.')}</Text>
       ) : (
@@ -89,11 +89,11 @@ export default function Shop() {
           return (
             <View key={p.id} style={{ backgroundColor: C.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontSize: 17, fontWeight: '900' }}>{t(p.name)}</Text>
+                <Text style={{ color: C.text, fontSize: 17, fontFamily: F.display }}>{t(p.name)}</Text>
                 <Text style={{ color: C.dim }}>{t('{n} categories', { n: p.decks.length })}</Text>
               </View>
               {has ? (
-                <Text style={{ color: C.lime, fontWeight: '900' }}>{t('Owned')}</Text>
+                <Text style={{ color: C.lime, fontFamily: F.display }}>{t('Owned')}</Text>
               ) : (
                 <Button title={price(id)} kind="secondary" onPress={() => purchase(id)} busy={busy === id} style={{ paddingVertical: 10 }} />
               )}

@@ -11,7 +11,7 @@ import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 export default function Home() {
   const owned = useOwnership();
@@ -49,7 +49,7 @@ export default function Home() {
       <View style={{ alignItems: 'flex-end' }}>
         {profile && (
           <Pressable onPress={() => router.push('/profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: C.dim, fontWeight: '700' }}>{profile.name}</Text>
+            <Text style={{ color: C.dim, fontFamily: F.bold }}>{profile.name}</Text>
             <Avatar avatar={profile.avatar} size={40} />
           </Pressable>
         )}
@@ -142,8 +142,8 @@ function RelationTagline() {
   };
   return (
     <View style={{ alignItems: 'center', marginTop: 18 }}>
-      <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>{lead}</Text>
-      <Animated.Text style={[{ color: C.accent, fontSize: 30, fontWeight: '900', textAlign: 'center', marginTop: 4 }, word]}>
+      <Text style={{ color: C.text, fontSize: 20, fontFamily: F.heavy, textAlign: 'center' }}>{lead}</Text>
+      <Animated.Text style={[{ color: C.accent, fontSize: 30, fontFamily: F.display, textAlign: 'center', marginTop: 4 }, word]}>
         {words[i % words.length]}
         {end}
       </Animated.Text>

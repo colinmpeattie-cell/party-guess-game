@@ -12,7 +12,7 @@ import { Button } from '../ui/Button.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
-import { C } from '../ui/theme.ts';
+import { C, F } from '../ui/theme.ts';
 
 export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const ranked = standings(s.players);
@@ -41,7 +41,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
 
   return (
     <Screen scroll style={{ gap: 14 }}>
-      <Text style={{ color: C.accent2, fontWeight: '900', textAlign: 'center' }}>{t('GAME OVER')}</Text>
+      <Text style={{ color: C.accent2, fontFamily: F.display, textAlign: 'center' }}>{t('GAME OVER')}</Text>
 
       {other ? (
         <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 22, alignItems: 'center', gap: 14 }}>
@@ -49,10 +49,10 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             <Avatar avatar={me.avatar} size={72} />
             <Avatar avatar={other.avatar} size={72} />
           </View>
-          <Text style={{ color: C.text, fontSize: 30, fontWeight: '900', textAlign: 'center' }}>
+          <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display, textAlign: 'center' }}>
             You know {other.name} {knowsPct(s, me.id, other.id) ?? 0}%
           </Text>
-          <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', textAlign: 'center', opacity: 0.85 }}>
+          <Text style={{ color: C.text, fontSize: 22, fontFamily: F.heavy, textAlign: 'center', opacity: 0.85 }}>
             {t('{name} knows you {pct}%', { name: other.name, pct: knowsPct(s, other.id, me.id) ?? 0 })}
           </Text>
           <Text style={{ color: C.dim, textAlign: 'center' }}>
@@ -67,7 +67,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
               <Avatar key={w.id} avatar={w.avatar} size={90} ring={C.gold} />
             ))}
           </View>
-          <Text style={{ color: C.text, fontSize: 32, fontWeight: '900', textAlign: 'center' }}>
+          <Text style={{ color: C.text, fontSize: 32, fontFamily: F.display, textAlign: 'center' }}>
             {winners.length > 1 ? t('{names} tie!', { names: winners.map((w) => w.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name })}
           </Text>
         </View>

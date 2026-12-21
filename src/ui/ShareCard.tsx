@@ -7,7 +7,7 @@ import type { RoomState } from '../game/types.ts';
 import { knowsPct, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
 import { Button } from './Button.tsx';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 /** A 9:16 results card, sized for TikTok and Instagram stories. */
 function Card({ s, meId, width }: { s: RoomState; meId: string; width: number }) {
@@ -34,8 +34,8 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
       <View style={{ position: 'absolute', bottom: -100 * u, left: -60 * u, width: 280 * u, height: 280 * u, borderRadius: 140 * u, backgroundColor: C.accent2, opacity: 0.25 }} />
 
       <View>
-        <Text style={{ color: C.accent2, fontWeight: '900', fontSize: 14 * u, letterSpacing: 2 * u }}>4CAST</Text>
-        <Text style={{ color: C.text, fontWeight: '900', fontSize: 30 * u, marginTop: 4 * u }}>
+        <Text style={{ color: C.accent2, fontFamily: F.display, fontSize: 14 * u, letterSpacing: 2 * u }}>4CAST</Text>
+        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 30 * u, marginTop: 4 * u }}>
           {other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Text>
       </View>
@@ -47,14 +47,14 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
             <Avatar avatar={other.avatar} size={96 * u} />
           </View>
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: C.text, fontSize: 72 * u, fontWeight: '900' }}>{knowsPct(s, me.id, other.id) ?? 0}%</Text>
-            <Text style={{ color: C.text, fontSize: 18 * u, fontWeight: '800' }}>
+            <Text style={{ color: C.text, fontSize: 72 * u, fontFamily: F.display }}>{knowsPct(s, me.id, other.id) ?? 0}%</Text>
+            <Text style={{ color: C.text, fontSize: 18 * u, fontFamily: F.heavy }}>
               {me.name} knows {other.name}
             </Text>
           </View>
           <View style={{ alignItems: 'center' }}>
-            <Text style={{ color: C.accent, fontSize: 56 * u, fontWeight: '900' }}>{knowsPct(s, other.id, me.id) ?? 0}%</Text>
-            <Text style={{ color: C.text, fontSize: 18 * u, fontWeight: '800' }}>
+            <Text style={{ color: C.accent, fontSize: 56 * u, fontFamily: F.display }}>{knowsPct(s, other.id, me.id) ?? 0}%</Text>
+            <Text style={{ color: C.text, fontSize: 18 * u, fontFamily: F.heavy }}>
               {other.name} knows {me.name}
             </Text>
           </View>
@@ -74,17 +74,17 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
               }}
             >
               <View style={{ width: 34 * u, height: 34 * u, borderRadius: 17 * u, backgroundColor: medals[p.rank - 1] ?? C.card, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: C.bg, fontWeight: '900', fontSize: 18 * u }}>{p.rank}</Text>
+                <Text style={{ color: C.bg, fontFamily: F.display, fontSize: 18 * u }}>{p.rank}</Text>
               </View>
               <Avatar avatar={p.avatar} size={52 * u} />
-              <Text style={{ color: C.text, fontWeight: '900', fontSize: 20 * u, flex: 1 }} numberOfLines={1}>
+              <Text style={{ color: C.text, fontFamily: F.display, fontSize: 20 * u, flex: 1 }} numberOfLines={1}>
                 {p.name}
               </Text>
-              <Text style={{ color: C.text, fontWeight: '900', fontSize: 18 * u }}>{p.score.toLocaleString()}</Text>
+              <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18 * u }}>{p.score.toLocaleString()}</Text>
             </View>
           ))}
           {me.rank > 3 && (
-            <Text style={{ color: C.dim, fontSize: 15 * u, textAlign: 'center', fontWeight: '700' }}>
+            <Text style={{ color: C.dim, fontSize: 15 * u, textAlign: 'center', fontFamily: F.bold }}>
               {t('{name} came #{n}', { name: me.name, n: me.rank })}
             </Text>
           )}
@@ -92,8 +92,8 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
       )}
 
       <View>
-        <Text style={{ color: C.dim, fontSize: 14 * u, fontWeight: '700' }}>{t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length })}</Text>
-        <Text style={{ color: C.text, fontSize: 16 * u, fontWeight: '900', marginTop: 2 * u }}>{t('Think you know your friends? Play us.')}</Text>
+        <Text style={{ color: C.dim, fontSize: 14 * u, fontFamily: F.bold }}>{t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length })}</Text>
+        <Text style={{ color: C.text, fontSize: 16 * u, fontFamily: F.display, marginTop: 2 * u }}>{t('Think you know your friends? Play us.')}</Text>
       </View>
     </View>
   );

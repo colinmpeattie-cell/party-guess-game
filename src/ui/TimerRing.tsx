@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { C } from './theme.ts';
+import { C, F } from './theme.ts';
 
 export function TimerRing({ remainingMs, totalMs, size = 72 }: { remainingMs: number; totalMs: number; size?: number }) {
   const stroke = 7;
@@ -25,7 +25,7 @@ export function TimerRing({ remainingMs, totalMs, size = 72 }: { remainingMs: nu
           strokeLinecap="round"
         />
       </Svg>
-      <Text style={{ color, fontSize: size * 0.38, fontWeight: '900' }}>{secs}</Text>
+      <Text style={{ color, fontSize: size * 0.38, fontFamily: F.display }}>{secs}</Text>
     </View>
   );
 }
