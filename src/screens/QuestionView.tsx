@@ -6,7 +6,7 @@ import type { Player, RoomState, RoundQuestion } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { getQuestion, guessText, type Question } from '../game/content.ts';
 import { currentQuestion } from '../game/highlights.ts';
-import { ROUND_MULTIPLIER, STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
+import { STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
 import { myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -83,7 +83,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const topBar = (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
       <Text style={{ color: C.dim, fontWeight: '800' }}>
-        {t('ROUND {n} · Q{q}/{total} · {x}x', { n: s.round, q: position, total: played.length, x: ROUND_MULTIPLIER[s.round - 1]! })}
+        {t('ROUND {n} · Q{q}/{total}', { n: s.round, q: position, total: played.length })}
       </Text>
       <Text style={{ color: C.text, fontWeight: '900' }}>{myScore.toLocaleString()} pts</Text>
     </View>
@@ -120,13 +120,9 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     <Screen style={{ padding: 10 }}>
       {topBar}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <Avatar avatar={driver.avatar} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.accent2, fontWeight: '900' }}>{isDriver ? t("THIS ONE'S YOURS") : t("{NAME}'S QUESTION", { NAME: driver.name.toUpperCase() })}</Text>
-          <Text style={{ color: C.text, fontSize: 19, fontWeight: '900' }}>
-            {isDriver ? meta.pick : guessText(meta, driver.name)}
-          </Text>
-        </View>
+        <Text style={{ flex: 1, color: C.text, fontSize: 20, fontWeight: '900' }}>
+          {isDriver ? meta.pick : guessText(meta, driver.name)}
+        </Text>
         {s.phase === 'guess' && <TimerRing remainingMs={remaining} totalMs={guessMs(s.round)} />}
       </View>
 
@@ -138,11 +134,9 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
         dimOthers={(isDriver && myPick !== undefined) || myGuess !== null}
       />
 
-      <View style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingTop: 6 }}>
-        {s.phase === 'reveal' && <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>{t('Get ready…')}</Text>}
-        {s.phase === 'guess' && isDriver && (
-          <>
-            <Text style={{ color: C.dim, fontWeight: '700', marginBottom: 8 }}>{t('Who has guessed')}</Text>
+      {isDriver && (
+        <View style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 6, minHeight: 52 }}>
+          {s.phase === 'guess' && (
             <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
               {guessers.map((p) => (
                 <View key={p.id} style={{ opacity: q.guessedIds.includes(p.id) ? 1 : 0.3 }}>
@@ -150,16 +144,9 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
                 </View>
               ))}
             </View>
-          </>
-        )}
-        {s.phase === 'guess' && !isDriver && myGuess !== null && (
-          <Text style={{ color: C.text, fontSize: 22, fontWeight: '900' }}>{t('Locked in. Fingers crossed.')}</Text>
-        )}
-        {s.phase === 'guess' && !isDriver && myGuess === null && (
-          <Text style={{ color: C.dim, fontSize: 16, fontWeight: '700' }}>{t('Faster right answers score more')}</Text>
-        )}
-        {s.phase === 'answer' && <Text style={{ color: C.dim }}>{t('Revealing…')}</Text>}
-      </View>
+          )}
+        </View>
+      )}
     </Screen>
   );
 }

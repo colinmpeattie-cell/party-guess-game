@@ -205,7 +205,7 @@ export const UI_ES: Record<string, string> = {
   "Question {n} of {total} \u00b7 only you can see this": "Pregunta {n} de {total} · solo tú la ves",
   "The round starts when everyone is done.": "La ronda empieza cuando todos terminen.",
   "Anything not picked in time gets skipped.": "Lo que no elijas a tiempo se salta.",
-  "ROUND {n} \u00b7 Q{q}/{total} \u00b7 {x}x": "RONDA {n} · P{q}/{total} · x{x}",
+  "ROUND {n} \u00b7 Q{q}/{total}": "RONDA {n} · P{q}/{total}",
   "{names} tie!": "¡Empate entre {names}!",
   "{name} wins!": "¡Gana {name}!",
   "Tap your answer, then lock it in. Locked picks can’t be changed.": "Toca tu respuesta y fíjala. Lo que fijes no se puede cambiar.",
