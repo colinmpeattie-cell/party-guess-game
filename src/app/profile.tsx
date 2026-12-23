@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
-import { feel, loadFxSettings, saveFxSettings } from '../fx/feedback.ts';
+import { feel, fxSettings, loadFxSettings, saveFxSettings } from '../fx/feedback.ts';
+import { refreshMusic } from '../fx/music.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -17,21 +18,27 @@ import { AVATAR_COLORS, C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import { Bump, Enter, POP } from '../ui/motion.tsx';
 
+const FX = [
+  ['sound', 'Sound effects'],
+  ['music', 'Music'],
+  ['haptics', 'Vibration'],
+] as const;
+
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState('');
   const [face, setFace] = useState(() => ICON_KEYS[Math.floor(Math.random() * ICON_KEYS.length)]);
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
 
-  const [fx, setFx] = useState({ sound: true, haptics: true });
+  const [fx, setFx] = useState({ ...fxSettings });
   const [lang, pickLang] = useState<Lang>(getLang());
   useEffect(() => {
     loadFxSettings().then(setFx);
   }, []);
-  const toggleFx = (k: 'sound' | 'haptics', v: boolean) => {
+  const toggleFx = (k: keyof typeof fxSettings, v: boolean) => {
     const next = { ...fx, [k]: v };
     setFx(next);
-    saveFxSettings(next).then(() => v && feel('correct'));
+    saveFxSettings(next).then(() => (k === 'music' ? refreshMusic() : v && feel('correct')));
   };
 
   useEffect(() => {
@@ -96,12 +103,12 @@ export default function ProfileScreen() {
       <Txt size={26} shadow style={{ marginTop: 8 }}>
         {t('Settings')}
       </Txt>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {(['sound', 'haptics'] as const).map((k) => (
-          <Tap key={k} style={{ flex: 1 }} onPress={() => toggleFx(k, !fx[k])} accessibilityRole="switch" accessibilityState={{ checked: fx[k] }} accessibilityLabel={k === 'sound' ? t('Sound effects') : t('Vibration')}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {FX.map(([k, label]) => (
+          <Tap key={k} style={{ flexGrow: 1, flexBasis: '45%' }} onPress={() => toggleFx(k, !fx[k])} accessibilityRole="switch" accessibilityState={{ checked: fx[k] }} accessibilityLabel={t(label)}>
             <Plate face={fx[k] ? C.plate : C.inset} inner={{ minHeight: 46, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
               <Txt c={fx[k] ? C.text : C.dim} lines={1} style={{ flexShrink: 1 }}>
-                {k === 'sound' ? t('Sound effects') : t('Vibration')}
+                {t(label)}
               </Txt>
               <Badge name={fx[k] ? 'tick' : 'cross'} face={fx[k] ? C.lime : C.dim} size={22} />
             </Plate>

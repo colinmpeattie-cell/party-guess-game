@@ -46,7 +46,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
   const intro = !useAfter(introLeft);
   useEffect(() => {
-    feel('reveal');
+    feel('whoosh');
   }, []);
 
   const pick = (i: number) => {

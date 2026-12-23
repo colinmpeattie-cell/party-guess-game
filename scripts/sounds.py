@@ -46,7 +46,6 @@ save('buzz', np.tanh(4 * low / np.abs(low).max()), .6, .55, .2)      # overdrive
 save('boom', onset(take('boom-00')), .95, 1.3, .5)
 save('cheer', take('cheer-02'), .75, 1.9, .5)
 save('scratch', take('scratch-02', 0, .36), .55, .36, .03)
-save('tick', onset(take('tick-02')), .45, .12, .06)
 save('whoosh', take('whoosh-01', .1), .4, .42, .12)
 save('tap', onset(take('tap-02')), .28, .09, .05)
 save('pop', onset(take('pop-00')), .45, .14, .06)

@@ -125,6 +125,7 @@ export const UI_FR: Record<string, string> = {
   "Share": "Partager",
   "Share result": "Partager le résultat",
   "Share your result": "Partage ton résultat",
+  "Music": "Musique",
   "Sound effects": "Effets sonores",
   "Start game": "Lancer la partie",
   "Stay here if the host starts another game.": "Reste ici si l’hôte lance une autre partie.",

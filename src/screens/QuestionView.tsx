@@ -45,6 +45,8 @@ function outcomeFor(q: RoundQuestion, me: string): Outcome | null {
 const flipAt = (o: Outcome) => (o.kind === 'missed' ? 650 : 380);
 /** When the card shows its face, which is when the result lands. */
 const landsAt = (o: Outcome) => flipAt(o) + FLIP_MS / 2;
+/** How far into reveal.wav the hit is. */
+const STING_MS = 540;
 
 /** The answers run nearly edge to edge, so the pictures are as big as they can be. */
 const EDGE = 10;
@@ -69,18 +71,23 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   useEffect(() => {
     const tag = `${key}:${s.phase}:${outcome ? 1 : 0}`;
     if (fired.current === tag) return;
-    if (s.phase === 'reveal') feel('reveal');
+    if (s.phase === 'reveal') feel('whoosh');
     if (s.phase === 'answer' && outcome) {
       if (outcome.kind === 'missed') feel('blast');
-      else setTimeout(() => feel(outcome.kind === 'some' || outcome.kind === 'missed' ? 'reveal' : outcome.kind), landsAt(outcome));
+      const { kind } = outcome;
+      setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS);
+      if (kind !== 'some' && kind !== 'missed') setTimeout(() => feel(kind), landsAt(outcome));
     }
     fired.current = tag;
   }, [key, s.phase, outcome]);
 
-  // Ticking for the last 3 seconds of the guess timer.
+  // 3, 2, 1 on the bomb.
   useEffect(() => {
     if (s.phase !== 'guess') return;
-    const ids = [3, 2, 1].map((n) => s.phaseEndsAt - n * 1000 - gameNow()).filter((ms) => ms > 0).map((ms) => setTimeout(() => feel('tick'), ms));
+    const ids = (['count1', 'count2', 'count3'] as const)
+      .map((m, i) => ({ m, ms: s.phaseEndsAt - (i + 1) * 1000 - gameNow() }))
+      .filter(({ ms }) => ms > 0)
+      .map(({ m, ms }) => setTimeout(() => feel(m), ms));
     return () => ids.forEach(clearTimeout);
   }, [s.phase, s.phaseEndsAt]);
 
