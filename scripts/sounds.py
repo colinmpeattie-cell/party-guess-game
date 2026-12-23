@@ -48,7 +48,7 @@ save('scratch', take('scratch-02', 0, .36), .55, .36, .03)
 save('whoosh', take('whoosh-01', .1), .4, .42, .12)
 flick = onset(take('deal-01', 0, .2))[:int(.1 * SR)]
 save('deal', mix(*[(i * .08, pitch(flick, p), g) for i, (p, g) in enumerate(((0, .8), (1.5, .9), (-1, .85), (2, 1)))]), .4, .4, .05)
-save('leader', onset(take('leader-3'), .05), .75, 1.7, .6)
+save('leader', onset(take('leader-2'), .05), .75, 1., .4)
 save('win', take('options/win-funk'), .8, 3.4, .02)
 
 
@@ -84,15 +84,15 @@ save('reveal', mix(*[(i * .088, tone(f, f, .085, 9, 'square'), .35 + .08 * i) fo
                    *[(.54, tone(f, f, .7, 5, 'square'), .45) for f in (1047, 1319, 1568, 2093)]), .32, 1.24, .008)
 
 
-# Points: a marimba runs up while the numbers count, and lands on a chord. A right answer gets the chord alone.
-def chord(ring=1.):
-    return mix(*[(i * .012, tone(f, f, .75, 6 / ring), g) for i, (f, g) in enumerate(((1047, 1), (1319, .8), (1568, .7), (2093, .5)))],
-               *[(i * .012, marimba(f), .8) for i, f in enumerate((1047, 1319, 1568))])
+# Points: an 8-bit power-up while the numbers count, ending on two high notes. A right answer gets those two alone.
+def square(f, seconds, decay):
+    return tone(f, f, seconds, decay, 'square')
 
 
-run = (523, 587, 659, 784, 880, 1047, 1175, 1319, 1568)
-save('count', mix(*[(i * .061, marimba(f), .45 + .05 * i) for i, f in enumerate(run)], (.56, chord(), .32)), .45, 1.25, .2)
-save('ding', chord(1.3), .5, .85, .3)
+climb = (523, 659, 784, 1047, 1319, 1568, 2093)
+top = mix((0, square(2093, .45, 7), .8), (.06, square(2637, .4, 8), .6))
+save('count', mix(*[(k * .04, square(climb[k % 7] * (1 if k < 7 else 1.5), .05, 14), .5 + .03 * k) for k in range(14)], (.56, top, 1)), .26, 1.1, .2)
+save('ding', top, .26, .46, .15)
 
 
 def slide(f0, f1, seconds):
@@ -109,20 +109,13 @@ rubble = mix(*[(.03 + .4 * r ** 1.5, tone(150 + 260 * abs(np.sin(9 * i)), 90, .0
 save('crash', mix((0, down * np.linspace(.2, .5, len(down)), .8), (.3, np.tanh(2 * tone(170, 48, .5, 9)), 1.1), (.3, noise(.35, 16, 150, 5000), .9), (.3, rubble, .45)), .85, 1., .25)
 
 
-def crackle(seconds, seed=4):
-    """A fuse burning: a thin hiss full of small sparks. It wraps around, so it loops without a seam."""
-    rng, n = np.random.default_rng(seed), int(seconds * SR)
-    spec, f = np.fft.rfft(rng.normal(size=n)), np.fft.rfftfreq(n, 1 / SR)
-    spec[(f < 2500) | (f > 11000)] = 0
-    hiss = np.fft.irfft(spec, n); out = hiss / np.abs(hiss).max() * .16
-    for i in range(int(seconds * 42)):
-        low = rng.uniform(900, 3500)
-        spark = noise(.03, rng.uniform(140, 420), low, low * 3.5, i) * min(1, .16 * np.exp(rng.normal() * .8))
-        out[(rng.integers(n) + np.arange(len(spark))) % n] += spark
-    return out
-
-
-fuse = np.tanh(5 * crackle(4))
+# The fuse: a recorded one, evened out so the quiet hiss carries, with its end blended into its start so it loops.
+fuse = take('fuse-1', .3, 3.8)
+n = int(.03 * SR)
+fuse = np.tanh(fuse / (np.sqrt(np.convolve(fuse ** 2, np.ones(n) / n, 'same')) + .004) * .35)
+n = int(.25 * SR); blend = np.sqrt(np.linspace(0, 1, n))
+fuse[:n] = fuse[:n] * blend + fuse[-n:] * blend[::-1]
+fuse = fuse[:-n]
 with wave.open(f'{OUT}/fuse.wav', 'wb') as w:                       # no fade: the end has to meet the start
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes((fuse / np.abs(fuse).max() * .6 * 32767).astype('<i2').tobytes())
+    w.writeframes((fuse / np.abs(fuse).max() * .5 * 32767).astype('<i2').tobytes())
