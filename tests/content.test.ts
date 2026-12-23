@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
 import { CATEGORIES, CUSTOM_PROMPTS, getQuestion, pickGameQuestions, promptKey, questionsAvailable, registerDecks, unregisterDeck } from '../src/game/content.ts';
 
-test('the free baseline is 20 categories of well formed decks', () => {
-  assert.equal(CATEGORIES.length, 20);
+test('there are 22 categories of well formed decks', () => {
+  assert.equal(CATEGORIES.length, 22);
   assert.equal(DECKS.filter((d) => d.group === 'Pets').length, 5);
   const deckIds = new Set<string>();
   for (const d of DECKS) {
@@ -39,7 +39,7 @@ test('a game is 8 questions per round, easiest first, 4 different options each',
     assert.equal(new Set(q.options.map((o) => o.label)).size, 4, id);
     assert.ok(q.options.every((o) => o.label !== '?'), id);
   });
-  // With 20 decks on, each round uses 8 different decks.
+  // With every category on, each round uses 8 different decks.
   for (let r = 0; r < 3; r++) {
     const decks = ids.slice(r * 8, r * 8 + 8).map((id) => getQuestion(id).category);
     assert.equal(new Set(decks).size, 8);
@@ -97,11 +97,11 @@ test('every deck, option and prompt is translated', async () => {
   }
 });
 
-test('a host picks 4 categories that cover the whole game, 12 of them free', async () => {
+test('a host picks 4 categories that cover the whole game, 14 of them free', async () => {
   const { FREE_CATEGORIES, packOf } = await import('../src/game/content.ts');
   const { GAME_CATEGORIES } = await import('../src/game/decks.ts');
   assert.equal(GAME_CATEGORIES, 4);
-  assert.equal(FREE_CATEGORIES.length, 12, '3 games of fully different free categories');
+  assert.equal(FREE_CATEGORIES.length, 14, '3 games of fully different free categories, plus Dogs and Cats on their own');
   assert.ok(CATEGORIES.filter((c) => !FREE_CATEGORIES.includes(c)).every((c) => packOf(c)));
   for (const four of [['Pets', 'Desserts', 'Travel destination', 'Superpower'], FREE_CATEGORIES.slice(0, 4), FREE_CATEGORIES.slice(8, 12)]) {
     const ids = pickGameQuestions(four);
@@ -114,4 +114,26 @@ test('a host picks 4 categories that cover the whole game, 12 of them free', asy
       for (const c of four) assert.equal(cats.filter((x) => x === c).length, 2, `${c} twice in round ${r + 1}`);
     }
   }
+});
+
+test('dogs and cats are their own categories and still part of Pets', async () => {
+  const { FREE_CATEGORIES } = await import('../src/game/content.ts');
+  const deckOf = (id: string) => id.split('.')[0]!;
+  const countRound = (ids: string[], r: number, decks: string[]) => ids.slice(r * 8, r * 8 + 8).filter((id) => decks.includes(deckOf(id))).length;
+  assert.ok(FREE_CATEGORIES.includes('Dogs') && FREE_CATEGORIES.includes('Cats'));
+  assert.deepEqual(CATEGORIES.filter((c) => c === 'Dogs' || c === 'Cats' || c === 'Pets').length, 3);
+  // The picks are random, so repeat.
+  const petDecks = new Set<string>();
+  for (let n = 0; n < 50; n++) {
+    const solo = pickGameQuestions(['Dogs', 'Cats', 'Desserts', 'Superpower']);
+    const both = pickGameQuestions(['Pets', 'Dogs', 'Cats', 'Desserts']);
+    assert.equal(new Set(both.map(promptKey)).size, 24, 'no prompt twice');
+    for (let r = 0; r < 3; r++) {
+      for (const d of ['dogs', 'cats', 'desserts', 'powers']) assert.equal(countRound(solo, r, [d]), 2, `${d} in round ${r + 1}`);
+      for (const d of ['dogs', 'cats', 'desserts']) assert.equal(countRound(both, r, [d]), 2, `${d} in round ${r + 1}`);
+      assert.equal(countRound(both, r, ['babies', 'smallpets', 'wildpets']), 2, 'Pets covers the other animals');
+    }
+    for (const id of pickGameQuestions(['Pets', 'Desserts', 'Travel destination', 'Superpower'])) petDecks.add(deckOf(id));
+  }
+  assert.ok(petDecks.has('dogs') && petDecks.has('cats'), 'Pets alone still includes dogs and cats');
 });

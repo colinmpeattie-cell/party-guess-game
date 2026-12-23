@@ -21,13 +21,20 @@ export interface Question {
   options: [OptionArt, OptionArt, OptionArt, OptionArt];
 }
 
-/** The lobby's categories: a deck's group if it has one (Pets), else its name. */
-const catOf = (d: Deck): string => d.group ?? d.name;
-export const CATEGORIES: readonly string[] = [...new Set(DECKS.map(catOf))];
+/**
+ * The category a deck counts toward: its group if it has one (Pets), else its
+ * name. A solo deck (Dogs) counts as itself when the host chose it by name, so
+ * picking both Pets and Dogs gives dog questions plus questions on other pets.
+ */
+const catOf = (d: Deck, chosen?: ReadonlySet<string>): string => (d.solo && chosen?.has(d.name) ? d.name : (d.group ?? d.name));
+const isChosen = (d: Deck, chosen: ReadonlySet<string>): boolean => chosen.has(catOf(d, chosen)) || chosen.has(d.id);
+/** The lobby's categories. Solo decks go last so they don't change the default picks. */
+export const CATEGORIES: readonly string[] = [...new Set([...DECKS.map((d) => catOf(d)), ...DECKS.filter((d) => d.solo).map((d) => d.name)])];
 
 /** The pack that unlocks a built-in category, or undefined when it is free. */
 export function packOf(category: string): string | undefined {
-  const ids = DECKS.filter((d) => catOf(d) === category).map((d) => d.id);
+  const only = new Set([category]);
+  const ids = DECKS.filter((d) => catOf(d, only) === category).map((d) => d.id);
   return PACKS.find((p) => p.decks.some((id) => ids.includes(id)))?.id;
 }
 export const FREE_CATEGORIES: readonly string[] = CATEGORIES.filter((c) => !packOf(c));
@@ -173,7 +180,8 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
   for (const tier of [1, 2, 3] as const) {
     const all: Slot[] = pool.flatMap((deck) => deck.prompts.filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
     const fresh = (s: Slot) => !seen.has(`${s.deck.id}.${s.prompt.id}`);
-    const mine = (s: Slot) => chosen.has(catOf(s.deck)) || chosen.has(s.deck.id);
+    const mine = (s: Slot) => isChosen(s.deck, chosen);
+    const cat = (s: Slot) => catOf(s.deck, chosen);
     const ranked = [
       ...shuffle(all.filter((s) => mine(s) && fresh(s))),
       ...shuffle(all.filter((s) => mine(s) && !fresh(s))),
@@ -186,10 +194,10 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
     // categories share a round 2-2-2-2 even when one (like Pets) has more decks.
     const take = (pool: Slot[], cap: number) => {
       const count = new Map<string, number>();
-      for (const s of picked) count.set(catOf(s.deck), (count.get(catOf(s.deck)) ?? 0) + 1);
+      for (const s of picked) count.set(cat(s), (count.get(cat(s)) ?? 0) + 1);
       for (const s of pool) {
         if (picked.length === perRound) return;
-        const c = catOf(s.deck);
+        const c = cat(s);
         if (picked.includes(s) || (count.get(c) ?? 0) >= cap) continue;
         picked.push(s);
         count.set(c, (count.get(c) ?? 0) + 1);
@@ -197,7 +205,7 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
     };
     const mineRanked = ranked.filter(mine);
     const otherRanked = ranked.filter((s) => !mine(s));
-    const mineCats = new Set(mineRanked.map((s) => catOf(s.deck))).size || 1;
+    const mineCats = new Set(mineRanked.map(cat)).size || 1;
     // Use the host's categories first, spread evenly, then top up from others.
     take(mineRanked, 1);
     take(mineRanked, Math.ceil(perRound / mineCats));
@@ -212,7 +220,7 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
 /** How many questions per round the chosen categories can fill on their own. */
 export function questionsAvailable(categories: readonly string[]): number {
   const chosen = new Set(categories);
-  const decks = [...DECKS, ...customDecks()].filter((d) => chosen.has(catOf(d)) || chosen.has(d.id));
+  const decks = [...DECKS, ...customDecks()].filter((d) => isChosen(d, chosen));
   return Math.min(...([1, 2, 3] as const).map((t) => decks.reduce((n, d) => n + d.prompts.filter((p) => p.tier === t).length, 0)));
 }
 

@@ -1,4 +1,4 @@
-// The free baseline: 20 decks. Each deck has a pool of specific options and a
+// The built-in decks: 22 lobby categories. Each deck has a pool of specific options and a
 // few prompts. A game question is one prompt plus 4 options drawn from its
 // deck's pool, so the same prompt plays differently every game.
 //
@@ -25,6 +25,8 @@ export interface Deck {
   look: Look;
   /** Decks that share a group show up as one category in the lobby (e.g. Pets). */
   group?: string;
+  /** Also its own lobby category, on top of being part of its group (Dogs, Cats). */
+  solo?: boolean;
   items: readonly Item[];
   prompts: readonly Prompt[];
 }
@@ -64,7 +66,7 @@ export const DECKS: readonly Deck[] = [
     ],
   },
   {
-    id: 'dogs', name: "Dogs", group: 'Pets', look: 'object',
+    id: 'dogs', name: "Dogs", group: 'Pets', solo: true, look: 'object',
     items: [
       ['golden', 'Golden retriever', 'a happy golden retriever sitting'],
       ['frenchie', 'French bulldog', 'a French bulldog sitting'],
@@ -107,7 +109,7 @@ export const DECKS: readonly Deck[] = [
     ],
   },
   {
-    id: 'cats', name: "Cats", group: 'Pets', look: 'object',
+    id: 'cats', name: "Cats", group: 'Pets', solo: true, look: 'object',
     items: [
       ['tabby', 'Orange tabby', 'an orange tabby cat sitting'],
       ['blackcat', 'Black cat', 'a sleek black cat with yellow eyes sitting'],
