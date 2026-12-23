@@ -42,15 +42,20 @@ def pixels(rgba, w, h, colors, box_=None):
     out = np.zeros((h, w, 4), np.uint8); out[solid] = np.hstack([cen[lb.ravel()].astype(np.uint8), np.full((solid.sum(), 1), 255, np.uint8)])
     return Image.fromarray(out)
 
-ICONS = 'trex skeleton shark robot alien astronaut ninja frog wolf tiger gorilla penguin octopus dragon lion panda'.split()
-SHEET = Image.open(os.path.join(HERE, 'icon-sheet.png')).convert('RGB')
+# two sheets of icons, 4 across; '-' is a drawing the game doesn't use
+SHEETS = (('icon-sheet.png', 'trex skeleton shark robot alien astronaut - - - - - - - dragon - panda'),
+          ('icon-sheet-2.png', 'cat bunny unicorn flamingo swan fox cow butterfly'))
+ICONS = {k: (f, i) for f, keys in SHEETS for i, k in enumerate(keys.split()) if k != '-'}
 FACE = {}
 def face_cut(key):
-    """One player icon from the sheet: magenta removed, square, standing on its bottom edge."""
+    """One player icon from its sheet: flat background removed, square, standing on its bottom edge."""
     if key not in FACE:
-        i, c = ICONS.index(key), SHEET.width // 4
-        a = np.array(SHEET.crop((i % 4 * c, i // 4 * c, i % 4 * c + c, i // 4 * c + c))).astype(int)
-        fg = ~((a[..., 0] > 150) & (a[..., 2] > 150) & (a[..., 1] < 95) & (a[..., 0] + a[..., 2] - 2 * a[..., 1] > 260))
+        f, i = ICONS[key]; sheet = Image.open(os.path.join(HERE, f)).convert('RGB')
+        c = sheet.width // 4; h = c if f == 'icon-sheet.png' else sheet.height // 2
+        a = np.array(sheet.crop((i % 4 * c, i // 4 * h, i % 4 * c + c, i // 4 * h + h))).astype(int)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        if f == 'icon-sheet.png': fg = ~((r > 150) & (b > 150) & (g < 95) & (r + b - 2 * g > 260))
+        else: fg = ~((g > 130) & (g - np.maximum(r, b) > 60))
         fg = ndi.binary_erosion(fg, iterations=2); lab, _ = ndi.label(fg); fg = lab == np.bincount(lab.ravel())[1:].argmax() + 1
         im = Image.fromarray(np.dstack([a, fg * 255]).astype(np.uint8)); im = im.crop(im.getchannel('A').getbbox())
         n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, n - im.height)); FACE[key] = sq

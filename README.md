@@ -19,7 +19,6 @@ Built with React Native + Expo (SDK 58) and Supabase. It runs in **Expo Go**, so
 - Share result: a 9:16 card for TikTok and Instagram stories
 - Play again with the same group
 - Rejoin after the app closes or the phone locks ("Rejoin room ABCD" on Home); the game stops waiting for anyone who has been gone 15 seconds (shown with 💤)
-- **Practice with bots**: the whole game on one phone, no Supabase needed
 
 Not in the beta, on purpose: payments, ads, browser guests, final colors, name and images. The question pack has 5 categories (Colors, Food, Getaways, Pets, Flowers) with 23 questions per round tier, shown as color swatches and emoji cards until the Higgsfield images are made.
 
@@ -37,7 +36,7 @@ Not in the beta, on purpose: payments, ads, browser guests, final colors, name a
 4. Scan the QR code in Terminal with the iPhone Camera app. It opens in Expo Go.
    If the phone can't connect (different Wi-Fi), run `npx expo start --tunnel` instead.
 
-Practice with bots works straight away. Hosting and joining need Supabase, below.
+Hosting and joining need Supabase, below.
 
 ## Turn on online play (Supabase, about 5 minutes)
 
@@ -51,7 +50,7 @@ Every player's phone needs the app running from the same dev server (each scans 
 
 ## How it works
 
-- `src/game/engine.ts` holds the rules as pure TypeScript. Practice mode runs it on the phone, and `npm test` checks it.
+- `src/game/engine.ts` holds the rules as pure TypeScript. `npm test` checks it, and a build made with `EXPO_PUBLIC_TEST_ROOM=1` can play it alone at `/host?test=3`.
 - `supabase/schema.sql` runs the same rules inside Postgres for online games. The server stamps every answer time and does all scoring, so phone lag and cheating don't matter. Driver picks and guesses stay in private tables until the reveal.
 - Phones read the public room state and listen for changes over Supabase Realtime. Any phone can nudge the clock forward when a phase runs out, so the game doesn't stall if the host's screen locks.
 - `src/game/rules.ts` has every timer and scoring number. If you change one, change `supabase/schema.sql` too.

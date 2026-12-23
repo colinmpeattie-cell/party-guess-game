@@ -657,7 +657,7 @@ export const DECKS: readonly Deck[] = [
       ['tuner', 'Tuner coupe', 'a 2000s street racing tuner coupe with a big spoiler and neon underglow'],
       ['golfcart', 'Golf cart', 'a souped-up golf cart'],
       ["jeep", "Off-road 4x4", "a boxy open-top off-road 4x4 with big tires, no logos"],
-      ["vintagebug", "Vintage beetle", "a round vintage beetle-style car, no logos"],
+      ["vintagebug", "Retro bubble car", "a tiny round retro bubble car, no logos"],
       ["jdm", "90s sports car", "a 90s Japanese sports car, no logos"],
       ["vespa", "Scooter", "a retro pastel scooter"],
       ["limo", "Limo", "a long black stretch limo"],

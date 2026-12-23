@@ -1,7 +1,7 @@
 // Custom photo decks (4cast+). A deck is a name plus 4 to 24 photos with
 // labels. Photos are shrunk to 512px JPEGs. When online play is set up, the
 // deck is uploaded to the public "decks" Storage bucket so every phone in a
-// room can show it; otherwise it stays on this phone (practice games only).
+// room can show it; otherwise it stays on this phone until it is saved again online.
 // Each save makes a new deck id, so a room never sees half-edited decks.
 
 import { Platform } from 'react-native';
