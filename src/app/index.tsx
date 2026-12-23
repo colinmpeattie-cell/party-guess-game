@@ -82,13 +82,13 @@ export default function Home() {
 
 const MOVING = require('../../assets/ui/logo.webp');
 const STILL = require('../../assets/ui/logo-still.webp');
-const LOGO_SHAPE = 760 / 961; // width over height
+const LOGO_SHAPE = 760 / 876; // width over height
 
-/** The 4 with a lit fuse. The sway and the flame are rendered into the picture (scripts/art/logo3d.py); the app only bobs it. */
+/** The sway is rendered into the picture (scripts/art/logo3d.py); the app only bobs it. */
 function FloatingFour() {
   const { width, height } = useWindowDimensions();
   const calm = useReducedMotion();
-  const h = Math.min(width * 1.02, height * 0.44, 460);
+  const h = Math.min(width * 0.88, height * 0.4, 400);
   const bob = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
@@ -100,7 +100,7 @@ function FloatingFour() {
   }, [bob, calm]);
 
   return (
-    <Animated.View style={{ marginLeft: h * 0.1, transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [5, -5] }) }] }}>
+    <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [5, -5] }) }] }}>
       <Image source={calm ? STILL : MOVING} placeholder={STILL} placeholderContentFit="contain" style={{ width: h * LOGO_SHAPE, height: h }} contentFit="contain" useAppleWebpCodec={false} />
     </Animated.View>
   );

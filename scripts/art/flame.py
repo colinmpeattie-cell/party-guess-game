@@ -38,13 +38,3 @@ def paint(q, soft):
         if lim == 0: out[..., :3] = rgb(col); out[..., 3] = m * 255
         else: out[..., :3] += (np.array(rgb(col)) - out[..., :3]) * m[..., None]
     return out.astype(np.uint8)
-
-
-def embers(p, length, angle, n=7):
-    """Sparks thrown off the tip: (x, y, size 0-1) at time p of the loop."""
-    for i in range(n):
-        g = np.random.default_rng(i + 3)
-        age = (p + i / n) % 1
-        a = angle + g.uniform(-.7, .5); far = length * g.uniform(.8, 1.5)
-        d = far * (.35 + .65 * age)
-        yield d * math.cos(a), d * math.sin(a) - length * .5 * age ** 2, (1 - age) * g.uniform(.6, 1)
