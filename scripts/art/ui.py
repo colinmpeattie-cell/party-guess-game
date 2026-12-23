@@ -127,6 +127,17 @@ if __name__ == '__main__':
     yy, xx = np.mgrid[0:18, 0:24]
     save(Image.fromarray(np.hstack([paint(heat(xx - 4., yy - 11.5, 19, 0, i / 8), 0) for i in range(8)])), 'ui/flame')
 
+    # The fire on a name card during a streak: 8 frames on top of each other, wide enough for any phone.
+    yy, xx = np.mgrid[0:24, 0:240]
+    frames = []
+    for f in range(8):
+        q = np.full(xx.shape, -1.)
+        for n in range(34):
+            tall, lag = 11 + 10 * abs(math.sin(n * 2.4)), (n * .37) % 1
+            q = np.maximum(q, heat(xx - 7.2 * n - 2 * math.sin(n * 1.7), yy - 25., tall, -math.pi / 2 + .12 * math.sin(n * 3.1), (f / 8 + lag) % 1, 0))
+        frames.append(paint(q, 0))
+    save(Image.fromarray(np.vstack(frames)), 'ui/fire')
+
     # A long strip of rope, and the ash it leaves. The app shows as much as is left to burn.
     # Its wave repeats every 60 art pixels: y = 3 sin(2 pi x / 60).
     rope, ash = blank(420, 14), blank(420, 14); d, e = pen(rope), pen(ash)

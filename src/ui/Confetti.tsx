@@ -13,7 +13,7 @@ const BITS = Array.from({ length: 44 }, (_, i) => {
 });
 
 /** Square confetti thrown out from the middle of its parent, which then falls. `rx`, `ry`: how far it flies. */
-export function Confetti({ rx, ry }: { rx: number; ry: number }) {
+export function Confetti({ rx, ry, count = BITS.length, colors }: { rx: number; ry: number; count?: number; colors?: string[] }) {
   const calm = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -22,8 +22,8 @@ export function Confetti({ rx, ry }: { rx: number; ry: number }) {
   if (calm) return null;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: '50%' }}>
-      {BITS.map((b, i) => (
-        <Bit key={i} b={b} t={t} rx={rx} ry={ry} />
+      {BITS.slice(0, count).map((b, i) => (
+        <Bit key={i} b={colors ? { ...b, color: colors[i % colors.length]! } : b} t={t} rx={rx} ry={ry} />
       ))}
     </View>
   );

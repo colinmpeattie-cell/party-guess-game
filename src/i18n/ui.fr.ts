@@ -2,7 +2,6 @@
 export const UI_FR: Record<string, string> = {
   " · away": " · absent",
   " · tap someone to remove them": " · touche quelqu’un pour le retirer",
-  " · {n} streak": " · série de {n}",
   "2 players": "2 joueurs",
   "3 to 8": "3 à 8",
   "3 to 8 players": "3 à 8 joueurs",

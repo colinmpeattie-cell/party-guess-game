@@ -9,6 +9,11 @@ export type Callout =
   | { kind: 'onFire'; player: Player }
   | { kind: 'loser'; player: Player; places: number };
 
+/** Dropping this many places crashes the row down the leaderboard. */
+export const BIG_FALL = 3;
+/** This many right in a row sets a player's row on fire. */
+export const FIRE_STREAK = 3;
+
 /** One callout per question, in the design doc's priority order. */
 export function calloutFor(players: Player[]): Callout | null {
   // A new sole leader: first now, and was not alone in first before (a tie at the start counts).
@@ -19,19 +24,21 @@ export function calloutFor(players: Player[]): Callout | null {
     return { kind: 'newLeader', player: leader };
   }
 
+  const losers = players
+    .map((p) => ({ player: p, places: p.rank - p.prevRank }))
+    .filter((c) => c.places > 0)
+    .sort((a, b) => b.places - a.places);
+  if (losers.length && losers[0].places >= BIG_FALL) return { kind: 'loser', ...losers[0] };
+
   const climbers = players
     .map((p) => ({ player: p, places: p.prevRank - p.rank }))
     .filter((c) => c.places > 0)
     .sort((a, b) => b.places - a.places);
   if (climbers.length) return { kind: 'climber', ...climbers[0] };
 
-  const hot = players.filter((p) => p.streak >= 3 && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
+  const hot = players.filter((p) => p.streak >= FIRE_STREAK && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
   if (hot) return { kind: 'onFire', player: hot };
 
-  const losers = players
-    .map((p) => ({ player: p, places: p.rank - p.prevRank }))
-    .filter((c) => c.places > 0)
-    .sort((a, b) => b.places - a.places);
   if (losers.length) return { kind: 'loser', ...losers[0] };
   return null;
 }

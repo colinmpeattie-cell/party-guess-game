@@ -22,6 +22,10 @@ const SOURCES = {
   deal: require('../../assets/sounds/deal.wav'),
   count: require('../../assets/sounds/count.wav'),
   win: require('../../assets/sounds/win.wav'),
+  leader: require('../../assets/sounds/leader.wav'),
+  climb: require('../../assets/sounds/climb.wav'),
+  crash: require('../../assets/sounds/crash.wav'),
+  fuse: require('../../assets/sounds/fuse.wav'),
 };
 export type Sound = keyof typeof SOURCES;
 
@@ -62,6 +66,18 @@ export function play(name: Sound) {
   } catch {}
 }
 
+/** The fuse crackles for as long as it burns. 0 puts it out. */
+export function burn(loudness: number) {
+  const p = players.get('fuse');
+  if (!p) return;
+  try {
+    if (loudness === 0 || !fxSettings.sound) return p.pause();
+    p.loop = true;
+    p.volume = loudness;
+    if (!p.playing) p.play();
+  } catch {}
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const canBuzz = Platform.OS === 'ios' || Platform.OS === 'android';
 const { ImpactFeedbackStyle: S } = Haptics;
@@ -74,7 +90,10 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
   }
 }
 
-export type Moment = 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'whoosh' | 'blast' | 'tap' | 'pop' | 'deal' | 'count' | 'win';
+export type Moment = 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'whoosh' | 'blast' | 'tap' | 'pop' | 'deal' | 'count' | 'win' | 'leader' | 'climb' | 'crash';
+
+/** How far into crash.wav the hit is. */
+export const CRASH_MS = 300;
 
 export function feel(m: Moment) {
   switch (m) {
@@ -115,8 +134,18 @@ export function feel(m: Moment) {
     case 'reveal':
     case 'whoosh':
     case 'deal':
+    case 'climb':
     case 'count':
       play(m);
+      break;
+    case 'leader':
+      play(m);
+      pattern([S.Light, 180, S.Light, 180, S.Heavy]);
+      break;
+    case 'crash':
+      play(m);
+      // The hit comes after the whistle down.
+      pattern([CRASH_MS, S.Heavy, 60, S.Heavy, 80, S.Medium]);
       break;
     case 'win':
       play('win');

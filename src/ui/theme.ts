@@ -15,6 +15,8 @@ export const C = {
   lime: '#63F03C',
   gold: '#FFC23A',
   bronze: '#B9762A',
+  ember: '#7A2718',
+  flame: '#FF6A2B',
   ink: '#031B21',
 };
 

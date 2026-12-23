@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { gameNow } from '../backend/store.ts';
+import { burn } from '../fx/feedback.ts';
 import { POP } from './motion.tsx';
 import { Txt } from './Txt.tsx';
 import { MAX_W } from './theme.ts';
@@ -58,6 +59,10 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
     swell.set(withSequence(withTiming(heat ? 1.2 : 1.08, { duration: 60 }), withSpring(1, POP)));
     if (heat) tilt.set(withSequence(withTiming(-7, { duration: 50 }), withTiming(7, { duration: 80 }), withTiming(-4, { duration: 70 }), withSpring(0, POP)));
   }, [swell, tilt, secs, heat]);
+
+  // It crackles louder as the flame gets close.
+  useEffect(() => burn(heat ? 0.7 + heat * 0.1 : 0.55), [heat]);
+  useEffect(() => () => burn(0), []);
 
   // Each pane slides over its own strip, so nothing has to be laid out again as the fuse shortens.
   const ropePane = useAnimatedStyle(() => ({ transform: [{ translateX: (left.get() - 1) * rope }] }));
