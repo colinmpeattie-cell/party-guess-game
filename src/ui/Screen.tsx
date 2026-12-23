@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/index.ts';
 import { Txt } from './Txt.tsx';
@@ -14,6 +15,20 @@ const BG = {
 };
 const BASE = { teal: C.bg, right: '#0E4B38', wrong: '#4B172B' };
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+/** A background that fades in over the teal, or out to uncover it. */
+function Wash({ bg, delay, out }: { bg: keyof typeof BG; delay: number; out?: boolean }) {
+  const seen = useSharedValue(out ? 1 : 0);
+  useEffect(() => {
+    seen.set(withDelay(delay, withTiming(out ? 0 : 1, { duration: 260 })));
+  }, [seen, delay, out]);
+  const style = useAnimatedStyle(() => ({ opacity: seen.get() }));
+  return (
+    <Animated.View pointerEvents="none" style={[fill, { backgroundColor: BASE[bg] }, style]}>
+      <Image source={BG[bg]} style={fill} contentFit="cover" />
+    </Animated.View>
+  );
+}
 
 /** A tappable word in the top bar. */
 export function BarLink({ title, onPress }: { title: string; onPress: () => void }) {
@@ -49,6 +64,8 @@ export function Screen({
   scroll,
   style,
   bg = 'teal',
+  bgDelay = 0,
+  bgBefore = 'teal',
   bar = true,
   left,
   right,
@@ -60,6 +77,10 @@ export function Screen({
   scroll?: boolean;
   style?: ViewStyle;
   bg?: keyof typeof BG;
+  /** When the background turns from teal to `bg`. */
+  bgDelay?: number;
+  /** The background of the screen before, which fades away. */
+  bgBefore?: keyof typeof BG;
   /** Leave out the top bar (home). */
   bar?: boolean;
   left?: ReactNode;
@@ -76,8 +97,10 @@ export function Screen({
   const column = { width: '100%', maxWidth: MAX_W, alignSelf: 'center' } as const;
   const inner: ViewStyle = { ...column, flexGrow: 1, paddingTop: 12, paddingHorizontal: GUTTER, paddingBottom: footer ? 12 : end, ...style };
   return (
-    <View style={{ flex: 1, backgroundColor: BASE[bg] }}>
-      <Image source={BG[bg]} style={fill} contentFit="cover" />
+    <View style={{ flex: 1, backgroundColor: BASE.teal }}>
+      <Image source={BG.teal} style={fill} contentFit="cover" />
+      {bgBefore !== 'teal' && <Wash bg={bgBefore} delay={0} out />}
+      {bg !== 'teal' && <Wash bg={bg} delay={bgDelay} />}
       {bar ? <TopBar left={back ? <BarLink title={t('Back')} onPress={() => router.back()} /> : left} right={right} /> : <View style={{ height: Math.max(insets.top, 8) }} />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? (

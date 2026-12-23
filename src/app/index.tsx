@@ -9,7 +9,7 @@ import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { useReducedMotion } from '../ui/Bomb.tsx';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';

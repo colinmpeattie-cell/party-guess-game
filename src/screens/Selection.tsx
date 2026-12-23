@@ -6,7 +6,7 @@ import type { GameBackend } from '../backend/types.ts';
 import { getQuestion } from '../game/content.ts';
 import { waitingOn } from '../game/highlights.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
-import { myPicks, useNow } from '../backend/store.ts';
+import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Pix } from '../ui/Badge.tsx';
@@ -15,13 +15,23 @@ import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
+import { Enter, POP, useAfter } from '../ui/motion.tsx';
 import { C } from '../ui/theme.ts';
 
 const INTRO_MS = 2500;
 
+/** Time left to pick. On its own, so the cards aren't redrawn on every tick. */
+function Clock({ endsAt }: { endsAt: number }) {
+  const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
+  return (
+    <Txt size={24} c={secs <= 10 ? C.pinkText : C.gold} lines={1}>
+      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
+    </Txt>
+  );
+}
+
 /** Pre-round selection: each player privately locks the answers to the questions they drive this round. */
 export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
-  const now = useNow(250);
   // Nothing is chosen until the player taps, so the first picture can't be locked in by accident.
   const [page, setPage] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,15 +39,19 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const mine = s.questions.filter((q) => q.round === s.round && q.driverId === game.playerId);
   const todo = mine.filter((q) => !q.locked);
   const current = todo[0];
-  const secs = Math.max(0, Math.ceil((s.phaseEndsAt - now) / 1000));
   const waiting = waitingOn(s);
 
-
   // A short intro card at the start of each round.
-  const intro = now - s.phaseStartedAt < INTRO_MS;
+  const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
+  const intro = !useAfter(introLeft);
   useEffect(() => {
     feel('reveal');
   }, []);
+
+  const pick = (i: number) => {
+    setPage(i);
+    feel('tick');
+  };
 
   const lock = async () => {
     if (!current || page === null) return;
@@ -53,11 +67,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     }
   };
 
-  const clock = (
-    <Txt size={24} c={secs <= 10 ? C.pinkText : C.gold} lines={1}>
-      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
-    </Txt>
-  );
+  const clock = <Clock endsAt={s.phaseEndsAt} />;
 
   if (intro) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
@@ -66,9 +76,11 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         <Txt f="m" size={34}>
           {t('Round {n}', { n: s.round })}
         </Txt>
-        <Txt f="l" size={130} c={C.gold}>
-          {ROUND_MULTIPLIER[s.round - 1]}x
-        </Txt>
+        <Enter delay={150} scale={2.6} spring={POP}>
+          <Txt f="l" size={130} c={C.gold}>
+            {ROUND_MULTIPLIER[s.round - 1]}x
+          </Txt>
+        </Enter>
         <Txt f="m" center>
           {t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}
         </Txt>
@@ -125,8 +137,10 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         />
       }
     >
-      <Question text={meta.pick} />
-      <OptionGrid options={meta.options} selected={page} onPick={setPage} dimOthers={page !== null} />
+      <Enter key={`q-${current.idx}`} y={-28}>
+        <Question text={meta.pick} />
+      </Enter>
+      <OptionGrid key={current.idx} options={meta.options} selected={page} onPick={pick} dimOthers={page !== null} />
     </Screen>
   );
 }

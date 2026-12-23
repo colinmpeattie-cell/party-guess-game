@@ -37,6 +37,9 @@ export function useGame(): { game: GameBackend | null; state: RoomState | null }
   return { game, state };
 }
 
+/** The game clock right now: the server's time in an online room. */
+export const gameNow = () => (current ? current.now() : Date.now());
+
 /** Re-render every `everyMs` with the game clock. */
 export function useNow(everyMs = 100): number {
   const game = current;

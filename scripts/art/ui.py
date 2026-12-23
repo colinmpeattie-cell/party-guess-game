@@ -135,9 +135,9 @@ if __name__ == '__main__':
     for i, hot in enumerate((0, .35, .65, 1)):
         im = blank(W, H); draw_bomb(pen(im), 15, hot)
         save(im.crop((BX - 18, BY - 18, BX + 22, BY + 20)), f'ui/bomb-{i}')
-    for i in range(8):                                             # the timer's flame points away from the rope, which ends at (4, 12)
-        yy, xx = np.mgrid[0:18, 0:24]
-        save(Image.fromarray(paint(heat(xx - 4., yy - 11.5, 19, 0, i / 8), 0)), f'ui/flame-{i}')
+    # The timer's flame, 8 frames side by side. It points away from the rope, which ends at (4, 12) of each frame.
+    yy, xx = np.mgrid[0:18, 0:24]
+    save(Image.fromarray(np.hstack([paint(heat(xx - 4., yy - 11.5, 19, 0, i / 8), 0) for i in range(8)])), 'ui/flame')
 
     # A long strip of rope, and the ash it leaves. The app shows as much as is left to burn.
     # Its wave repeats every 60 art pixels: y = 3 sin(2 pi x / 60).
