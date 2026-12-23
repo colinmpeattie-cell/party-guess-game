@@ -36,7 +36,7 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
   const size = useWindowDimensions().height < 700 ? 84 : 116;
   const mine = s.players.find((p) => p.id === game.playerId)?.score ?? 0;
   return (
-    <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={t('{n} pts', { n: mine.toLocaleString() })} style={{ paddingHorizontal: 5, gap: 8 }}>
+    <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={t('{n} pts', { n: mine.toLocaleString() })} style={{ paddingHorizontal: 14, gap: 8 }}>
       <Txt f="l" size={40} center lines={1}>
         {t('Round recap')}
       </Txt>

@@ -18,14 +18,14 @@ import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, INK, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, INK, MAX_W } from '../ui/theme.ts';
 
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
   const { playing } = useCategories();
   const { width } = useWindowDimensions();
-  const coverW = Math.floor((Math.min(width, MAX_W) - 24 - 24) / 4);
+  const coverW = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 4);
   const missing = GAME_CATEGORIES - playing.length;
   const short = questionsAvailable(playing) < 8;
   // Phones that wandered off don't count toward the player minimum.

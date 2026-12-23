@@ -29,7 +29,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
     <View style={{ width, height: h, backgroundColor: C.bg, padding: 22 * u, justifyContent: 'space-between', overflow: 'hidden' }}>
       <Image source={require('../../assets/ui/bg-teal.png')} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="cover" />
       <View style={{ alignItems: 'center', gap: 6 * u }}>
-        <Image source={require('../../assets/ui/logo.png')} style={{ width: 110 * u, height: 129 * u }} contentFit="contain" />
+        <Image source={require('../../assets/ui/logo-still.webp')} style={{ width: 110 * u, height: 146 * u }} contentFit="contain" />
         <Txt f="m" size={26 * u} c={C.gold}>
           4cast
         </Txt>

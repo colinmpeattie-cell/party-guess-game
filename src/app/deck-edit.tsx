@@ -10,13 +10,13 @@ import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 /** Make or edit a custom photo deck. */
 export default function DeckEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { width } = useWindowDimensions();
-  const tile = Math.floor((Math.min(width, MAX_W) - 24 - 12) / 2);
+  const tile = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 12) / 2);
   const [name, setName] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [busy, setBusy] = useState(false);

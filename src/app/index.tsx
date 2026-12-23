@@ -9,11 +9,11 @@ import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { Flame } from '../ui/Bomb.tsx';
+import { useReducedMotion } from '../ui/Bomb.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
-import { C, F, MAX_W } from '../ui/theme.ts';
+import { C, F, GUTTER, MAX_W } from '../ui/theme.ts';
 
 export default function Home() {
   const owned = useOwnership();
@@ -47,10 +47,10 @@ export default function Home() {
   };
 
   return (
-    <Screen bar={false} style={{ paddingHorizontal: 8, paddingTop: 4 }}>
+    <Screen bar={false} style={{ paddingTop: 4 }}>
       <View style={{ alignItems: 'flex-end', minHeight: 48 }}>
         {profile && (
-          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 6 }}>
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Txt size={24}>{profile.name}</Txt>
             <Avatar avatar={profile.avatar} size={48} />
           </Pressable>
@@ -80,44 +80,28 @@ export default function Home() {
   );
 }
 
-/** The 4 with a lit fuse, floating: tilts side to side and bobs up and down. */
+const MOVING = require('../../assets/ui/logo.webp');
+const STILL = require('../../assets/ui/logo-still.webp');
+const LOGO_SHAPE = 760 / 961; // width over height
+
+/** The 4 with a lit fuse. The sway and the flame are rendered into the picture (scripts/art/logo3d.py); the app only bobs it. */
 function FloatingFour() {
   const { width, height } = useWindowDimensions();
-  const h = Math.min(width * 0.82, height * 0.34, 380);
-  const w = (h * 160) / 188;
-  const u = h / 188; // the picture is 160 by 188 art pixels
-  const tilt = useState(() => new Animated.Value(0))[0];
+  const calm = useReducedMotion();
+  const h = Math.min(width * 1.02, height * 0.44, 460);
   const bob = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
-    const swing = (v: Animated.Value, ms: number) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(v, { toValue: -1, duration: ms * 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        ]),
-      );
-    const a = swing(tilt, 1300);
-    const b = swing(bob, 950);
+    if (calm) return;
+    const ease = { duration: 1450, easing: Easing.inOut(Easing.sin), useNativeDriver: true };
+    const a = Animated.loop(Animated.sequence([Animated.timing(bob, { toValue: 1, ...ease }), Animated.timing(bob, { toValue: 0, ...ease })]));
     a.start();
-    b.start();
-    return () => {
-      a.stop();
-      b.stop();
-    };
-  }, [tilt, bob]);
+    return () => a.stop();
+  }, [bob, calm]);
 
-  // Kept flat on purpose: on iPhone a real 3D turn (rotateY) cuts through the background and hides half the screen.
-  const transform = [
-    { translateY: bob.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] }) },
-    { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) },
-    { scaleX: tilt.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.95, 1, 0.95] }) },
-  ];
   return (
-    <Animated.View style={{ width: w, height: h, transform }}>
-      <Image source={require('../../assets/ui/logo.png')} style={{ width: w, height: h }} contentFit="contain" />
-      <Flame x={w * 0.97} y={h * 0.11} u={u} />
+    <Animated.View style={{ marginLeft: h * 0.1, transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [5, -5] }) }] }}>
+      <Image source={calm ? STILL : MOVING} placeholder={STILL} placeholderContentFit="contain" style={{ width: h * LOGO_SHAPE, height: h }} contentFit="contain" useAppleWebpCodec={false} />
     </Animated.View>
   );
 }
@@ -127,7 +111,7 @@ function RelationTagline() {
   const lang = useLang();
   const { lead, words, end } = RELATIONS[lang];
   const [i, setI] = useState(0);
-  const wide = Math.min(useWindowDimensions().width, MAX_W) - 24;
+  const wide = Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER;
   const size = Math.min(...words.map((w) => fitSize(w + end, wide, 1, 50)));
   const fade = useState(() => new Animated.Value(1))[0];
 

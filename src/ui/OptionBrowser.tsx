@@ -6,7 +6,7 @@ import { DECKS, type Deck } from '../game/decks.ts';
 import { optionArt } from '../game/content.ts';
 import { Cover } from './Cover.tsx';
 import { Chip } from './Segmented.tsx';
-import { MAX_W } from './theme.ts';
+import { GUTTER, MAX_W } from './theme.ts';
 
 const deckName = (d: Deck) => DECK_TEXT[getLang()]?.[d.id]?.name ?? d.name;
 export const deckKeys = (d: Deck): string[] => d.items.map((i) => `${d.id}/${i[0]}`);
@@ -32,7 +32,7 @@ export function OptionBrowser({
   const [deckId, setDeckId] = useState(DECKS[1]!.id);
   const deck = DECKS.find((d) => d.id === deckId)!;
   const lock = locked?.(deck.id);
-  const w = Math.floor((Math.min(width, MAX_W) - 24 - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
   return (
     <View style={{ gap: 14 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>

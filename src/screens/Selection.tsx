@@ -114,7 +114,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       }
       right={clock}
-      style={{ padding: 6, paddingTop: 5, paddingBottom: 0, gap: 6 }}
+      style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 0, gap: 6 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}

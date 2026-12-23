@@ -13,7 +13,7 @@ import { Screen } from '../ui/Screen.tsx';
 import { Chip } from '../ui/Segmented.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { ICON_KEYS, iconKey } from '../ui/faces.ts';
-import { AVATAR_COLORS, C, MAX_W } from '../ui/theme.ts';
+import { AVATAR_COLORS, C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -51,7 +51,7 @@ export default function ProfileScreen() {
   };
 
   const { width } = useWindowDimensions();
-  const cell = Math.floor((Math.min(width, MAX_W) - 24 - 18) / 4);
+  const cell = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 18) / 4);
   return (
     <Screen scroll back right={<Txt size={24}>{t('You')}</Txt>} style={{ gap: 14 }} footer={<Button title={t('Save')} cut={['bl', 'br']} onPress={save} disabled={!name.trim()} />}>
       <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>

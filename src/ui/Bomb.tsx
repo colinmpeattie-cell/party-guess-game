@@ -6,7 +6,16 @@ import { Txt } from './Txt.tsx';
 import { MAX_W } from './theme.ts';
 
 const BOMBS = [require('../../assets/ui/bomb-0.png'), require('../../assets/ui/bomb-1.png'), require('../../assets/ui/bomb-2.png'), require('../../assets/ui/bomb-3.png')];
-const FLAMES = [require('../../assets/ui/flame-0.png'), require('../../assets/ui/flame-1.png'), require('../../assets/ui/flame-2.png'), require('../../assets/ui/flame-3.png')];
+const FLAMES = [
+  require('../../assets/ui/flame-0.png'),
+  require('../../assets/ui/flame-1.png'),
+  require('../../assets/ui/flame-2.png'),
+  require('../../assets/ui/flame-3.png'),
+  require('../../assets/ui/flame-4.png'),
+  require('../../assets/ui/flame-5.png'),
+  require('../../assets/ui/flame-6.png'),
+  require('../../assets/ui/flame-7.png'),
+];
 const BLAST = [
   require('../../assets/ui/blast-0.png'),
   require('../../assets/ui/blast-1.png'),
@@ -39,11 +48,11 @@ export function useReducedMotion(): boolean {
   return on;
 }
 
-/** A flickering flame that stands on the point (x, y) of its parent. */
-export function Flame({ x, y, u }: { x: number; y: number; u: number }) {
-  const frame = Math.floor(useNow(90) / 90) % 4;
+/** The flame at the burnt end of a rope that ends at the point (x, y) of its parent. It streams away from the rope. */
+function Flame({ x, y, u }: { x: number; y: number; u: number }) {
+  const frame = Math.floor(useNow(70) / 70) % 8;
   return (
-    <View style={{ position: 'absolute', left: x - 6.5 * u, top: y - 13 * u, width: 13 * u, height: 16 * u }}>
+    <View style={{ position: 'absolute', left: x - 5 * u, top: y - 12 * u, width: 24 * u, height: 18 * u }}>
       <Frames all={FLAMES} show={frame} />
     </View>
   );
@@ -61,7 +70,7 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
   const heat = !late ? 0 : Math.min(3, 1 + Math.floor((3000 - left) / 1500) + (sinceTick < 0.35 ? 1 : 0));
 
   const x0 = 34 * u;
-  const rope = Math.max(0, width - x0 - 8 * u);
+  const rope = Math.max(0, width - x0 - 18 * u);
   const tip = rope * Math.min(1, left / totalMs);
   const strip = { position: 'absolute', top: 0, width: 420 * u, height: 14 * u } as const;
   const wave = 3 * Math.sin((2 * Math.PI * tip) / u / 60);

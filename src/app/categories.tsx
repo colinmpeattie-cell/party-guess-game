@@ -9,13 +9,13 @@ import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 /** The host picks the game's categories from their covers. */
 export default function Categories() {
   const { width } = useWindowDimensions();
   const { playing, mine, locked, toggle } = useCategories();
-  const w = Math.floor((Math.min(width, MAX_W) - 24 - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
   const tap = (c: string) => {
     if (!toggle(c)) router.push('/shop');
   };

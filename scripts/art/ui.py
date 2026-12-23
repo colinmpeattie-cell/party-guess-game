@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
+from flame import heat, paint
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -61,10 +62,6 @@ def face_cut(key):
         n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2 if f == 'icon-sheet.png' else 0, (n - im.height) // (2 if key == 'butterfly' else 1))); FACE[key] = sq
     return FACE[key]
 
-FLAME = ["......p......", "......pp.....", "...p..pop....", "...pp.poop...", "..pop.pooop..", "..poppooyop.p", ".pooopoyyoppp",
-         ".poyoooyyooop", "poyyooyyyyoop", "poyyyyywyyyop", "poywyywwwyyop", "pooywwwwwwyop", ".poywwwwwwyop", ".pooywwwwyop.", "..ppooyyoopp.", "....pppppp..."]
-FCOL = {'p': PINK, 'o': '#FF7A2E', 'y': GOLD, 'w': '#FFF8DC'}
-
 def draw_bomb(d, r, hot):
     """Round bomb; the app writes the seconds on it. hot 0..1 heats it from indigo to red."""
     mix = lambda a, b: tuple(round(p + (q - p) * hot) for p, q in zip(rgb(a), rgb(b)))
@@ -114,39 +111,6 @@ def draw_blast(im, t):
         if t < 1: d.rectangle((x, y, x + s, y + s), fill=[GOLD, '#FF7A2E', '#17333F', CREAM][i % 4])
     return im
 
-def logo():
-    """The floating 4 with a rope fuse curling out of its top. Returns it and the fuse tip."""
-    im = Image.new('RGBA', (W, 260))
-    logo = Image.open(f'{ROOT}/assets/logo-4.png').convert('RGBA'); m = np.array(logo.getchannel('A')) > 60                        # close the glassy side of the logo so it is one solid block
-    pad = np.pad(m, 30); solid = ndi.binary_closing(pad, iterations=22)[30:-30, 30:-30]
-    lab, _ = ndi.label(solid); solid = lab == np.bincount(lab.ravel())[1:].argmax() + 1
-    gap, k = ndi.label(~solid); sizes = np.bincount(gap.ravel())      # one clean triangle in the middle, no specks
-    for i in range(1, k + 1):
-        if sizes[i] < 1500: solid[gap == i] = True
-    under = np.zeros((*m.shape, 4), np.uint8); under[solid] = (*rgb('#138F8B'), 255)
-    under = Image.fromarray(under); under.alpha_composite(logo); a = np.array(under); a[~solid] = 0; logo = Image.fromarray(a)
-    logo = logo.crop(logo.getchannel('A').point(lambda v: 255 if v > 200 else 0).getbbox())
-    h = 172; w = round(logo.width * h / logo.height)
-    four = pixels(logo, w, h, 22)
-    a = np.array(four); r, g, b = (a[..., i].astype(int) for i in range(3))
-    edge = (g > r + 25) & (a[..., 3] > 0)                          # recolour the old blue-violet rim into the teal family
-    lum = (r + g + b) / 3
-    for lim, c in ((0, '#0C545C'), (90, '#138F8B'), (150, '#3FE0D0')): a[edge & (lum >= lim)] = (*rgb(c), 255)
-    a = np.pad(a, ((2, 2), (2, 2), (0, 0)))
-    out = ndi.binary_dilation(a[..., 3] > 0, iterations=1) & (a[..., 3] == 0); a[out] = (*rgb(INKY), 255)
-    four = Image.fromarray(a); x0, y0 = 12, 40
-    # the 4 is lit: a fuse curls out of its top
-    d = pen(im); pts = []
-    tx, ty = x0 + round(four.width * .70), y0 + 8
-    for i in range(70):
-        t = i / 69; pts.append((tx + 52 * t, ty - 22 * math.sin(t * 2.5) + 9 * t))
-    for px_, py_ in pts: d.ellipse((px_ - 4, py_ - 4, px_ + 4, py_ + 4), fill=INKY)
-    for i, (px_, py_) in enumerate(pts):
-        d.ellipse((px_ - 2, py_ - 2, px_ + 2, py_ + 2), fill='#E0AF70' if i % 7 > 1 else '#8A5530')
-    for px_, py_ in pts[8:62:7]: d.line((px_ - 1, py_ - 2, px_ + 1, py_ - 1), fill='#F3CF96')
-    im.alpha_composite(four, (x0, y0)); d = pen(im)
-    return im, pts[-1]
-
 def save(im, name, k=5):
     path = f'{ROOT}/assets/{name}.png'
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -171,14 +135,9 @@ if __name__ == '__main__':
     for i, hot in enumerate((0, .35, .65, 1)):
         im = blank(W, H); draw_bomb(pen(im), 15, hot)
         save(im.crop((BX - 18, BY - 18, BX + 22, BY + 20)), f'ui/bomb-{i}')
-    for i in range(4):
-        art = [r[::-1] for r in FLAME] if i % 2 else FLAME
-        if i >= 2: art = [r for j, r in enumerate(art) if j != 4]
-        im = blank(13, 16); d = pen(im)
-        for j, row in enumerate(art):
-            for x, c in enumerate(row):
-                if c in FCOL: d.point((x, 16 - len(art) + j), FCOL[c])
-        save(im, f'ui/flame-{i}')
+    for i in range(8):                                             # the timer's flame points away from the rope, which ends at (4, 12)
+        yy, xx = np.mgrid[0:18, 0:24]
+        save(Image.fromarray(paint(heat(xx - 4., yy - 11.5, 19, 0, i / 8), 0)), f'ui/flame-{i}')
 
     # A long strip of rope, and the ash it leaves. The app shows as much as is left to burn.
     # Its wave repeats every 60 art pixels: y = 3 sin(2 pi x / 60).
@@ -202,5 +161,3 @@ if __name__ == '__main__':
     save(im, 'ui/corner')
 
     im = blank(W, H); trophy(im, 117, 100); save(im.crop((80, 92, 155, 152)), 'ui/trophy')
-    im, tip = logo(); box = im.getbbox()
-    save(im.crop(box), 'ui/logo'); print('fuse tip, as a share of the logo:', (tip[0] - box[0]) / (box[2] - box[0]), (tip[1] - box[1]) / (box[3] - box[1]), im.crop(box).size)

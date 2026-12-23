@@ -13,7 +13,7 @@ import { Cover } from '../ui/Cover.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 /** Packs built from our pictures (free) and custom photo decks (4cast+). */
 export default function Decks() {
@@ -40,7 +40,7 @@ export default function Decks() {
       { text: t('Delete'), style: 'destructive', onPress: () => deleteOwnPack(p.id).then(() => listOwnPacks().then(setPacks)) },
     ]);
   const { width } = useWindowDimensions();
-  const w = Math.floor((Math.min(width, MAX_W) - 24 - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
 
   return (
     <Screen scroll back style={{ gap: 12 }}>

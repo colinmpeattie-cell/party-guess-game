@@ -243,7 +243,6 @@ export const UI_FR: Record<string, string> = {
   "Players": "Joueurs",
   "Settings": "Réglages",
   "Language": "Langue",
-  "Mode": "Mode",
   "You": "Toi",
   "Results": "Résultats",
   "R:": "M:",

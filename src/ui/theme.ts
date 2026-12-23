@@ -45,5 +45,8 @@ export const F = {
   l: 'Jersey25_400Regular',
 };
 
+/** Space between the content and the sides of the screen. The question screens run wider on purpose. */
+export const GUTTER = 20;
+
 /** The widest the app's content gets, on tablets and in a browser. */
 export const MAX_W = 520;

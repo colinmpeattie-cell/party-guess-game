@@ -39,6 +39,9 @@ function outcomeFor(q: RoundQuestion, me: string): Outcome | null {
 }
 
 
+/** The answers run nearly edge to edge, so the pictures are as big as they can be. */
+const EDGE = 10;
+
 export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const q = currentQuestion(s)!;
   const me = game.playerId;
@@ -96,7 +99,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   if (s.phase === 'leaderboard') {
     return (
-      <Screen {...bar} style={{ paddingHorizontal: 5, paddingTop: 10 }}>
+      <Screen {...bar} style={{ paddingHorizontal: 14, paddingTop: 10 }}>
         <Txt f="l" size={42} center lines={1} style={{ marginBottom: 8 }}>
           {t('Leaderboard')}
         </Txt>
@@ -127,12 +130,12 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const text = isDriver ? meta.pick : guessText(meta, driver.name);
 
   return (
-    <Screen {...bar} style={{ padding: 6, paddingTop: 5 }}>
+    <Screen {...bar} style={{ paddingHorizontal: EDGE, paddingTop: 6 }}>
       <View style={{ flex: 1, gap: 6 }}>
         <QuestionFrame text={text} name={isDriver ? undefined : driver.name} />
         <View style={{ height: 38 * u, justifyContent: 'center' }}>
           {s.phase === 'guess' ? (
-            <BombTimer endsAt={s.phaseEndsAt} totalMs={guessMs(s.round)} width={Math.min(width, MAX_W) - 12} />
+            <BombTimer endsAt={s.phaseEndsAt} totalMs={guessMs(s.round)} width={Math.min(width, MAX_W) - 2 * EDGE} />
           ) : (
             <Txt f="m" size={30} c={C.gold} center lines={1}>
               {t('Get ready…')}

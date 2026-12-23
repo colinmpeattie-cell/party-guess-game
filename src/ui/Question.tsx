@@ -7,7 +7,7 @@ const CORNER = require('../../assets/ui/corner.png');
 
 /** The question in its gold-cornered frame. `name` is picked out in pink. */
 export function Question({ text, name }: { text: string; name?: string }) {
-  const width = Math.min(useWindowDimensions().width, MAX_W) - 12;
+  const width = Math.min(useWindowDimensions().width, MAX_W) - 20;
   const size = fitSize(text, width - 40, 2, 30);
   const at = name ? text.indexOf(name) : -1;
   const line = { borderWidth: 2, borderColor: C.bronze, borderRadius: 3, backgroundColor: C.inset } as const;

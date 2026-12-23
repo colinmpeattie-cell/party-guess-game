@@ -21,7 +21,7 @@ import { Stage } from '../ui/OptionCard.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, CARDS, MAX_W } from '../ui/theme.ts';
+import { C, CARDS, GUTTER, MAX_W } from '../ui/theme.ts';
 
 const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'No ads for anyone in your room'];
 
@@ -66,10 +66,10 @@ export default function Shop() {
     }
   };
 
-  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 24 - 28 - 20) / 3);
+  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER - 28 - 20) / 3);
 
   return (
-    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} right="4cast+" style={{ gap: 8, paddingHorizontal: 6 }}>
+    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} right="4cast+" style={{ gap: 8 }}>
       <Plate cut={['tl', 'tr']} inner={{ padding: 14, gap: 12 }}>
         <Txt f="m" size={34} center>
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}

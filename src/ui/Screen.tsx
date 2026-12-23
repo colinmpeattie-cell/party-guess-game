@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/index.ts';
 import { Txt } from './Txt.tsx';
-import { C, MAX_W } from './theme.ts';
+import { C, GUTTER, MAX_W } from './theme.ts';
 
 const BG = {
   teal: require('../../assets/ui/bg-teal.png'),
@@ -26,19 +26,19 @@ export function BarLink({ title, onPress }: { title: string; onPress: () => void
   );
 }
 
-/** The strip at the very top. On phones with a camera cutout, the words sit on each side of it. */
+/** The strip at the very top. On phones with a camera cutout, the words sit centered on each side of it, like the clock does. */
 function TopBar({ left, right }: { left: ReactNode; right: ReactNode }) {
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // 59pt and up is a Dynamic Island, 44 to 58 a notch; anything smaller has no camera in the way.
   const camera = top >= 59 ? 136 : top >= 44 ? 216 : 0;
-  const side = { width: camera ? (width - camera) / 2 : width / 2, paddingHorizontal: camera > 200 ? 8 : 14 };
+  const side = { width: camera ? (width - camera) / 2 : width / 2, paddingLeft: camera ? 14 : GUTTER, paddingRight: camera ? 6 : GUTTER };
   const wrap = (x: ReactNode) => (typeof x === 'string' ? <Txt size={24} c={C.gold} lines={1}>{x}</Txt> : x);
   return (
     <View style={{ backgroundColor: C.inset, borderBottomWidth: 2, borderBottomColor: C.bronze }}>
-      <View style={{ height: camera ? top : 44 + top, paddingTop: camera ? 4 : top, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ ...side, alignItems: 'flex-start' }}>{wrap(left)}</View>
-        <View style={{ ...side, alignItems: 'flex-end' }}>{wrap(right)}</View>
+      <View style={{ height: camera ? top : 44 + top, paddingTop: camera ? 6 : top, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ ...side, alignItems: camera ? 'center' : 'flex-start' }}>{wrap(left)}</View>
+        <View style={{ ...side, paddingLeft: side.paddingRight, paddingRight: side.paddingLeft, alignItems: camera ? 'center' : 'flex-end' }}>{wrap(right)}</View>
       </View>
     </View>
   );
@@ -74,7 +74,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const end = Math.max(insets.bottom, 12);
   const column = { width: '100%', maxWidth: MAX_W, alignSelf: 'center' } as const;
-  const inner: ViewStyle = { ...column, flexGrow: 1, padding: 12, paddingBottom: footer ? 12 : end, ...style };
+  const inner: ViewStyle = { ...column, flexGrow: 1, paddingTop: 12, paddingHorizontal: GUTTER, paddingBottom: footer ? 12 : end, ...style };
   return (
     <View style={{ flex: 1, backgroundColor: BASE[bg] }}>
       <Image source={BG[bg]} style={fill} contentFit="cover" />
@@ -89,7 +89,7 @@ export function Screen({
         )}
         {footer && (
           <View style={{ backgroundColor: scroll ? C.edge : undefined, borderTopWidth: scroll ? 2 : 0, borderTopColor: C.ink }}>
-            <View style={{ ...column, paddingHorizontal: 8, paddingTop: 8, paddingBottom: end, gap: 6 }}>{footer}</View>
+            <View style={{ ...column, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: end, gap: 6 }}>{footer}</View>
           </View>
         )}
       </KeyboardAvoidingView>
