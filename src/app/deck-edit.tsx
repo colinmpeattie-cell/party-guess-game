@@ -7,6 +7,7 @@ import { customDecks } from '../game/content.ts';
 import { AskEditor } from '../ui/AskEditor.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Cropper } from '../ui/Cropper.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Photo } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -21,6 +22,7 @@ export default function DeckEdit() {
   const [name, setName] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [asks, setAsks] = useState<string[]>([]);
+  const [cropping, setCropping] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -73,9 +75,12 @@ export default function DeckEdit() {
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <View style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
+              <Pressable onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
                 <Photo uri={p.uri} />
-              </View>
+                <View style={{ position: 'absolute', left: 4, bottom: 4, backgroundColor: C.amber, borderWidth: 2, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <Txt c={C.ink}>{t('Crop')}</Txt>
+                </View>
+              </Pressable>
               <Pressable
                 onPress={() => drop(i)}
                 hitSlop={8}
@@ -99,6 +104,17 @@ export default function DeckEdit() {
           </Pressable>
         )}
       </View>
+      {cropping !== null && photos[cropping] && (
+        <Cropper
+          uri={photos[cropping].full ?? photos[cropping].uri}
+          start={photos[cropping].box}
+          onClose={() => setCropping(null)}
+          onDone={(uri, box) => {
+            setPhotos((all) => all.map((x, j) => (j === cropping ? { ...x, uri, box, full: x.full ?? x.uri } : x)));
+            setCropping(null);
+          }}
+        />
+      )}
     </Screen>
   );
 }

@@ -279,4 +279,11 @@ export const UI_FR: Record<string, string> = {
   "Custom Questions": "Questions perso",
   "Pay once. Write your own questions for packs you build.": "Paiement unique. Écris tes propres questions pour les packs que tu crées.",
   "Write your own questions": "Écris tes propres questions",
+  "Crop": "Recadrer",
+  "Crop photo": "Recadrer la photo",
+  "Fill the card": "Remplir la carte",
+  "Square": "Carré",
+  "Whole photo": "Photo entière",
+  "Drag a corner to resize. Drag the middle to move.": "Tire un coin pour changer la taille. Glisse le milieu pour déplacer.",
+  "Use this crop": "Utiliser ce cadrage",
 };

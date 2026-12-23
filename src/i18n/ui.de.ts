@@ -279,4 +279,11 @@ export const UI_DE: Record<string, string> = {
   "Custom Questions": "Eigene Fragen",
   "Pay once. Write your own questions for packs you build.": "Einmal zahlen. Schreib eigene Fragen für Pakete, die du baust.",
   "Write your own questions": "Schreib deine eigenen Fragen",
+  "Crop": "Zuschneiden",
+  "Crop photo": "Foto zuschneiden",
+  "Fill the card": "Karte füllen",
+  "Square": "Quadrat",
+  "Whole photo": "Ganzes Foto",
+  "Drag a corner to resize. Drag the middle to move.": "Zieh an einer Ecke, um die Größe zu ändern. Zieh in der Mitte zum Verschieben.",
+  "Use this crop": "Zuschnitt verwenden",
 };

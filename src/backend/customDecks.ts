@@ -11,6 +11,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
 import { CUSTOM_PROMPTS, cleanAsks, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
 import type { Deck, Item } from '../game/decks.ts';
+import { toPixels, type Box } from '../ui/crop.ts';
 import { onlineConfigured, publicFileUrl, supabase } from './online.ts';
 
 export const MIN_PHOTOS = 4;
@@ -33,6 +34,9 @@ export interface DraftPhoto {
   label: string;
   /** A picked photo (file or data URI) or an already saved src. */
   uri: string;
+  /** While editing, a cropped photo remembers the full one, so it can be cropped again. */
+  full?: string;
+  box?: Box;
 }
 
 function resolve(src: string): string {
@@ -74,11 +78,35 @@ export async function pickPhoto(): Promise<string | null> {
   return res.canceled ? null : (res.assets[0]?.uri ?? null);
 }
 
+export interface OpenPhoto {
+  uri: string;
+  width: number;
+  height: number;
+}
+
+/** Big enough that a tight crop still looks sharp. */
+const CROP_SIDE = 2048;
+
+/** Gets a photo ready to crop: turned upright, a size the phone can handle, and measured. */
+export async function openPhoto(uri: string): Promise<OpenPhoto> {
+  const out = await (await fitWithin(uri, CROP_SIDE)).saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
+  return { uri: out.uri, width: out.width, height: out.height };
+}
+
+export async function cropPhoto(photo: OpenPhoto, box: Box): Promise<string> {
+  const img = await ImageManipulator.manipulate(photo.uri).crop(toPixels(box, photo.width, photo.height)).renderAsync();
+  return (await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 })).uri;
+}
+
+/** The photo at its own shape, no side longer than `side`. */
+async function fitWithin(uri: string, side: number) {
+  const img = await ImageManipulator.manipulate(uri).renderAsync();
+  if (Math.max(img.width, img.height) <= side) return img;
+  return ImageManipulator.manipulate(img).resize(img.width > img.height ? { width: side } : { height: side }).renderAsync();
+}
+
 async function shrink(uri: string): Promise<string> {
-  let img = await ImageManipulator.manipulate(uri).renderAsync();
-  if (Math.max(img.width, img.height) > MAX_SIDE) {
-    img = await ImageManipulator.manipulate(img).resize(img.width > img.height ? { width: MAX_SIDE } : { height: MAX_SIDE }).renderAsync();
-  }
+  const img = await fitWithin(uri, MAX_SIDE);
   const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!out.base64) throw new Error('Could not read the photo.');
   return out.base64;
