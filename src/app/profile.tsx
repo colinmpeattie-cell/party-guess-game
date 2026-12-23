@@ -37,8 +37,7 @@ export default function ProfileScreen() {
       if (!p) return;
       setName(p.name);
       setColor(p.avatar.color);
-      const key = iconKey(p.avatar.face);
-      if (key) setFace(key);
+      setFace(iconKey(p.avatar.face));
     });
   }, []);
 

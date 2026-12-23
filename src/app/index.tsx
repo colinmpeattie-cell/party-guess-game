@@ -108,11 +108,11 @@ function FloatingFour() {
     };
   }, [tilt, bob]);
 
+  // Kept flat on purpose: on iPhone a real 3D turn (rotateY) cuts through the background and hides half the screen.
   const transform = [
-    { perspective: 800 },
     { translateY: bob.interpolate({ inputRange: [-1, 1], outputRange: [-10, 10] }) },
-    { rotateY: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-16deg', '16deg'] }) },
     { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) },
+    { scaleX: tilt.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.95, 1, 0.95] }) },
   ];
   return (
     <Animated.View style={{ width: w, height: h, transform }}>

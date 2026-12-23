@@ -37,7 +37,7 @@ export default function Host() {
   };
 
   return (
-    <Screen back style={{ gap: 14 }} footer={<Button title={t('Create room')} cut={['bl', 'br']} onPress={create} busy={busy} />}>
+    <Screen back style={{ gap: 14, justifyContent: 'center' }} footer={<Button title={t('Create room')} cut={['bl', 'br']} onPress={create} busy={busy} />}>
       <Txt f="l" size={fitSize(title, Math.min(width, MAX_W) - 30, 1, 42)} center lines={1} style={{ marginVertical: 8 }}>
         {title}
       </Txt>

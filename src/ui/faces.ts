@@ -25,7 +25,8 @@ const OLD: Record<string, string> = {
   w1: 'cat', w2: 'unicorn', w3: 'alien', w4: 'butterfly', w5: 'astronaut',
   wolf: 'fox', penguin: 'swan', octopus: 'alien', ninja: 'skeleton', frog: 'dragon', tiger: 'cat', gorilla: 'panda', lion: 'trex',
 };
-export const iconKey = (face: string | undefined): string | undefined => {
-  const key = face && (OLD[face] ?? face);
-  return key && key in ICONS ? key : undefined;
+/** The icon to draw. Profiles saved before icons existed have none, and get the cat until they pick one. */
+export const iconKey = (face: string | undefined): string => {
+  const key = OLD[face ?? ''] ?? face ?? '';
+  return key in ICONS ? key : 'cat';
 };
