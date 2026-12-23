@@ -259,7 +259,6 @@ export const UI_DE: Record<string, string> = {
   "Nope": "Nö",
   "Pick 4 categories": "Wähle 4 Kategorien",
   "Final results are next": "Gleich kommt das Endergebnis",
-  "And the answer is…": "Und die Antwort ist…",
   "Round {n} is worth {x}x": "Runde {n} zählt {x}x",
   "Room code": "Raumcode",
   "Tap someone to remove them": "Tippe jemanden an, um ihn zu entfernen",

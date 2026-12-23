@@ -45,7 +45,6 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const now = useNow(100);
   const { width } = useWindowDimensions();
   const u = useUnit();
-  const calm = useReducedMotion();
   const key = `${q.round}:${q.idx}`;
   const meta = getQuestion(q.questionId);
   const driver = s.players.find((p) => p.id === q.driverId)!;
@@ -56,22 +55,19 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const [guess, setGuess] = useState<{ key: string; choice: number } | null>(null);
   const myGuess = guess?.key === key ? guess.choice : null;
 
-  // Ran out of time: the bomb goes off.
-  const missed = s.phase === 'reveal' && !isDriver && myGuess === null && !q.guessedIds.includes(me);
-
   // Sounds and haptics, once per phase.
   const fired = useRef('');
   useEffect(() => {
     const tag = `${key}:${s.phase}:${outcome ? 1 : 0}`;
     if (fired.current === tag) return;
-    if (s.phase === 'reveal') feel(missed ? 'blast' : 'reveal');
+    if (s.phase === 'reveal') feel('reveal');
     if (s.phase === 'answer' && outcome) {
-      if (outcome.who === 'guesser') feel(outcome.kind);
+      if (outcome.who === 'guesser') feel(outcome.kind === 'missed' ? 'blast' : outcome.kind);
       else if (outcome.kind !== 'some') feel(outcome.kind);
       else feel('reveal');
     }
     fired.current = tag;
-  }, [key, s.phase, outcome, missed]);
+  }, [key, s.phase, outcome]);
 
   // Ticking for the last 3 seconds of the guess timer.
   const remaining = s.phaseEndsAt - now;
@@ -112,7 +108,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   }
 
   if (s.phase === 'answer' && outcome) {
-    return <AnswerScreen q={q} meta={meta} outcome={outcome} driver={driver} players={s.players} me={me} bar={bar} />;
+    return <AnswerScreen q={q} meta={meta} outcome={outcome} driver={driver} players={s.players} me={me} bar={bar} startedAt={s.phaseStartedAt} />;
   }
 
   const submit = async (choice: number) => {
@@ -129,20 +125,17 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const guessers = s.players.filter((p) => p.id !== q.driverId);
 
   const text = isDriver ? meta.pick : guessText(meta, driver.name);
-  // The blast knocks the whole screen about for a moment.
-  const age = missed && !calm ? now - s.phaseStartedAt : Infinity;
-  const jolt = age < 450 ? Math.round((1 - age / 450) * 9) * (Math.floor(age / 50) % 2 ? 1 : -1) : 0;
 
   return (
-    <Screen {...bar} style={{ padding: 6, paddingTop: 5 }} over={!isDriver && <Blast startedAt={missed ? s.phaseStartedAt : null} />}>
-      <View style={{ flex: 1, gap: 6, transform: [{ translateX: jolt }, { translateY: -jolt / 2 }] }}>
+    <Screen {...bar} style={{ padding: 6, paddingTop: 5 }}>
+      <View style={{ flex: 1, gap: 6 }}>
         <QuestionFrame text={text} name={isDriver ? undefined : driver.name} />
         <View style={{ height: 38 * u, justifyContent: 'center' }}>
           {s.phase === 'guess' ? (
             <BombTimer endsAt={s.phaseEndsAt} totalMs={guessMs(s.round)} width={Math.min(width, MAX_W) - 12} />
           ) : (
-            <Txt f="m" size={30} c={missed ? C.pinkText : C.gold} center lines={1}>
-              {missed ? t('Too slow') : t('And the answer is…')}
+            <Txt f="m" size={30} c={C.gold} center lines={1}>
+              {t('Get ready…')}
             </Txt>
           )}
         </View>
@@ -175,6 +168,7 @@ function AnswerScreen({
   players,
   me,
   bar,
+  startedAt,
 }: {
   q: RoundQuestion;
   meta: Question;
@@ -183,8 +177,15 @@ function AnswerScreen({
   players: Player[];
   me: string;
   bar: { left: React.ReactNode; right: React.ReactNode };
+  startedAt: number;
 }) {
   const { width, height } = useWindowDimensions();
+  const now = useNow(50);
+  const calm = useReducedMotion();
+  // Ran out of time: the bomb goes off and knocks the screen about for a moment.
+  const missed = outcome.kind === 'missed';
+  const age = missed && !calm ? now - startedAt : Infinity;
+  const jolt = age < 450 ? Math.round((1 - age / 450) * 9) * (Math.floor(age / 50) % 2 ? 1 : -1) : 0;
   let bg: 'teal' | 'right' | 'wrong' = 'teal';
   let tone = C.gold;
   let icon: Glyph = 'star';
@@ -227,41 +228,43 @@ function AnswerScreen({
   const cardH = Math.min(height * (streak ? 0.42 : 0.47), column * 1.1);
   const cardW = Math.min(cardH * 0.7, column * 0.76);
   return (
-    <Screen bg={bg} {...bar} style={{ paddingHorizontal: 6, alignItems: 'center', justifyContent: 'space-evenly' }}>
-      <View style={{ alignItems: 'center', gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Badge name={icon} face={tone === C.pinkText ? C.pink : tone} size={52} />
-          <Txt f="l" size={titleSize} c={tone} lines={1}>
-            {title}
+    <Screen bg={bg} {...bar} style={{ paddingHorizontal: 6 }} over={missed && <Blast startedAt={startedAt} />}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly', transform: [{ translateX: jolt }, { translateY: -jolt / 2 }] }}>
+        <View style={{ alignItems: 'center', gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Badge name={icon} face={tone === C.pinkText ? C.pink : tone} size={52} />
+            <Txt f="l" size={titleSize} c={tone} lines={1}>
+              {title}
+            </Txt>
+          </View>
+          <Txt f="m" size={fitSize(sub, column - 30, 1, 28)} center>
+            {sub}
           </Txt>
         </View>
-        <Txt f="m" size={fitSize(sub, column - 30, 1, 28)} center>
-          {sub}
-        </Txt>
-      </View>
-      <View>
-        {party && <Confetti rx={cardW * 0.85} ry={cardH * 0.62} />}
-        <OptionCard art={meta.options[answer]!} slot={answer} size={cardW} height={cardH} />
-      </View>
-      {streak && (
-        <View style={{ alignItems: 'center' }}>
-          <Txt f="m" c={C.gold}>
-            {t('{n} in a row', { n: myStreak })}
-          </Txt>
-          <Txt>{t('Next one is worth {x}x', { x: Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2) })}</Txt>
+        <View>
+          {party && <Confetti rx={cardW * 0.85} ry={cardH * 0.62} />}
+          <OptionCard art={meta.options[answer]!} slot={answer} size={cardW} height={cardH} />
         </View>
-      )}
-      <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }}>
-        {guessers.map((p) => {
-          const r = q.results?.[p.id];
-          const late = !r || r.choice === null;
-          return (
-            <View key={p.id} style={{ alignItems: 'center', gap: 3 }}>
-              <Avatar avatar={p.avatar} size={face} ring={p.id === me ? C.text : undefined} />
-              <Badge name={r?.correct ? 'tick' : late ? 'clock' : 'cross'} face={r?.correct ? C.lime : late ? C.dim : C.pink} size={22} />
-            </View>
-          );
-        })}
+        {streak && (
+          <View style={{ alignItems: 'center' }}>
+            <Txt f="m" c={C.gold}>
+              {t('{n} in a row', { n: myStreak })}
+            </Txt>
+            <Txt>{t('Next one is worth {x}x', { x: Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2) })}</Txt>
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }}>
+          {guessers.map((p) => {
+            const r = q.results?.[p.id];
+            const late = !r || r.choice === null;
+            return (
+              <View key={p.id} style={{ alignItems: 'center', gap: 3 }}>
+                <Avatar avatar={p.avatar} size={face} ring={p.id === me ? C.text : undefined} />
+                <Badge name={r?.correct ? 'tick' : late ? 'clock' : 'cross'} face={r?.correct ? C.lime : late ? C.dim : C.pink} size={22} />
+              </View>
+            );
+          })}
+        </View>
       </View>
     </Screen>
   );

@@ -259,7 +259,6 @@ export const UI_FR: Record<string, string> = {
   "Nope": "Raté",
   "Pick 4 categories": "Choisis 4 catégories",
   "Final results are next": "Place aux résultats finaux",
-  "And the answer is…": "Et la réponse est…",
   "Round {n} is worth {x}x": "La manche {n} vaut {x}x",
   "Room code": "Code du salon",
   "Tap someone to remove them": "Touche quelqu'un pour l'exclure",
