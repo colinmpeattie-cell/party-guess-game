@@ -17,6 +17,21 @@ import { Screen } from '../ui/Screen.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, MAX_W } from '../ui/theme.ts';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Enter, POP, useAfter, useCountUp } from '../ui/motion.tsx';
+import { useFeelAt } from '../ui/Tap.tsx';
+
+/** When the winner's name lands, and when each Duos card starts counting. */
+const NAME_AT = 1000;
+const KNOW_AT = [700, 1700] as const;
+const CUP = require('../../assets/ui/trophy.webp');
+const CUP_STILL = require('../../assets/ui/trophy-still.webp');
+
+/** The sway is rendered into the picture (scripts/art/trophy3d.py). */
+function Trophy({ size }: { size: number }) {
+  const calm = useReducedMotion();
+  return <Image source={calm ? CUP_STILL : CUP} placeholder={CUP_STILL} placeholderContentFit="contain" style={{ width: size, height: size }} contentFit="contain" useAppleWebpCodec={false} />;
+}
 
 export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const ranked = standings(s.players);
@@ -43,8 +58,17 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     router.replace('/');
   };
 
-  const w = Math.min(useWindowDimensions().width, MAX_W);
-  const face = winners.length > 2 ? Math.min(90, (w - 30) / winners.length - 8) : 124;
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, MAX_W);
+  const small = height < 700;
+  // One winner stands next to a big trophy; a tie shares a smaller one, and a crowd has no room for it.
+  const face = winners.length > 2 ? Math.min(90, (w - 30) / winners.length - 8) : winners.length > 1 ? 100 : small ? 104 : 136;
+  const cup = winners.length > 1 ? 110 : small ? 136 : 190;
+  // The trophy drops in, the winner pops up, then the name lands with the fanfare.
+  const landed = useAfter(other ? KNOW_AT[1] + 1100 : NAME_AT);
+  useFeelAt('win', other ? KNOW_AT[1] + 1100 : NAME_AT);
+  useFeelAt('count', KNOW_AT[0], !!other);
+  useFeelAt('count', KNOW_AT[1], !!other);
   const title = winners.length > 1 ? t('{names} tie!', { names: winners.map((x) => x.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name });
 
   return (
@@ -69,46 +93,68 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     >
       {other ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', marginBottom: 4 }}>
-            <Confetti rx={w * 0.46} ry={80} />
-            <Avatar avatar={me.avatar} size={112} ring={C.text} />
-            <Avatar avatar={other.avatar} size={112} ring={C.text} />
+          <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', marginBottom: 4, zIndex: 1 }}>
+            {landed && <Confetti rx={w * 0.46} ry={80} />}
+            <Enter x={-w / 2} turn={-30}>
+              <Avatar avatar={me.avatar} size={small ? 72 : 112} ring={C.text} />
+            </Enter>
+            <Enter x={w / 2} turn={30}>
+              <Avatar avatar={other.avatar} size={small ? 72 : 112} ring={C.text} />
+            </Enter>
           </View>
-          <Knows label={t('You know {name}', { name: other.name })} pct={knowsPct(s, me.id, other.id) ?? 0} color={C.lime} />
-          <Knows label={t('{name} knows you', { name: other.name })} pct={knowsPct(s, other.id, me.id) ?? 0} color={C.sky} />
-          <Txt f="m" size={30} c={C.gold} center lines={1}>
-            {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0]!.name })}
-          </Txt>
+          <Knows at={KNOW_AT[0]} label={t('You know {name}', { name: other.name })} pct={knowsPct(s, me.id, other.id) ?? 0} color={C.lime} />
+          <Knows at={KNOW_AT[1]} label={t('{name} knows you', { name: other.name })} pct={knowsPct(s, other.id, me.id) ?? 0} color={C.sky} />
+          <Enter delay={KNOW_AT[1] + 1100} scale={2} spring={POP}>
+            <Txt f="m" size={30} c={C.gold} center lines={1}>
+              {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0]!.name })}
+            </Txt>
+          </Enter>
         </>
       ) : (
         <>
-          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
-            <Confetti rx={w * 0.46} ry={85} />
-            {winners.map((x) => (
-              <Avatar key={x.id} avatar={x.avatar} size={face} ring={C.gold} />
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center', zIndex: 1 }}>
+            {landed && <Confetti rx={w * 0.5} ry={140} />}
+            {winners.map((x, i) => (
+              <Enter key={x.id} delay={550 + i * 110} scale={0.1} turn={-20} spring={POP}>
+                <Avatar avatar={x.avatar} size={face} ring={C.gold} />
+              </Enter>
             ))}
-            {winners.length < 3 && <Image source={require('../../assets/ui/trophy.png')} style={{ width: 100, height: 80 }} contentFit="contain" />}
+            {winners.length < 3 && (
+              <Enter delay={150} y={-height * 0.4}>
+                <Trophy size={cup} />
+              </Enter>
+            )}
           </View>
-          <Txt f="l" size={fitSize(title, w - 24, 1, 56, 24)} c={C.gold} center lines={1} style={{ marginBottom: 4 }}>
-            {title}
-          </Txt>
+          <Enter delay={NAME_AT} scale={2.6} spring={POP} style={{ marginBottom: 4 }}>
+            <Txt f="l" size={fitSize(title, w - 24, 1, 56, 24)} c={C.gold} center lines={1}>
+              {title}
+            </Txt>
+          </Enter>
         </>
       )}
-      <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
+      <Enter delay={other ? KNOW_AT[1] + 1400 : NAME_AT + 450} y={120}>
+        <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
+      </Enter>
     </Screen>
   );
 }
 
-function Knows({ label, pct, color }: { label: string; pct: number; color: string }) {
+/** `at`: when the percentage starts to climb. */
+function Knows({ at, label, pct, color }: { at: number; label: string; pct: number; color: string }) {
+  const n = useCountUp(0, pct, at, 850);
   return (
-    <Plate cut={['tl', 'br']} inner={{ paddingHorizontal: 18, paddingVertical: 12, gap: 6 }}>
-      <Txt f="m" lines={1}>
-        {label}
-      </Txt>
-      <Txt f="l" size={52} c={color}>
-        {pct}%
-      </Txt>
-      <Meter value={pct / 100} color={color} height={24} />
-    </Plate>
+    <Enter delay={at - 400} y={60}>
+      <Plate cut={['tl', 'br']} inner={{ paddingHorizontal: 18, paddingVertical: 12, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <Txt f="m" lines={1} style={{ flexShrink: 1 }}>
+            {label}
+          </Txt>
+          <Txt f="l" size={46} c={color}>
+            {n}%
+          </Txt>
+        </View>
+        <Meter value={n / 100} color={color} height={24} />
+      </Plate>
+    </Enter>
   );
 }

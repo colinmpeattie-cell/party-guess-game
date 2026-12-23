@@ -9,11 +9,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const SOURCES = {
   ding: require('../../assets/sounds/ding.wav'),
   buzz: require('../../assets/sounds/buzz.wav'),
-  thud: require('../../assets/sounds/thud.wav'),
+  boom: require('../../assets/sounds/boom.wav'),
   cheer: require('../../assets/sounds/cheer.wav'),
   scratch: require('../../assets/sounds/scratch.wav'),
   tick: require('../../assets/sounds/tick.wav'),
   whoosh: require('../../assets/sounds/whoosh.wav'),
+  tap: require('../../assets/sounds/tap.wav'),
+  pop: require('../../assets/sounds/pop.wav'),
+  deal: require('../../assets/sounds/deal.wav'),
+  count: require('../../assets/sounds/count.wav'),
+  win: require('../../assets/sounds/win.wav'),
 };
 export type Sound = keyof typeof SOURCES;
 
@@ -67,7 +72,7 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
   }
 }
 
-export type Moment = 'correct' | 'wrong' | 'missed' | 'allRight' | 'noneRight' | 'tick' | 'reveal' | 'blast';
+export type Moment = 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'tick' | 'reveal' | 'blast' | 'tap' | 'pop' | 'deal' | 'count' | 'win';
 
 export function feel(m: Moment) {
   switch (m) {
@@ -78,10 +83,6 @@ export function feel(m: Moment) {
     case 'wrong':
       play('buzz');
       pattern([S.Heavy, 120, S.Heavy]);
-      break;
-    case 'missed':
-      play('thud');
-      pattern([S.Heavy]);
       break;
     case 'allRight':
       play('cheer');
@@ -99,8 +100,21 @@ export function feel(m: Moment) {
       play('whoosh');
       break;
     case 'blast':
-      play('thud');
+      play('boom');
       pattern([S.Heavy, 70, S.Heavy, 70, S.Medium]);
+      break;
+    case 'tap':
+    case 'pop':
+      play(m);
+      pattern([S.Light]);
+      break;
+    case 'deal':
+    case 'count':
+      play(m);
+      break;
+    case 'win':
+      play('win');
+      pattern([S.Heavy, 140, S.Light, 90, S.Medium, 90, S.Heavy]);
       break;
   }
 }

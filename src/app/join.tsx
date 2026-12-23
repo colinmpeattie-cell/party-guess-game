@@ -9,6 +9,7 @@ import { Button } from '../ui/Button.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C } from '../ui/theme.ts';
+import { Enter, POP } from '../ui/motion.tsx';
 
 /** Pull a 4-letter room code out of a scanned QR (a join link or the bare code). */
 function codeFrom(text: string): string | null {
@@ -93,18 +94,23 @@ export default function Join() {
       <Pressable onPress={() => field.current?.focus()}>
         <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
           {[0, 1, 2, 3].map((i) => (
-            <View
+            <Enter
               key={i}
+              delay={i * 60}
+              y={-60}
               style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.inset, borderWidth: 3, borderRadius: 4, borderColor: i === Math.min(code.length, 3) ? C.gold : C.ink, alignItems: 'center', justifyContent: 'center' }}
             >
               {i === code.length ? (
                 <View style={{ width: 4, height: 46, backgroundColor: C.gold }} />
               ) : (
-                <Txt f="l" size={60}>
-                  {code[i] ?? ' '}
-                </Txt>
+                // Each letter drops in as it is typed.
+                <Enter key={code[i] ?? ''} scale={1.8} spring={POP}>
+                  <Txt f="l" size={60}>
+                    {code[i] ?? ' '}
+                  </Txt>
+                </Enter>
               )}
-            </View>
+            </Enter>
           ))}
         </View>
         <TextInput

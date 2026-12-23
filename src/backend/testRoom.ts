@@ -26,7 +26,6 @@ export const TESTING = process.env.EXPO_PUBLIC_TEST_ROOM === '1';
 export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: number): GameBackend {
   const me = 'me';
   const room = engine.createRoom('TEST', me, name, avatar, mode);
-  PLAYERS.slice(0, count).forEach((b, i) => engine.joinRoom(room, `fake${i}`, b.name, b.avatar));
 
   const listeners = new Set<() => void>();
   let snapshot = engine.cloneState(room.state);
@@ -34,6 +33,15 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
     snapshot = engine.cloneState(room.state);
     listeners.forEach((l) => l());
   };
+
+  // They walk into the lobby one at a time, like friends do.
+  PLAYERS.slice(0, count).forEach((b, i) =>
+    setTimeout(() => {
+      if (room.state.status !== 'lobby') return;
+      engine.joinRoom(room, `fake${i}`, b.name, b.avatar);
+      emit();
+    }, 700 + i * 550),
+  );
 
   // Each player gets a random delay per phase, decided once.
   const delays = new Map<string, number>();

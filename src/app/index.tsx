@@ -2,7 +2,7 @@ import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS } from '../i18n/relations.ts';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -14,6 +14,8 @@ import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, F, GUTTER, MAX_W } from '../ui/theme.ts';
+import { Tap } from '../ui/Tap.tsx';
+import { Enter, POP } from '../ui/motion.tsx';
 
 export default function Home() {
   const owned = useOwnership();
@@ -50,19 +52,23 @@ export default function Home() {
     <Screen bar={false} style={{ paddingTop: 4 }}>
       <View style={{ alignItems: 'flex-end', minHeight: 48 }}>
         {profile && (
-          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Tap onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Txt size={24}>{profile.name}</Txt>
             <Avatar avatar={profile.avatar} size={48} />
-          </Pressable>
+          </Tap>
         )}
       </View>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <FloatingFour />
-        <RelationTagline />
+        <Enter scale={0.5} spring={POP}>
+          <FloatingFour />
+        </Enter>
+        <Enter delay={180} y={30}>
+          <RelationTagline />
+        </Enter>
       </View>
 
-      <View style={{ gap: 6 }}>
+      <Enter delay={260} y={160} style={{ gap: 6 }}>
         {seat && onlineConfigured && <Button title={t('Rejoin room {code}', { code: seat })} kind="go" onPress={rejoin} busy={rejoining} />}
         <Button title={t('Host a game')} cut={['tl', 'tr']} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
@@ -75,7 +81,7 @@ export default function Home() {
             {t('Online play isn’t set up on this copy yet.')}
           </Txt>
         )}
-      </View>
+      </Enter>
     </Screen>
   );
 }

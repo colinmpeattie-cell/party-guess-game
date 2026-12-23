@@ -1,4 +1,4 @@
-"""Draws the pixel UI pieces the app uses (backgrounds, player icons, bomb, fuse, trophy)
+"""Draws the pixel UI pieces the app uses (backgrounds, player icons, bomb, fuse)
 into assets/ui and assets/icons.
 Run: python3 scripts/art/ui.py    Needs: numpy, scipy, opencv-python, pillow"""
 import math
@@ -76,18 +76,6 @@ def draw_bomb(d, r, hot):
                  (disc(0, 0, r - 1) & ~disc(1.6, 1.6, r - 1) & (xx + yy < -r * .8), rim)):
         for j, i in zip(*np.where(m)): d.point((BX + i - 24, BY + j - 24), c)
 
-def trophy(im, cx, y):
-    a = np.array(im); yy, xx = np.mgrid[0:H, 0:W]; u, v = xx - cx, yy - y
-    cup = (v >= 0) & (v < 34) & (np.abs(u) <= np.where(v < 14, 21, 21 * np.sqrt(np.clip(1 - ((v - 14) / 22) ** 2, 0, 1))))
-    ring = lambda s: (np.hypot((u - s * 24) / 1.0, v - 12) < 11) & (np.hypot((u - s * 24), v - 12) > 6) & (u * s > 18)
-    stem = (np.abs(u) <= 3) & (v >= 32) & (v < 42); base = (np.abs(u) <= 13) & (v >= 42) & (v < 50)
-    lip = (np.abs(u) <= 24) & (v >= -4) & (v < 2)
-    allm = cup | ring(1) | ring(-1) | stem | base | lip
-    a[ndi.binary_dilation(allm, iterations=1)] = (*rgb(INKY), 255); a[allm] = (*rgb(GOLD), 255)
-    a[allm & (u > 8) & (v >= 2)] = (*rgb('#D98A1E'), 255); a[cup & (u > -16) & (u < -11) & (v > 4) & (v < 22)] = (*rgb('#FFF3B0'), 255)
-    a[base & (v > 45)] = (*rgb(GOLD_D), 255); a[lip & (v < -2)] = (*rgb('#FFE79A'), 255)
-    im.paste(Image.fromarray(a))
-
 NOISE = noise((H + 40, W + 40), 7, 21)
 def draw_blast(im, t):
     """Fireball from the bomb: grows fast, then burns out from the middle into smoke."""
@@ -159,5 +147,3 @@ if __name__ == '__main__':
         for i, c in enumerate(row):
             if c != '.': d.point((i, j), GOLD if c == 'G' else GOLD_D)
     save(im, 'ui/corner')
-
-    im = blank(W, H); trophy(im, 117, 100); save(im.crop((80, 92, 155, 152)), 'ui/trophy')

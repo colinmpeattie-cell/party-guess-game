@@ -1,9 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
 import { Badge, Pix } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
 import { C, CARDS, CREAM, F, INK } from './theme.ts';
+import { Enter, POP } from './motion.tsx';
+import { Tap } from './Tap.tsx';
 
 /** The picture that stands for each category. Colors shows four swatches instead. */
 const COVERS: Record<string, string> = {
@@ -44,6 +46,7 @@ export function Cover({
   off,
   onPress,
   onLongPress,
+  order,
 }: {
   title: string;
   /** Leave out for the four color swatches. */
@@ -57,6 +60,8 @@ export function Cover({
   off?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
+  /** Its place in a group that deals in one after the other. Leave out to just be there. */
+  order?: number;
 }) {
   const edge = Math.round(width * 0.05);
   const inner = width - edge * 2;
@@ -65,8 +70,8 @@ export function Cover({
   const longest = Math.max(...title.split(' ').map((w) => w.length));
   const two = one < width * 0.145 && title.includes(' ');
   const size = Math.round(two ? Math.min(width * 0.145, inner / (longest * 0.46)) : one);
-  return (
-    <Pressable
+  const photo = (
+    <Tap
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={!onPress}
@@ -92,9 +97,9 @@ export function Cover({
           </View>
         )}
         {on && (
-          <View style={{ position: 'absolute', top: 3, right: 3 }}>
+          <Enter scale={0.2} turn={-50} spring={POP} style={{ position: 'absolute', top: 3, right: 3 }}>
             <Badge name="tick" face={C.lime} />
-          </View>
+          </Enter>
         )}
       </View>
       <View style={{ height: Math.max(20, Math.round(width * 0.3)), justifyContent: 'center' }}>
@@ -102,7 +107,13 @@ export function Cover({
           {title}
         </Text>
       </View>
-    </Pressable>
+    </Tap>
+  );
+  if (order === undefined) return photo;
+  return (
+    <Enter delay={Math.min(order, 14) * 30} y={44} scale={0.75} turn={order % 2 ? 7 : -7}>
+      {photo}
+    </Enter>
   );
 }
 

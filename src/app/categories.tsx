@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { CATEGORIES } from '../game/content.ts';
@@ -10,6 +10,8 @@ import { CategoryCover, PackCover } from '../ui/Cover.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
+import { Tap } from '../ui/Tap.tsx';
+import { Bump } from '../ui/motion.tsx';
 
 /** The host picks the game's categories from their covers. */
 export default function Categories() {
@@ -24,9 +26,11 @@ export default function Categories() {
       scroll
       back
       right={
-        <Txt size={24} c={playing.length === GAME_CATEGORIES ? C.lime : C.gold}>
-          {playing.length}/{GAME_CATEGORIES}
-        </Txt>
+        <Bump on={playing.length}>
+          <Txt size={24} c={playing.length === GAME_CATEGORIES ? C.lime : C.gold}>
+            {playing.length}/{GAME_CATEGORIES}
+          </Txt>
+        </Bump>
       }
       style={{ gap: 12 }}
       footer={<Button title={t('Done')} kind="go" cut={['bl', 'br']} onPress={() => router.back()} />}
@@ -39,9 +43,9 @@ export default function Categories() {
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {mine.map((d, i) => (
-          <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} />
+          <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
         ))}
-        <Pressable
+        <Tap
           onPress={() => router.push('/decks')}
           accessibilityRole="button"
           style={{ width: w, minHeight: w * 1.2, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
@@ -50,7 +54,7 @@ export default function Categories() {
           <Txt c={C.dim} center>
             {t('Build a pack')}
           </Txt>
-        </Pressable>
+        </Tap>
       </View>
 
       <Txt size={25} shadow>
@@ -58,7 +62,7 @@ export default function Categories() {
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter(locked)].map((c, i) => (
-          <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} />
+          <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i + mine.length} />
         ))}
       </View>
     </Screen>

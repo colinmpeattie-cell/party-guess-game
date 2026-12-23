@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
+import Animated, { LinearTransition, ZoomOut } from 'react-native-reanimated';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { getQuestion } from '../game/content.ts';
@@ -15,7 +16,7 @@ import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { Enter, POP, useAfter } from '../ui/motion.tsx';
+import { Enter, Hop, POP, useAfter } from '../ui/motion.tsx';
 import { C } from '../ui/theme.ts';
 
 const INTRO_MS = 2500;
@@ -50,7 +51,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const pick = (i: number) => {
     setPage(i);
-    feel('tick');
+    feel('tap');
   };
 
   const lock = async () => {
@@ -60,6 +61,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       await game.lockPick(current.round, current.idx, page);
       myPicks.set(`${current.round}:${current.idx}`, page);
       setPage(null);
+      feel('pop');
     } catch (e: any) {
       Alert.alert(t('Could not lock that in'), t(e.message ?? String(e)));
     } finally {
@@ -73,20 +75,26 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
       <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <Txt f="m" size={34}>
-          {t('Round {n}', { n: s.round })}
-        </Txt>
+        <Enter y={-60}>
+          <Txt f="m" size={34}>
+            {t('Round {n}', { n: s.round })}
+          </Txt>
+        </Enter>
         <Enter delay={150} scale={2.6} spring={POP}>
           <Txt f="l" size={130} c={C.gold}>
             {ROUND_MULTIPLIER[s.round - 1]}x
           </Txt>
         </Enter>
-        <Txt f="m" center>
-          {t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}
-        </Txt>
-        <Txt size={23} c={C.dim} center>
-          {blurb}
-        </Txt>
+        <Enter delay={420} y={30}>
+          <Txt f="m" center>
+            {t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}
+          </Txt>
+        </Enter>
+        <Enter delay={560} y={30}>
+          <Txt size={23} c={C.dim} center>
+            {blurb}
+          </Txt>
+        </Enter>
       </Screen>
     );
   }
@@ -94,18 +102,27 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   if (!current) {
     return (
       <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <Pix name="lock" px={10} c={C.gold} />
-        <Txt f="m" size={36} center>
-          {t('You’re locked in')}
-        </Txt>
+        <Enter scale={2.4} turn={-25} spring={POP}>
+          <Pix name="lock" px={10} c={C.gold} />
+        </Enter>
+        <Enter delay={120} y={24}>
+          <Txt f="m" size={36} center>
+            {t('You’re locked in')}
+          </Txt>
+        </Enter>
         {waiting.length > 0 && (
           <>
             <Txt size={23} center>
               {t('Waiting on {names}', { names: waiting.map((p) => p.name).join(', ') })}
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-              {waiting.map((p) => (
-                <Avatar key={p.id} avatar={p.avatar} size={52} />
+              {waiting.map((p, i) => (
+                // Each one hops until that player is done, then pops out.
+                <Animated.View key={p.id} layout={LinearTransition.duration(220)} exiting={ZoomOut.duration(180)}>
+                  <Hop delay={300 + i * 130}>
+                    <Avatar avatar={p.avatar} size={52} />
+                  </Hop>
+                </Animated.View>
               ))}
             </View>
           </>

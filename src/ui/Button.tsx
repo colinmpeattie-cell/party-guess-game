@@ -1,8 +1,10 @@
-import { ActivityIndicator, Pressable, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type ViewStyle } from 'react-native';
 import { Plate, type Corner } from './Plate.tsx';
 import { Txt, fitSize } from './Txt.tsx';
+import { Bump } from './motion.tsx';
 import { useState } from 'react';
 import { C } from './theme.ts';
+import { Tap } from './Tap.tsx';
 
 const FACE = { primary: C.pink, secondary: C.sky, amber: C.amber, go: C.lime, ghost: C.plate };
 
@@ -29,16 +31,18 @@ export function Button({
   const [w, setW] = useState(0);
   const size = small ? 22 : 30;
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      squeeze={0.97}
       style={style}
     >
       {({ pressed }) => (
-        <View style={{ opacity: disabled ? 0.4 : 1, transform: [{ translateY: pressed ? 3 : 0 }] }}>
+        // Bounces when it becomes pressable, such as Start once everyone is in.
+        <Bump on={!disabled} by={1.04} style={{ opacity: disabled ? 0.4 : 1, top: pressed ? 3 : 0 }}>
           <Plate face={FACE[kind]} cut={cut} depth={pressed ? 4 : 7} inner={{ minHeight: small ? 40 : 56, marginBottom: 7, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}>
             {busy ? (
               <ActivityIndicator color={kind === 'ghost' ? C.text : C.ink} />
@@ -48,8 +52,8 @@ export function Button({
               </Txt>
             )}
           </Plate>
-        </View>
+        </Bump>
       )}
-    </Pressable>
+    </Tap>
   );
 }

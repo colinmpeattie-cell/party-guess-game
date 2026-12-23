@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
@@ -11,6 +11,7 @@ import { Field } from '../ui/Field.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
+import { Tap } from '../ui/Tap.tsx';
 
 /** Make or edit a custom photo deck. */
 export default function DeckEdit() {
@@ -70,27 +71,27 @@ export default function DeckEdit() {
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
               <Image source={{ uri: p.uri }} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }} contentFit="cover" />
-              <Pressable
+              <Tap
                 onPress={() => drop(i)}
                 hitSlop={8}
                 accessibilityLabel={t('Remove photo')}
                 style={{ position: 'absolute', top: 8, right: 8 }}
               >
                 <Badge name="cross" face={C.pink} size={30} />
-              </Pressable>
+              </Tap>
             </View>
             <Field value={p.label} onChangeText={(v) => setLabel(i, v)} placeholder={t('Label')} maxLength={24} />
           </View>
         ))}
         {photos.length < MAX_PHOTOS && (
-          <Pressable
+          <Tap
             onPress={add}
             accessibilityLabel={t('Add photo')}
             style={{ width: tile, height: tile, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Pix name="plus" px={4} c={C.dim} />
             <Txt c={C.dim}>{t('Add photo')}</Txt>
-          </Pressable>
+          </Tap>
         )}
       </View>
     </Screen>

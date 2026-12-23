@@ -122,7 +122,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const submit = async (choice: number) => {
     if (s.phase !== 'guess' || isDriver || myGuess !== null) return;
     setGuess({ key, choice });
-    feel('tick');
+    feel('tap');
     try {
       await game.submitGuess(q.round, q.idx, choice);
     } catch (e: any) {

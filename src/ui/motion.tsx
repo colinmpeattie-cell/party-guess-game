@@ -1,8 +1,8 @@
 // How things move in 4cast. Everything here runs on the phone's drawing thread, so it stays smooth
 // while the game itself is busy. No 3D turns: on iPhone they cut through the layers around them.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 /** Lands with one small overshoot. */
 export const LAND = { damping: 14, stiffness: 190, mass: 0.8 };
@@ -96,4 +96,29 @@ export function useCountUp(from: number, to: number, delay = 0, ms = 600): numbe
     };
   }, [from, to, delay, ms, calm]);
   return n;
+}
+
+/** Gives its children a small bounce each time `on` changes to something true. Not when it mounts. */
+export function Bump({ children, on, delay = 0, by = 1.14, style }: { children: ReactNode; on: unknown; delay?: number; by?: number; style?: StyleProp<ViewStyle> }) {
+  const s = useSharedValue(1);
+  const last = useRef(on);
+  useEffect(() => {
+    if (last.current === on) return;
+    last.current = on;
+    if (on) s.set(withDelay(delay, withSequence(withTiming(by, { duration: 80 }), withSpring(1, POP))));
+  }, [s, on, delay, by]);
+  const moving = useAnimatedStyle(() => ({ transform: [{ scale: s.get() }] }));
+  return <Animated.View style={[style, moving]}>{children}</Animated.View>;
+}
+
+/** Hops in place for as long as it is on screen, for things that wait. */
+export function Hop({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  const y = useSharedValue(0);
+  useEffect(() => {
+    const up = { duration: 260, easing: Easing.out(Easing.quad) };
+    const down = { duration: 260, easing: Easing.in(Easing.quad) };
+    y.set(withDelay(delay, withRepeat(withSequence(withTiming(-9, up), withTiming(0, down), withTiming(0, { duration: 620 })), -1)));
+  }, [y, delay]);
+  const moving = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+  return <Animated.View style={moving}>{children}</Animated.View>;
 }

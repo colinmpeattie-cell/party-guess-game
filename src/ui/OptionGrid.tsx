@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, w
 import type { OptionArt } from '../game/content.ts';
 import { OptionCard } from './OptionCard.tsx';
 import { Enter, LAND, POP } from './motion.tsx';
+import { useFeelAt } from './Tap.tsx';
 import { C } from './theme.ts';
 
 const GAP = 7;
@@ -26,6 +27,7 @@ export function OptionGrid({
   disabled?: boolean;
   dimOthers?: boolean;
 }) {
+  useFeelAt('deal', 60);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const w = Math.floor((box.w - GAP) / 2);
   const h = Math.floor((box.h - GAP) / 2);

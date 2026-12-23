@@ -9,10 +9,10 @@ import { Pix } from './Badge.tsx';
 import { Plate } from './Plate.tsx';
 import { Txt, fitSize } from './Txt.tsx';
 import { Enter, LAND, POP, useAfter, useCountUp } from './motion.tsx';
+import { useFeelAt } from './Tap.tsx';
 import { C } from './theme.ts';
 
 const GAP = 5;
-
 
 // The order things happen in: rows arrive, points land and count up, rows trade places, then the news.
 const COUNT_AT = 450;
@@ -98,6 +98,7 @@ export function Leaderboard({
   showCallout?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
+  useFeelAt('count', COUNT_AT + 150, animate && players.some((p) => p.lastDelta > 0));
   // Eight players have to fit without scrolling, on the smallest phone too. During a game, fewer get taller rows.
   const small = height < 700;
   const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);

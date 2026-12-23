@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/index.ts';
 import { Txt } from './Txt.tsx';
 import { C, GUTTER, MAX_W } from './theme.ts';
+import { Tap } from './Tap.tsx';
 
 const BG = {
   teal: require('../../assets/ui/bg-teal.png'),
@@ -33,11 +34,11 @@ function Wash({ bg, delay, out }: { bg: keyof typeof BG; delay: number; out?: bo
 /** A tappable word in the top bar. */
 export function BarLink({ title, onPress }: { title: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={14} accessibilityRole="button" accessibilityLabel={title}>
+    <Tap onPress={onPress} hitSlop={14} accessibilityRole="button" accessibilityLabel={title}>
       <Txt c={C.gold} size={24} lines={1}>
         {title}
       </Txt>
-    </Pressable>
+    </Tap>
   );
 }
 

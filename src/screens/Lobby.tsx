@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
-import { useState } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import QRCode from 'react-native-qrcode-svg';
@@ -19,6 +19,10 @@ import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, INK, MAX_W } from '../ui/theme.ts';
+import { Tap } from '../ui/Tap.tsx';
+import Animated, { LinearTransition } from 'react-native-reanimated';
+import { feel } from '../fx/feedback.ts';
+import { Enter, POP } from '../ui/motion.tsx';
 
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
@@ -52,6 +56,13 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       { text: t('Remove'), style: 'destructive', onPress: doIt },
     ]);
   };
+
+  // A pop for each player who walks in.
+  const here = useRef(s.players.length);
+  useEffect(() => {
+    if (s.players.length > here.current) feel('pop');
+    here.current = s.players.length;
+  }, [s.players.length]);
 
   const removed = !s.players.some((p) => p.id === game.playerId);
 
@@ -97,20 +108,22 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         )
       }
     >
-      <Plate face={C.inset} edge="#0B434B" cut={['tl', 'tr']} inner={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Txt c={C.dim}>{t('Room code')}</Txt>
-          <Txt f="l" size={58} lines={1} style={{ letterSpacing: 6 }}>
-            {s.code}
-          </Txt>
-          <Txt size={18} c={C.dim}>
-            {t('Friends tap Join and type the code, or scan this.')}
-          </Txt>
-        </View>
-        <View style={{ backgroundColor: C.text, padding: 8, borderRadius: 3 }}>
-          <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
-        </View>
-      </Plate>
+      <Enter y={-50}>
+        <Plate face={C.inset} edge="#0B434B" cut={['tl', 'tr']} inner={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt c={C.dim}>{t('Room code')}</Txt>
+            <Txt f="l" size={58} lines={1} style={{ letterSpacing: 6 }}>
+              {s.code}
+            </Txt>
+            <Txt size={18} c={C.dim}>
+              {t('Friends tap Join and type the code, or scan this.')}
+            </Txt>
+          </View>
+          <View style={{ backgroundColor: C.text, padding: 8, borderRadius: 3 }}>
+            <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
+          </View>
+        </Plate>
+      </Enter>
 
       <Segmented
         value={s.mode}
@@ -131,12 +144,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             <Button title={t('Select')} kind="amber" small style={{ minWidth: 112 }} onPress={() => router.push('/categories')} />
           </View>
           {playing.length > 0 && (
-            <Pressable onPress={() => router.push('/categories')} accessibilityLabel={t('Categories')} style={{ flexDirection: 'row', gap: 8 }}>
+            <Tap onPress={() => router.push('/categories')} accessibilityLabel={t('Categories')} style={{ flexDirection: 'row', gap: 8 }}>
               {playing.map((c, i) => {
                 const own = customDecks().find((d) => d.id === c);
-                return own ? <PackCover key={c} deck={own} slot={i} width={coverW} /> : <CategoryCover key={c} name={c} slot={i} width={coverW} />;
+                return own ? <PackCover key={c} deck={own} slot={i} width={coverW} order={i + 4} /> : <CategoryCover key={c} name={c} slot={i} width={coverW} order={i + 4} />;
               })}
-            </Pressable>
+            </Tap>
           )}
           {!missing && short && <Txt c={C.dim}>{t('A few questions from other decks will top up the game.')}</Txt>}
         </View>
@@ -151,24 +164,27 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-        {s.players.map((p) => (
-          <Pressable
-            key={p.id}
-            disabled={!isHost || p.isHost}
-            onLongPress={() => removeAsk(p.id, p.name)}
-            onPress={() => removeAsk(p.id, p.name)}
-            style={{ alignItems: 'center', width: '25%', gap: 3, opacity: p.away ? 0.5 : 1 }}
-          >
-            <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.text : undefined} />
-            <Txt lines={1} c={p.id === game.playerId ? C.gold : C.text} center style={{ maxWidth: '96%' }}>
-              {p.name}
-            </Txt>
-            {(p.isHost || p.away) && (
-              <Txt size={18} c={C.dim}>
-                {p.away ? t('AWAY') : t('HOST')}
-              </Txt>
-            )}
-          </Pressable>
+        {s.players.map((p, i) => (
+          <Animated.View key={p.id} layout={LinearTransition.duration(220)} style={{ width: '25%' }}>
+            <Enter delay={i * 60} scale={0.2} spring={POP}>
+              <Tap
+                disabled={!isHost || p.isHost}
+                onLongPress={() => removeAsk(p.id, p.name)}
+                onPress={() => removeAsk(p.id, p.name)}
+                style={{ alignItems: 'center', gap: 3, opacity: p.away ? 0.5 : 1 }}
+              >
+                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.text : undefined} />
+                <Txt lines={1} c={p.id === game.playerId ? C.gold : C.text} center style={{ maxWidth: '96%' }}>
+                  {p.name}
+                </Txt>
+                {(p.isHost || p.away) && (
+                  <Txt size={18} c={C.dim}>
+                    {p.away ? t('AWAY') : t('HOST')}
+                  </Txt>
+                )}
+              </Tap>
+            </Enter>
+          </Animated.View>
         ))}
       </View>
       {isHost && s.players.length > 1 && (

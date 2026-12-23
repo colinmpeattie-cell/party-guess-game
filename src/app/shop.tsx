@@ -75,9 +75,9 @@ export default function Shop() {
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} slot={0} width={w} />
-          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} slot={1} width={w} />
-          <Cover title={t('No ads')} art={optionArt('music/rock')} slot={2} width={w} />
+          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} slot={0} width={w} order={0} />
+          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} slot={1} width={w} order={3} />
+          <Cover title={t('No ads')} art={optionArt('music/rock')} slot={2} width={w} order={6} />
         </View>
         <View>
           {PERKS.map((p) => (

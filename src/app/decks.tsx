@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { deleteCustomDeck, listCustomDecks, type SavedDeck } from '../backend/customDecks.ts';
@@ -14,6 +14,7 @@ import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
+import { Tap } from '../ui/Tap.tsx';
 
 /** Packs built from our pictures (free) and custom photo decks (4cast+). */
 export default function Decks() {
@@ -61,6 +62,7 @@ export default function Decks() {
                 width={w}
                 onPress={() => router.push({ pathname: '/pack-edit', params: { id: p.id } })}
                 onLongPress={() => removePack(p)}
+                order={i}
               />
             ))}
           </View>
@@ -84,7 +86,7 @@ export default function Decks() {
       )}
 
       {decks.map((d) => (
-        <Pressable key={d.id} onPress={() => canMakeCustomDecks(owned) && router.push({ pathname: '/deck-edit', params: { id: d.id } })} onLongPress={() => remove(d)}>
+        <Tap key={d.id} onPress={() => canMakeCustomDecks(owned) && router.push({ pathname: '/deck-edit', params: { id: d.id } })} onLongPress={() => remove(d)}>
           <Plate cut={['tl', 'br']} inner={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 68, height: 68, flexDirection: 'row', flexWrap: 'wrap', borderWidth: 4, borderColor: C.text }}>
               {(thumbs.get(d.id) ?? []).map((uri, i) => (
@@ -99,11 +101,11 @@ export default function Decks() {
                 {t('{n} photos', { n: d.items.length })} · {d.shared ? t('works in online rooms') : t('this phone only')}
               </Txt>
             </View>
-            <Pressable onPress={() => remove(d)} hitSlop={10} accessibilityLabel={t('Delete "{name}"?', { name: d.name })}>
+            <Tap onPress={() => remove(d)} hitSlop={10} accessibilityLabel={t('Delete "{name}"?', { name: d.name })}>
               <Badge name="cross" face={C.pink} size={30} />
-            </Pressable>
+            </Tap>
           </Plate>
-        </Pressable>
+        </Tap>
       ))}
     </Screen>
   );

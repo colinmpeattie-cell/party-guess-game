@@ -10,6 +10,7 @@ import { OptionBrowser, deckKeys } from '../ui/OptionBrowser.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C } from '../ui/theme.ts';
+import { Bump } from '../ui/motion.tsx';
 
 /** Build a pack from our own pictures. Free; pictures from paid packs need that pack. */
 export default function PackEdit() {
@@ -49,9 +50,11 @@ export default function PackEdit() {
       scroll
       back
       right={
-        <Txt size={24} c={items.length >= OWN_PACK_MIN ? C.lime : C.gold}>
-          {t('{n} picked', { n: items.length })}
-        </Txt>
+        <Bump on={items.length}>
+          <Txt size={24} c={items.length >= OWN_PACK_MIN ? C.lime : C.gold}>
+            {t('{n} picked', { n: items.length })}
+          </Txt>
+        </Bump>
       }
       style={{ gap: 12 }}
       footer={<Button title={t('Save pack')} cut={['bl', 'br']} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />}
