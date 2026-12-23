@@ -23,7 +23,7 @@ import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, CARDS, MAX_W } from '../ui/theme.ts';
 
-const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'No ads for anyone in your room'];
+const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', 'No ads for anyone in your room'];
 
 /** One thing to buy: a picture, what it is, and its price. */
 function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
@@ -51,7 +51,7 @@ export default function Shop() {
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, PRODUCTS.hostUnlock, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
+    loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, PRODUCTS.hostUnlock, PRODUCTS.questions, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
   }, []);
   const price = (id: string) => prices[id] ?? FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack;
 
@@ -104,6 +104,16 @@ export default function Shop() {
         price={price(PRODUCTS.hostUnlock)}
         busy={busy === PRODUCTS.hostUnlock}
         onBuy={() => purchase(PRODUCTS.hostUnlock)}
+      />
+      <Item
+        art={optionArt('powers/mind')}
+        slot={3}
+        title={t('Custom Questions')}
+        sub={t('Pay once. Write your own questions for packs you build.')}
+        owned={owned.questions || owned.plus ? t('Unlocked') : null}
+        price={price(PRODUCTS.questions)}
+        busy={busy === PRODUCTS.questions}
+        onBuy={() => purchase(PRODUCTS.questions)}
       />
       {PACKS.map((p, i) => {
         const id = PRODUCTS.pack(p.id);

@@ -9,7 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
-import { CUSTOM_PROMPTS, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
+import { CUSTOM_PROMPTS, cleanAsks, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
 import type { Deck, Item } from '../game/decks.ts';
 import { onlineConfigured, publicFileUrl, supabase } from './online.ts';
 
@@ -24,6 +24,8 @@ export interface SavedDeck {
   name: string;
   items: { id: string; label: string; src: string }[];
   shared: boolean;
+  /** Questions the player wrote. Not uploaded: a game's question ids carry them. */
+  asks?: string[];
 }
 
 export interface DraftPhoto {
@@ -39,7 +41,7 @@ function resolve(src: string): string {
 
 function toDeck(d: SavedDeck): Deck {
   const items: Item[] = d.items.map((i) => [i.id, i.label, resolve(i.src)] as const);
-  return { id: d.id, name: d.name, look: 'photo', items, prompts: CUSTOM_PROMPTS };
+  return { id: d.id, name: d.name, look: 'photo', items, prompts: CUSTOM_PROMPTS, asks: d.asks };
 }
 
 async function readAll(): Promise<SavedDeck[]> {
@@ -114,7 +116,7 @@ async function photoBase64(uri: string): Promise<string> {
  * Saves a deck (new, or replacing `replaces`). Returns the saved deck.
  * Throws with a readable message when something is missing.
  */
-export async function saveCustomDeck(name: string, photos: DraftPhoto[], replaces?: string): Promise<SavedDeck> {
+export async function saveCustomDeck(name: string, photos: DraftPhoto[], asks: string[], replaces?: string): Promise<SavedDeck> {
   const clean = name.trim();
   if (!clean) throw new Error('Give your deck a name.');
   if (photos.length < MIN_PHOTOS) throw new Error(`Add at least ${MIN_PHOTOS} photos.`);
@@ -145,7 +147,7 @@ export async function saveCustomDeck(name: string, photos: DraftPhoto[], replace
       if (it.src.startsWith('http')) it.src = await keepLocally(id, it.id, await photoBase64(photos[n]!.uri));
     }
   }
-  const deck: SavedDeck = { id, name: clean.slice(0, 28), items, shared };
+  const deck: SavedDeck = { id, name: clean.slice(0, 28), items, shared, asks: cleanAsks(asks) };
   if (shared) {
     try {
       await upload(`${id}/deck.json`, JSON.stringify({ id, name: deck.name, items: items.map(({ id: i, label, src }) => ({ id: i, label, src })) }), 'application/json');

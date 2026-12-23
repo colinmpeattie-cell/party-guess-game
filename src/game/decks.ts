@@ -33,6 +33,8 @@ export interface Deck {
   solo?: boolean;
   items: readonly Item[];
   prompts: readonly Prompt[];
+  /** Questions the player wrote for this deck. They come up before `prompts`. */
+  asks?: readonly string[];
 }
 
 const p = (id: string, tier: 1 | 2 | 3, pick: string, guess: string): Prompt => ({ id, tier, pick, guess });

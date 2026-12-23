@@ -2,8 +2,9 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { listOwnPacks, saveOwnPack } from '../backend/ownPacks.ts';
-import { ownsPack, useOwnership } from '../backend/purchases.ts';
+import { canWriteQuestions, ownsPack, useOwnership } from '../backend/purchases.ts';
 import { OWN_PACK_MIN, packOfDeck } from '../game/content.ts';
+import { AskEditor } from '../ui/AskEditor.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
 import { OptionBrowser, deckKeys } from '../ui/OptionBrowser.tsx';
@@ -11,12 +12,13 @@ import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C } from '../ui/theme.ts';
 
-/** Build a pack from our own pictures. Free; pictures from paid packs need that pack. */
+/** Build a pack from our own pictures. Free; pictures from paid packs need that pack, and writing your own questions is a paid extra. */
 export default function PackEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const owned = useOwnership();
   const [name, setName] = useState('');
   const [items, setItems] = useState<string[]>([]);
+  const [asks, setAsks] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export default function PackEdit() {
       if (!p) return;
       setName(p.name);
       setItems(p.items);
+      setAsks(p.asks ?? []);
     });
   }, [id]);
 
@@ -40,7 +43,7 @@ export default function PackEdit() {
   };
   const save = async () => {
     setBusy(true);
-    await saveOwnPack(name, items, id);
+    await saveOwnPack(name, items, asks, id);
     router.back();
   };
 
@@ -60,6 +63,10 @@ export default function PackEdit() {
         {id ? t('Edit pack') : t('Build a pack')}
       </Txt>
       <Field value={name} onChangeText={setName} placeholder={t('Pack name')} maxLength={28} big />
+      <AskEditor asks={asks} onChange={setAsks} locked={!canWriteQuestions(owned)} />
+      <Txt size={25} shadow>
+        {t('Pictures')}
+      </Txt>
       <Txt c={C.dim}>{t('{n} picked · at least {min}', { n: items.length, min: OWN_PACK_MIN })}</Txt>
       <OptionBrowser
         mark={(k) => (items.includes(k) ? 'on' : undefined)}
