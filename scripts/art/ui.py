@@ -45,8 +45,6 @@ def pixels(rgba, w, h, colors, box_=None):
 # two sheets of icons, 4 across; '-' is a drawing the game doesn't use
 SHEETS = (('icon-sheet.png', 'trex skeleton shark robot alien astronaut - - - - - - - dragon - panda'),
           ('icon-sheet-2.png', 'cat bunny unicorn flamingo swan fox cow butterfly'))
-KEEP = {'cat': .88, 'unicorn': .86, 'flamingo': .55, 'fox': .88, 'cow': .95}   # share of the height to show, so a head ends flat on the edge
-FLIP = 'cat bunny unicorn flamingo swan fox'.split()                          # drawn facing left; the rest face right
 ICONS = {k: (f, i) for f, keys in SHEETS for i, k in enumerate(keys.split()) if k != '-'}
 FACE = {}
 def face_cut(key):
@@ -60,9 +58,7 @@ def face_cut(key):
         else: fg = ~((g > 130) & (g - np.maximum(r, b) > 60))
         fg = ndi.binary_erosion(fg, iterations=2); lab, _ = ndi.label(fg); fg = lab == np.bincount(lab.ravel())[1:].argmax() + 1
         im = Image.fromarray(np.dstack([a, fg * 255]).astype(np.uint8)); im = im.crop(im.getchannel('A').getbbox())
-        im = im.crop((0, 0, im.width, round(im.height * KEEP.get(key, 1)))); im = im.crop(im.getchannel('A').getbbox())
-        if key in FLIP: im = im.transpose(Image.FLIP_LEFT_RIGHT)
-        n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, (n - im.height) // (2 if key == 'butterfly' else 1))); FACE[key] = sq
+        n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2 if f == 'icon-sheet.png' else 0, (n - im.height) // (2 if key == 'butterfly' else 1))); FACE[key] = sq
     return FACE[key]
 
 FLAME = ["......p......", "......pp.....", "...p..pop....", "...pp.poop...", "..pop.pooop..", "..poppooyop.p", ".pooopoyyoppp",
