@@ -1,118 +1,18 @@
-# Pictures shown as a whole view instead of a cut-out. See scenes() in pixelate.py.
-datenight/amusement
-datenight/aquarium sky
-datenight/arcade sky
-datenight/beachwalk
-datenight/bookstore sky
-datenight/bowling sky
-datenight/comedy sky
-datenight/concert sky
-datenight/cooking sky
-datenight/drivein
-datenight/hotspring
-datenight/karaoke sky
-datenight/minigolf
-datenight/movies sky
-datenight/rooftop
-datenight/skating
-datenight/stargazing
-datenight/sunsetsail
-datenight/sushidate sky
-datenight/wine
-holidays/cincodemayo
-holidays/dayofdead sky
-holidays/diwali
-holidays/eid sky
-holidays/halloween sky
-holidays/july4 sky
-holidays/lunarny
-holidays/oktoberfest sky
-holidays/stpatricks
-holidays/superbowl sky
-holidays/thanksgiving sky
-houses/aframe
-houses/beachhouse
-houses/brownstone
-houses/bungalow
-houses/cabin
-houses/castle
-houses/container
-houses/desert
-houses/farmhouse
-houses/houseboat
-houses/igloo
-houses/japanese
-houses/lakehouse
-houses/loft sky
-houses/mansion
-houses/mediterranean
-houses/modern
-houses/penthouse
-houses/plantation
-houses/ranch
-houses/spanish
-houses/tiny
-houses/treehouse sky
-houses/victorian
-movies/action
-movies/animated sky
-movies/anime
-movies/disaster
-movies/drama sky 0.5
-movies/fantasy
-movies/horror
-movies/musical sky
-movies/mystery sky
-movies/period sky
-movies/romcom
-movies/scifi sky 0.5
-movies/sports
-movies/superhero sky
-movies/western
-movies/zombie sky
-powers/animals sky
-powers/electric sky
-powers/freeze sky 0.5
+# Pictures shown as a whole view that fills the card. See scenes() in pixelate.py.
+datenight
+holidays
+houses
+movies
+sunday
+travel
+movies/drama 0.5
+movies/scifi 0.5
+powers/animals
+powers/electric
+powers/freeze 0.5
 powers/plants
 powers/speed
-powers/water sky
-powers/xray sky
-sports/track sky
-sunday/bigbreakfast sky
-sunday/book sky
-sunday/brunch sky
-sunday/cartoons sky
-sunday/dogpark
-sunday/fishing
-sunday/football sky
-sunday/games sky
-sunday/garden
-sunday/hike
-sunday/market
-sunday/run
-sunday/surf
-sunday/yoga
-travel/alps
-travel/amalfi
-travel/bali
-travel/banff
-travel/barcelona
-travel/bora
-travel/cancun
-travel/dubai
-travel/greece
-travel/hawaii
-travel/iceland sky
-travel/kyoto sky
-travel/london
-travel/machupicchu
-travel/maldives
-travel/norway
-travel/nyc
-travel/paris
-travel/safari
-travel/santorini
-travel/seoul
-travel/tokyo
-travel/tulum
-travel/vegas
+powers/water
+powers/xray
+sports/track
+sports/wrestling

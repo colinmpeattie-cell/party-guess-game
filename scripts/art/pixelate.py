@@ -6,8 +6,8 @@ SOURCE_DIR/<deck>/<item>.jpg is the picture, MASK_DIR/<deck>__<item>.png its cut
 (white = keep; see matte.py). There are two kinds of result:
 
 - A thing (a dog, a taco): cut out, outlined and standing on its own small shadow. <item>.png
-- A place (a house, a beach): the whole view, edge to edge, with the sky removed so the
-  card's color shows as the sky. Listed in scenes.txt. <item>.scene.png
+- A place (a house, a beach): the whole view, sky included, filling the card.
+  Listed in scenes.txt. <item>.scene.png
 
 One art pixel is SCALE image pixels, because React Native smooths pictures it enlarges.
 """
@@ -32,32 +32,6 @@ def subject(mask):
     holes, _ = ndi.label(~fg)
     small = np.where(np.bincount(holes.ravel()) < 500)[0]
     return fg | (np.isin(holes, small) & (holes > 0))
-
-def sky(im):
-    """The smooth sky that touches the top of the picture, and pockets of it between trees."""
-    h, w = im.shape[:2]
-    s = cv2.bilateralFilter(im, 7, 22, 5)
-    m = np.zeros((h + 2, w + 2), np.uint8)
-    edges = cv2.Canny(cv2.cvtColor(s, cv2.COLOR_BGR2GRAY), 30, 70)
-    m[1:-1, 1:-1][cv2.dilate(edges, np.ones((2, 2))) > 0] = 1
-    for x in range(2, w, 6):
-        for y in (2, 8):
-            if m[y + 1, x + 1] == 0:
-                cv2.floodFill(s, m, (x, y), 0, (3,) * 3, (3,) * 3, 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY)
-    k = ndi.binary_closing(np.pad(m[1:-1, 1:-1] == 255, 8, mode='edge'), iterations=4)[8:-8, 8:-8]
-    if not k.any(): return k
-    lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32)
-    ref = np.full((h, 3), -999, np.float32); last = ref[0]
-    for y in range(h):
-        if k[y].sum() > 12: last = np.median(lab[y][k[y]], 0)
-        ref[y] = last
-    near = np.abs(lab - ref[:, None]).max(2) < 14
-    near[np.where(k.any(1))[0].max() + 1:] = False
-    k |= ndi.binary_opening(near)
-    # Wisps of cloud left floating in the sky go too.
-    bits, _ = ndi.label(~k)
-    size = np.bincount(bits.ravel())
-    return k | (size[bits] < 700)
 
 def tone(bgr, solid, scene):
     """Crisper, brighter and more colorful. Lifts very dark subjects so their details show."""
@@ -117,33 +91,25 @@ def thing(im, mask):
     out[solid] = np.dstack([px, np.full(solid.shape, 255, np.uint8)])[solid]
     return out
 
-def scene(im, focus, keep_sky):
+def scene(im, focus):
     """The view cropped to the card's shape around `focus` (0 to 1 across)."""
     h, w = im.shape[:2]
     cw = round(h * SCENE_W / SCENE_H)
     x = int(np.clip(focus * w - cw / 2, 0, w - cw))
-    keep = np.ones((h, w), bool) if keep_sky else ~sky(im)
-    px, solid = pixels(im[:, x:x + cw], keep[:, x:x + cw], (SCENE_W, SCENE_H), 56, True)
-    out = np.dstack([px, solid.astype(np.uint8) * 255])
-    if not keep_sky: out[ndi.binary_dilation(solid) & ~solid] = (*INK, 255)
-    out[out[..., 3] == 0] = 0
-    return out
+    return pixels(im[:, x:x + cw], np.ones((h, cw), bool), (SCENE_W, SCENE_H), 64, True)[0]
 
 def scenes():
-    """scenes.txt: 'deck/item [sky] [focus]' per line. 'sky' keeps the sky (night, fireworks, indoors)."""
-    out = {}
-    for line in open(f'{HERE}/scenes.txt'):
-        key, *rest = line.split('#')[0].split() or ['']
-        if key: out[key] = ('sky' in rest, next((float(r) for r in rest if r[0].isdigit()), None))
-    return out
+    """scenes.txt: 'deck/item [focus]' per line, or 'deck' for every item in it. {key: focus or None}"""
+    lines = [line.split('#')[0].split() for line in open(f'{HERE}/scenes.txt')]
+    return {key: float(rest[0]) if rest else None for key, *rest in filter(None, lines)}
 
 def job(a):
-    src, masks, out, key, view = a
+    src, masks, out, key, view, focus = a
     im, mask = cv2.imread(f'{src}/{key}.jpg'), cv2.imread(f"{masks}/{key.replace('/', '__')}.png", 0)
     if view:
         xs = np.where(mask > 127)[1]
-        focus = view[1] if view[1] is not None else (xs.min() + xs.max()) / 2 / mask.shape[1] if len(xs) > mask.size * .05 else .5
-        art = scene(im, focus, view[0])
+        focus = focus if focus is not None else (xs.min() + xs.max()) / 2 / mask.shape[1] if len(xs) > mask.size * .05 else .5
+        art = scene(im, focus)
     else:
         art = thing(im, mask)
     p = Image.fromarray(art)
@@ -156,5 +122,5 @@ if __name__ == '__main__':
     src, masks, out, *keys = sys.argv[1:]
     keys = keys or sorted(f[len(src) + 1:-4] for f in glob.glob(f'{src}/*/*.jpg'))
     views = scenes()
-    with Pool(4) as p: p.map(job, [(src, masks, out, k, views.get(k)) for k in keys], chunksize=8)
+    with Pool(4) as p: p.map(job, [(src, masks, out, k, k in views or k.split('/')[0] in views, views.get(k)) for k in keys], chunksize=8)
     print(len(keys), 'pictures')
