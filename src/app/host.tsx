@@ -22,13 +22,13 @@ export default function Host() {
   const { width } = useWindowDimensions();
   const title = t('Host a game');
 
-  const create = async () => {
+  const create = async (fakes = Number(test) || 0) => {
     const profile = await loadProfile();
     if (!profile) return router.replace('/profile');
     setBusy(true);
     try {
-      const game = TESTING && test
-        ? createTestRoom(profile.name, profile.avatar, mode, mode === 'duos' ? 1 : Number(test))
+      const game = TESTING && fakes
+        ? createTestRoom(profile.name, profile.avatar, mode, mode === 'duos' ? 1 : fakes)
         : await createOnline(profile.name, profile.avatar, mode);
       setGame(game);
       router.replace('/room');
@@ -40,7 +40,17 @@ export default function Host() {
   };
 
   return (
-    <Screen back style={{ gap: 12, paddingTop: 18 }} footer={<Button title={t('Create room')} cut={['bl', 'br']} onPress={create} busy={busy} />}>
+    <Screen
+      back
+      style={{ gap: 12, paddingTop: 18 }}
+      footer={
+        <View style={{ gap: 8 }}>
+          {/* Only in test builds, so one person can try a whole game. */}
+          {TESTING && !test && <Button title="Play with fake players" kind="go" small onPress={() => create(3)} busy={busy} />}
+          <Button title={t('Create room')} cut={['bl', 'br']} onPress={() => create()} busy={busy} />
+        </View>
+      }
+    >
       <Enter y={-30}>
         <Txt f="l" size={fitSize(title, Math.min(width, MAX_W) - 2 * GUTTER, 1, 42)} center lines={1} style={{ marginBottom: 6 }}>
           {title}
