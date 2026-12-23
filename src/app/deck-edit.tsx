@@ -1,7 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { customDecks } from '../game/content.ts';
@@ -9,6 +8,7 @@ import { AskEditor } from '../ui/AskEditor.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
+import { Photo } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, MAX_W } from '../ui/theme.ts';
@@ -73,7 +73,9 @@ export default function DeckEdit() {
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Image source={{ uri: p.uri }} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }} contentFit="cover" />
+              <View style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
+                <Photo uri={p.uri} />
+              </View>
               <Pressable
                 onPress={() => drop(i)}
                 hitSlop={8}

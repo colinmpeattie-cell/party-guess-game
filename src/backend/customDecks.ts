@@ -1,5 +1,5 @@
 // Custom photo decks (4cast+). A deck is a name plus 4 to 24 photos with
-// labels. Photos are shrunk to 512px JPEGs. When online play is set up, the
+// labels. Photos keep their shape and are shrunk to JPEGs up to 768px. When online play is set up, the
 // deck is uploaded to the public "decks" Storage bucket so every phone in a
 // room can show it; otherwise it stays on this phone until it is saved again online.
 // Each save makes a new deck id, so a room never sees half-edited decks.
@@ -15,6 +15,7 @@ import { onlineConfigured, publicFileUrl, supabase } from './online.ts';
 
 export const MIN_PHOTOS = 4;
 export const MAX_PHOTOS = 24;
+const MAX_SIDE = 768;
 const KEY = 'customDecks.v1';
 const BUCKET = 'decks';
 
@@ -67,16 +68,17 @@ export async function listCustomDecks(): Promise<SavedDeck[]> {
   return readAll();
 }
 
-/** Opens the photo library for one square photo. Returns its uri, or null if cancelled. */
+/** Opens the photo library for one photo. Returns its uri, or null if cancelled. */
 export async function pickPhoto(): Promise<string | null> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
   return res.canceled ? null : (res.assets[0]?.uri ?? null);
 }
 
 async function shrink(uri: string): Promise<string> {
-  const ctx = ImageManipulator.manipulate(uri);
-  ctx.resize({ width: 512, height: 512 });
-  const img = await ctx.renderAsync();
+  let img = await ImageManipulator.manipulate(uri).renderAsync();
+  if (Math.max(img.width, img.height) > MAX_SIDE) {
+    img = await ImageManipulator.manipulate(img).resize(img.width > img.height ? { width: MAX_SIDE } : { height: MAX_SIDE }).renderAsync();
+  }
   const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!out.base64) throw new Error('Could not read the photo.');
   return out.base64;

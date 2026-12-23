@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useId, useState } from 'react';
+import { Image as RNImage, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { ClipPath, Defs, Polygon, Image as SvgImage } from 'react-native-svg';
 import type { OptionArt } from '../game/content.ts';
@@ -16,12 +16,42 @@ export function artSource(art: OptionArt | undefined) {
 
 const isScene = (art: OptionArt | undefined) => art?.kind === 'image' && !art.uri && SCENES.has(art.key);
 
+/** A player's own photo, never cropped: a dark, blurred copy of it fills the space around it. */
+export function Photo({ uri }: { uri: string }) {
+  const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+  return (
+    <View style={{ ...fill, overflow: 'hidden', backgroundColor: INK }}>
+      <Image source={{ uri }} style={{ ...fill, opacity: 0.5 }} contentFit="cover" blurRadius={12} />
+      <Image source={{ uri }} style={fill} contentFit="contain" />
+    </View>
+  );
+}
+
+/** How much of a photo may be trimmed so it fills a card, instead of leaving thin strips beside it. */
+const TRIM = 0.12;
+
+/** Whether a photo is close enough in shape to a w by h space to simply fill it. */
+function useFills(uri: string | undefined, w: number, h: number): boolean {
+  const [size, setSize] = useState<{ uri: string; ratio: number } | null>(null);
+  useEffect(() => {
+    if (!uri) return;
+    let live = true;
+    RNImage.getSize(uri, (iw, ih) => live && ih > 0 && setSize({ uri, ratio: iw / ih }), () => {});
+    return () => {
+      live = false;
+    };
+  }, [uri]);
+  if (!size || size.uri !== uri || h <= 0) return false;
+  const k = size.ratio / (w / h);
+  return Math.min(k, 1 / k) >= 1 - TRIM;
+}
+
 /** The cut-out picture on its colored, spotlit stage. Fills its parent. */
 export function Stage({ art, slot, pad = 0.04 }: { art: OptionArt | undefined; slot: number; pad?: number }) {
   const card = CARDS[slot % 4]!;
   const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   if (art?.kind === 'swatch') return <View style={{ ...fill, backgroundColor: art.color }} />;
-  if (art?.uri) return <Image source={{ uri: art.uri }} style={fill} contentFit="cover" />;
+  if (art?.uri) return <Photo uri={art.uri} />;
   const scene = isScene(art);
   return (
     <View style={{ ...fill, overflow: 'hidden' }}>
@@ -78,6 +108,8 @@ export function OptionCard({
   // Pictures that reach the card's edges are clipped to its outline; cut-outs never touch the sliced corner.
   const clip = useId().replace(/\W/g, '');
   const full = art.kind === 'image' && (!!art.uri || isScene(art));
+  const photo = art.kind === 'image' ? art.uri : undefined;
+  const fills = useFills(photo, size - rim * 2, barTop - rim);
   const stageBg = art.kind === 'swatch' ? art.color : card.bg;
   return (
     <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1 }}>
@@ -99,7 +131,10 @@ export function OptionCard({
                     <Polygon points={stagePoints(size - rim * 2, barTop - rim, 0, slot, u)} />
                   </ClipPath>
                 </Defs>
-                <SvgImage href={artSource(art)} width="100%" height="100%" preserveAspectRatio="xMidYMax slice" clipPath={`url(#${clip})`} />
+                {photo && <Polygon points={stagePoints(size - rim * 2, barTop - rim, 0, slot, u)} fill={INK} />}
+                {/* A photo of another shape is shown whole, over a dark copy of itself that fills the card. */}
+                <SvgImage href={artSource(art)} width="100%" height="100%" opacity={photo && !fills ? 0.35 : 1} preserveAspectRatio={photo ? 'xMidYMid slice' : 'xMidYMax slice'} clipPath={`url(#${clip})`} />
+                {photo && !fills && <SvgImage href={artSource(art)} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" clipPath={`url(#${clip})`} />}
               </Svg>
             </>
           ) : (
