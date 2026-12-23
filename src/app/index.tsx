@@ -65,7 +65,7 @@ export default function Home() {
         <Button title={t('Host a game')} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
         <Button title={t('Practice with bots')} kind="secondary" onPress={() => go('/host?practice=1')} />
-        <Button title={t('Your photo decks')} kind="ghost" onPress={() => router.push('/decks')} />
+        <Button title={t('Your packs')} kind="ghost" onPress={() => router.push('/decks')} />
         <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" onPress={() => router.push('/shop')} />
         {!onlineConfigured && (
           <Text style={{ color: C.dim, textAlign: 'center', fontSize: 13 }}>

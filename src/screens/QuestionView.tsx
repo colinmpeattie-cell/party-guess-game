@@ -239,7 +239,7 @@ function AnswerScreen({
         <Text style={{ color: C.text, fontSize: 18, fontFamily: F.bold }}>{sub}</Text>
         {streakLine && <Text style={{ color: C.gold, fontSize: 17, fontFamily: F.display }}>{streakLine}</Text>}
         <View style={{ marginTop: 10 }}>
-          <OptionCard art={meta.options[answer]} number={answer + 1} size={Math.min(width * 0.5, 220)} highlight={tone} />
+          <OptionCard art={meta.options[answer]} slot={answer} size={Math.min(width * 0.5, 220)} highlight={tone} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginTop: 14 }}>
           {players

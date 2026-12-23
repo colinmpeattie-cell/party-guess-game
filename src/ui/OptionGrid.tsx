@@ -31,15 +31,15 @@ export function OptionGrid({
       {w > 0 && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
           {options.map((o, i) => (
-            <Pressable key={i} onPress={() => onPick(i)} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${i + 1} ${o.label}`}>
+            <Pressable key={i} onPress={() => onPick(i)} disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label}>
               {({ pressed }) => (
                 <View style={{ transform: [{ scale: pressed ? 0.97 : 1 }] }}>
                   <OptionCard
                     art={o}
-                    number={i + 1}
+                    slot={i}
                     size={w}
                     height={h}
-                    highlight={selected === i ? C.accent2 : undefined}
+                    highlight={selected === i ? C.text : undefined}
                     dim={dimOthers && selected !== i}
                   />
                 </View>

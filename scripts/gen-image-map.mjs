@@ -8,9 +8,9 @@ const root = 'assets/options';
 const lines = [];
 for (const deck of readdirSync(root).sort()) {
   for (const file of readdirSync(join(root, deck)).sort()) {
-    if (!file.endsWith('.jpg')) continue;
+    if (!file.endsWith('.png')) continue;
     const key = `${deck}/${file.slice(0, -4)}`;
-    lines.push(`  '${key}': require('../../${root}/${key}.jpg'),`);
+    lines.push(`  '${key}': require('../../${root}/${key}.png'),`);
   }
 }
 writeFileSync(

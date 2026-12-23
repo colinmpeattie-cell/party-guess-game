@@ -1,4 +1,5 @@
 import { LANGS, getLang, setLang, t, type Lang } from '../i18n/index.ts';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
@@ -90,6 +91,16 @@ export default function ProfileScreen() {
           <Switch value={fx[k]} onValueChange={(v) => toggleFx(k, v)} trackColor={{ true: C.accent2, false: C.cardHi }} />
         </View>
       ))}
+      <Pressable
+        onPress={() => router.push('/options')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 8 }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 16 }}>{t('Answer options')}</Text>
+          <Text style={{ color: C.dim, fontSize: 13 }}>{t('Turn single options on or off')}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={C.dim} />
+      </Pressable>
       <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginBottom: 8, marginTop: 8 }}>{t('LANGUAGE')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {LANGS.map((l) => (

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RoomState } from '../game/types.ts';
+import { getOptionsOff, setOptionsOff } from '../game/content.ts';
 import type { GameBackend, Profile } from './types.ts';
 
 let current: GameBackend | null = null;
@@ -81,4 +82,18 @@ export async function loadCategories(): Promise<string[] | null> {
 
 export async function saveCategories(c: string[]): Promise<void> {
   await AsyncStorage.setItem(CATS_KEY, JSON.stringify(c));
+}
+
+// Options switched off in settings, as picture keys like "dogs/pug".
+const OFF_KEY = 'optionsOff.v1';
+
+/** Applies this phone's switched-off options to the game. Call once at start. */
+export async function loadOptionsOff(): Promise<void> {
+  const raw = await AsyncStorage.getItem(OFF_KEY);
+  if (raw) setOptionsOff(JSON.parse(raw) as string[]);
+}
+
+export async function saveOptionsOff(keys: Iterable<string>): Promise<void> {
+  setOptionsOff(keys);
+  await AsyncStorage.setItem(OFF_KEY, JSON.stringify([...getOptionsOff()]));
 }
