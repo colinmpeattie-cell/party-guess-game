@@ -1,21 +1,32 @@
-// Arcade Night (picked 2026-12-20). Background is a rich purple, never near-black.
+// Dark teal pixel look (picked 2026-12-23). Every color in the app comes from here.
 export const C = {
-  bg: '#2B1A52',
-  card: '#3D2A6E',
-  cardHi: '#4F3A8A',
-  text: '#FFFFFF',
-  dim: '#C3B6E8',
-  accent: '#FF2E88',
-  accent2: '#22E4FF',
-  lime: '#B6FF3B',
-  green: '#19C26B',
-  red: '#E5293B',
-  grey: '#6A6290',
-  gold: '#FFD23F',
-  purple: '#8B5CF6',
+  bg: '#094148',
+  card: '#0B4A52',
+  cardHi: '#12707A',
+  plate: '#0F5A62',
+  inset: '#052A31',
+  edge: '#062F35',
+  text: '#FFF6E0',
+  dim: '#9ADAD5',
+  pink: '#FF4F93',
+  pinkText: '#FF76AC',
+  sky: '#4FC3FF',
+  amber: '#FFB020',
+  lime: '#63F03C',
+  gold: '#FFC23A',
+  bronze: '#B9762A',
+  ink: '#031B21',
 };
 
-export const AVATAR_COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E63D6', '#8E24AA', '#D81B60'];
+/** The darker lower edge that goes with each bright face. */
+export const EDGE: Record<string, string> = {
+  [C.pink]: '#A81F58',
+  [C.sky]: '#1B6FC0',
+  [C.amber]: '#B06A10',
+  [C.lime]: '#279A1C',
+};
+
+export const AVATAR_COLORS = ['#FF4F93', '#FF8A4C', '#FFB020', '#FFE05A', '#63F03C', '#1FC79A', '#4FC3FF'];
 
 /** The four answer cards, in slot order. `hi` is the spotlight, `floor` the ground, `lo` the edge. */
 export const CARDS = [
@@ -24,14 +35,15 @@ export const CARDS = [
   { face: '#FFB020', bg: '#E08A1C', hi: '#FFC75A', floor: '#9C5414', lo: '#B06A10' },
   { face: '#63F03C', bg: '#2FAE3A', hi: '#83F25E', floor: '#1C7430', lo: '#279A1C' },
 ] as const;
-export const INK = '#031B21';
-export const CREAM = '#FFF6E0';
+export const INK = C.ink;
+export const CREAM = C.text;
 
-/** Fonts. Display = chunky arcade face for titles, buttons and big numbers; Nunito for the rest. */
+/** Pixel fonts, by how fine their pixels are: s for small text, m for buttons and headings, l for big titles. */
 export const F = {
-  display: 'LilitaOne_400Regular',
-  heavy: 'Nunito_800ExtraBold',
-  bold: 'Nunito_700Bold',
-  body: 'Nunito_600SemiBold',
-  pixel: 'Jersey10_400Regular',
+  s: 'Jersey10_400Regular',
+  m: 'Jersey15_400Regular',
+  l: 'Jersey25_400Regular',
 };
+
+/** The widest the app's content gets, on tablets and in a browser. */
+export const MAX_W = 520;

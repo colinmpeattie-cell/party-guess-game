@@ -1,13 +1,14 @@
 import { t } from '../i18n/index.ts';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { joinOnline } from '../backend/online.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
 import { Button } from '../ui/Button.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
+import { BarLink, Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { C } from '../ui/theme.ts';
 
 /** Pull a 4-letter room code out of a scanned QR (a join link or the bare code). */
 function codeFrom(text: string): string | null {
@@ -22,6 +23,7 @@ export default function Join() {
   const [scanning, setScanning] = useState(false);
   const [perm, requestPerm] = useCameraPermissions();
   const scanned = useRef(false);
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
 
   const join = async (c = code) => {
     const profile = await loadProfile();
@@ -58,9 +60,11 @@ export default function Join() {
 
   if (scanning) {
     return (
-      <Screen style={{ gap: 16 }}>
-        <Text style={{ color: C.text, fontSize: 24, fontFamily: F.display }}>{t('Scan the host’s QR code')}</Text>
-        <View style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}>
+      <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 14 }}>
+        <Txt f="m" size={30} center>
+          {t('Scan the host’s QR code')}
+        </Txt>
+        <View style={{ flex: 1, borderWidth: 3, borderColor: C.gold, borderRadius: 3, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -81,31 +85,45 @@ export default function Join() {
   }
 
   return (
-    <Screen style={{ gap: 18 }}>
-      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{t('Join a game')}</Text>
-      <TextInput
-        value={code}
-        onChangeText={(t) => setCode(t.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
-        placeholder="CODE"
-        placeholderTextColor={C.grey}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={4}
-        style={{
-          backgroundColor: C.card,
-          color: C.text,
-          fontSize: 48,
-          fontFamily: F.display,
-          letterSpacing: 16,
-          textAlign: 'center',
-          padding: 18,
-          borderRadius: 18,
-        }}
-      />
-      <Button title={t('Join')} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
-      <Button title={t('Scan QR code')} kind="secondary" onPress={startScan} />
-      <View style={{ flex: 1 }} />
-      <Button title={t('Back')} kind="ghost" onPress={() => router.back()} />
+    <Screen back style={{ gap: 18 }}>
+      <Txt f="m" size={34} center style={{ marginTop: 14 }}>
+        {t('Enter the code')}
+      </Txt>
+      {/* Four boxes show the code; the real text field sits invisibly on top of them. */}
+      <Pressable onPress={() => field.current?.focus()}>
+        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+          {[0, 1, 2, 3].map((i) => (
+            <View
+              key={i}
+              style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.inset, borderWidth: 3, borderRadius: 4, borderColor: i === Math.min(code.length, 3) ? C.gold : C.ink, alignItems: 'center', justifyContent: 'center' }}
+            >
+              {i === code.length ? (
+                <View style={{ width: 4, height: 46, backgroundColor: C.gold }} />
+              ) : (
+                <Txt f="l" size={60}>
+                  {code[i] ?? ' '}
+                </Txt>
+              )}
+            </View>
+          ))}
+        </View>
+        <TextInput
+          ref={field}
+          value={code}
+          onChangeText={(v) => setCode(v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
+          accessibilityLabel={t('Enter the code')}
+          autoFocus={!params.code}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          caretHidden
+          maxLength={4}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.01, color: 'transparent', fontSize: 40 }}
+        />
+      </Pressable>
+      <View style={{ gap: 6 }}>
+        <Button title={t('Join')} cut={['tl', 'tr']} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
+        <Button title={t('Scan QR code')} kind="secondary" cut={['bl', 'br']} onPress={startScan} />
+      </View>
     </Screen>
   );
 }

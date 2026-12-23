@@ -1,9 +1,10 @@
+import { useId } from 'react';
 import { Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Polygon, Image as SvgImage } from 'react-native-svg';
 import type { OptionArt } from '../game/content.ts';
-import { IMAGES } from '../game/images.ts';
-import { C, CARDS, CREAM, F, INK } from './theme.ts';
+import { IMAGES, SCENES } from '../game/images.ts';
+import { CARDS, CREAM, F, INK } from './theme.ts';
 
 const SPOT = require('../../assets/ui/spot.png');
 const FLOOR = require('../../assets/ui/floor.png');
@@ -13,17 +14,24 @@ export function artSource(art: OptionArt | undefined) {
   return art.uri ? { uri: art.uri } : IMAGES[art.key];
 }
 
+const isScene = (art: OptionArt | undefined) => art?.kind === 'image' && !art.uri && SCENES.has(art.key);
+
 /** The cut-out picture on its colored, spotlit stage. Fills its parent. */
-export function Stage({ art, slot, pad = 0.06 }: { art: OptionArt | undefined; slot: number; pad?: number }) {
+export function Stage({ art, slot, pad = 0.04 }: { art: OptionArt | undefined; slot: number; pad?: number }) {
   const card = CARDS[slot % 4]!;
   const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   if (art?.kind === 'swatch') return <View style={{ ...fill, backgroundColor: art.color }} />;
-  if (art?.uri) return <Image source={{ uri: art.uri }} style={fill} contentFit="cover" transition={120} />;
+  if (art?.uri) return <Image source={{ uri: art.uri }} style={fill} contentFit="cover" />;
+  const scene = isScene(art);
   return (
     <View style={{ ...fill, overflow: 'hidden' }}>
       <Image source={SPOT} tintColor={card.hi} style={fill} contentFit="contain" />
-      <Image source={FLOOR} tintColor={card.floor} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '16%' }} contentFit="fill" />
-      <Image source={artSource(art)} style={{ position: 'absolute', top: `${pad * 100}%`, bottom: `${pad * 100}%`, left: '3%', right: '3%' }} contentFit="contain" transition={120} />
+      {!scene && <Image source={FLOOR} tintColor={card.floor} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '16%' }} contentFit="fill" />}
+      {scene ? (
+        <Image source={artSource(art)} style={fill} contentFit="cover" contentPosition="bottom" />
+      ) : (
+        <Image source={artSource(art)} style={{ position: 'absolute', top: `${pad * 100}%`, bottom: `${pad * 100}%`, left: '2%', right: '2%' }} contentFit="contain" />
+      )}
     </View>
   );
 }
@@ -67,8 +75,9 @@ export function OptionCard({
   const bar = 25 * u;
   const rim = highlight ? 3 * u : line;
   const barTop = h - rim - edge - bar;
-  // The picture stops short of the sliced corner, which the outline draws.
-  const flat = art.kind === 'swatch' || !!art.uri;
+  // Pictures that reach the card's edges are clipped to its outline; cut-outs never touch the sliced corner.
+  const clip = useId().replace(/\W/g, '');
+  const full = art.kind === 'image' && (!!art.uri || isScene(art));
   const stageBg = art.kind === 'swatch' ? art.color : card.bg;
   return (
     <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1 }}>
@@ -81,18 +90,27 @@ export function OptionCard({
       </Svg>
       {art.kind === 'image' && (
         <View style={{ position: 'absolute', left: rim, right: rim, top: rim, height: barTop - rim }}>
-          <Stage art={art} slot={slot} />
+          {full ? (
+            <>
+              {!art.uri && <Image source={SPOT} tintColor={card.hi} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} contentFit="contain" />}
+              <Svg width={size - rim * 2} height={barTop - rim} style={{ position: 'absolute' }}>
+                <Defs>
+                  <ClipPath id={clip}>
+                    <Polygon points={stagePoints(size - rim * 2, barTop - rim, 0, slot, u)} />
+                  </ClipPath>
+                </Defs>
+                <SvgImage href={artSource(art)} width="100%" height="100%" preserveAspectRatio="xMidYMax slice" clipPath={`url(#${clip})`} />
+              </Svg>
+            </>
+          ) : (
+            <Stage art={art} slot={slot} />
+          )}
         </View>
-      )}
-      {flat && art.kind === 'image' && slot < 2 && (
-        <Svg width={size} height={h} style={{ position: 'absolute' }}>
-          <Polygon points={slot === 0 ? `0,0 ${16 * u},0 0,${16 * u}` : `${size},0 ${size - 16 * u},0 ${size},${16 * u}`} fill={C.bg} />
-        </Svg>
       )}
       <View style={{ position: 'absolute', left: rim, right: rim, top: barTop, height: line, backgroundColor: INK }} />
       <View style={{ position: 'absolute', left: rim, right: rim, top: barTop + line, height: line, backgroundColor: CREAM }} />
       <View style={{ position: 'absolute', left: rim, right: rim, top: barTop + 2 * line, height: bar - 2 * line, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: INK, fontFamily: F.pixel, fontSize: labelSize(art.label, size * 0.88, 18 * u) }} numberOfLines={1}>
+        <Text style={{ color: INK, fontFamily: F.s, fontSize: labelSize(art.label, size * 0.88, 18 * u) }} numberOfLines={1}>
           {art.label}
         </Text>
       </View>

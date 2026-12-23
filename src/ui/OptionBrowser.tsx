@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { getLang } from '../i18n/core.ts';
 import { DECK_TEXT } from '../i18n/decks.ts';
 import { DECKS, type Deck } from '../game/decks.ts';
 import { optionArt } from '../game/content.ts';
 import { Cover } from './Cover.tsx';
-import { C, F } from './theme.ts';
+import { Chip } from './Segmented.tsx';
+import { MAX_W } from './theme.ts';
 
 const deckName = (d: Deck) => DECK_TEXT[getLang()]?.[d.id]?.name ?? d.name;
 export const deckKeys = (d: Deck): string[] => d.items.map((i) => `${d.id}/${i[0]}`);
@@ -31,27 +32,13 @@ export function OptionBrowser({
   const [deckId, setDeckId] = useState(DECKS[1]!.id);
   const deck = DECKS.find((d) => d.id === deckId)!;
   const lock = locked?.(deck.id);
-  const w = Math.floor((Math.min(width, 520) - 40 - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 24 - 20) / 3);
   return (
     <View style={{ gap: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
         {DECKS.map((d) => {
-          const on = d.id === deckId;
           const n = count?.(d);
-          return (
-            <Pressable
-              key={d.id}
-              onPress={() => setDeckId(d.id)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: on ? C.accent2 : C.card, opacity: locked?.(d.id) ? 0.55 : 1 }}
-            >
-              <Text style={{ color: on ? C.bg : C.dim, fontFamily: F.heavy }}>
-                {deckName(d)}
-                {n ? ` · ${n}` : ''}
-              </Text>
-            </Pressable>
-          );
+          return <Chip key={d.id} label={deckName(d) + (n ? ` · ${n}` : '')} on={d.id === deckId} faded={locked?.(d.id)} onPress={() => setDeckId(d.id)} />;
         })}
       </ScrollView>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

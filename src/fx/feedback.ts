@@ -67,7 +67,7 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
   }
 }
 
-export type Moment = 'correct' | 'wrong' | 'missed' | 'allRight' | 'noneRight' | 'tick' | 'reveal';
+export type Moment = 'correct' | 'wrong' | 'missed' | 'allRight' | 'noneRight' | 'tick' | 'reveal' | 'blast';
 
 export function feel(m: Moment) {
   switch (m) {
@@ -97,6 +97,10 @@ export function feel(m: Moment) {
       break;
     case 'reveal':
       play('whoosh');
+      break;
+    case 'blast':
+      play('thud');
+      pattern([S.Heavy, 70, S.Heavy, 70, S.Medium]);
       break;
   }
 }

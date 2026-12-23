@@ -1,14 +1,13 @@
 import { t } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
-import { router } from 'expo-router';
+import { Alert } from 'react-native';
 import { saveOptionsOff } from '../backend/store.ts';
 import { MIN_ON, canTurnOff, getOptionsOff } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
 import { OptionBrowser, deckKeys } from '../ui/OptionBrowser.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
+import { Txt } from '../ui/Txt.tsx';
+import { C } from '../ui/theme.ts';
 
 /** Settings: switch single options on or off, such as one dog breed. */
 export default function Options() {
@@ -27,12 +26,11 @@ export default function Options() {
     save(next);
   };
   return (
-    <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
-        <Ionicons name="chevron-back" size={28} color={C.dim} />
-      </Pressable>
-      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display }}>{t('Answer options')}</Text>
-      <Text style={{ color: C.dim }}>{t('Tap an option to turn it off. It stays out of every game you host, except packs you built yourself.')}</Text>
+    <Screen scroll back style={{ gap: 14 }}>
+      <Txt f="m" size={34} center>
+        {t('Answer options')}
+      </Txt>
+      <Txt c={C.dim}>{t('Tap an option to turn it off. It stays out of every game you host, except packs you built yourself.')}</Txt>
       <OptionBrowser
         mark={(k) => (off.has(k) ? 'off' : undefined)}
         onTap={tap}

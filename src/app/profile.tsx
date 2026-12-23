@@ -1,21 +1,24 @@
 import { LANGS, getLang, setLang, t, type Lang } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
 import { feel, loadFxSettings, saveFxSettings } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
+import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Field } from '../ui/Field.tsx';
+import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { FACE_KEYS, AVATAR_FACES } from '../ui/faces.ts';
-import { AVATAR_COLORS, C, F } from '../ui/theme.ts';
+import { Chip } from '../ui/Segmented.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { ICON_KEYS, iconKey } from '../ui/faces.ts';
+import { AVATAR_COLORS, C, MAX_W } from '../ui/theme.ts';
 
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState('');
-  const [face, setFace] = useState(() => FACE_KEYS[Math.floor(Math.random() * FACE_KEYS.length)]);
+  const [face, setFace] = useState(() => ICON_KEYS[Math.floor(Math.random() * ICON_KEYS.length)]);
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
 
   const [fx, setFx] = useState({ sound: true, haptics: true });
@@ -34,7 +37,8 @@ export default function ProfileScreen() {
       if (!p) return;
       setName(p.name);
       setColor(p.avatar.color);
-      if (p.avatar.face) setFace(p.avatar.face);
+      const key = iconKey(p.avatar.face);
+      if (key) setFace(key);
     });
   }, []);
 
@@ -47,74 +51,77 @@ export default function ProfileScreen() {
     else router.back();
   };
 
+  const { width } = useWindowDimensions();
+  const cell = Math.floor((Math.min(width, MAX_W) - 24 - 18) / 4);
   return (
-    <Screen scroll>
-      <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display, marginBottom: 20 }}>{t('Make your avatar')}</Text>
-      <View style={{ alignItems: 'center', marginBottom: 20 }}>
-        <Avatar avatar={{ emoji, color, face }} size={120} />
+    <Screen scroll back right={<Txt size={24}>{t('You')}</Txt>} style={{ gap: 14 }} footer={<Button title={t('Save')} cut={['bl', 'br']} onPress={save} disabled={!name.trim()} />}>
+      <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <Avatar avatar={{ emoji, color, face }} size={104} ring={C.text} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Txt c={C.dim}>{t('Your name')}</Txt>
+          <Field value={name} onChangeText={setName} accessibilityLabel={t('Your name')} maxLength={16} autoCapitalize="words" big />
+        </View>
       </View>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        placeholder={t('Your name')}
-        placeholderTextColor={C.dim}
-        maxLength={16}
-        autoCapitalize="words"
-        style={{ backgroundColor: C.card, color: C.text, fontSize: 22, fontFamily: F.bold, padding: 16, borderRadius: 14, marginBottom: 20 }}
-      />
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginBottom: 8 }}>{t('CHARACTER')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 }}>
-        {FACE_KEYS.map((k) => (
-          <Pressable key={k} onPress={() => setFace(k)} accessibilityLabel={`Character ${k}`}>
-            <Image
-              source={AVATAR_FACES[k]}
-              style={{ width: 58, height: 58, borderRadius: 29, borderWidth: k === face ? 3 : 0, borderColor: C.accent2, opacity: k === face ? 1 : 0.75 }}
-            />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {ICON_KEYS.map((k) => (
+          <Pressable key={k} onPress={() => setFace(k)} accessibilityRole="button" accessibilityLabel={k} accessibilityState={{ selected: k === face }}>
+            <Avatar avatar={{ emoji, color: k === face ? color : '#1B7A80', face: k }} size={cell} ring={k === face ? C.text : undefined} />
+            {k === face && (
+              <View style={{ position: 'absolute', right: -2, bottom: -2 }}>
+                <Badge name="tick" face={C.lime} />
+              </View>
+            )}
           </Pressable>
         ))}
       </View>
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginBottom: 8 }}>{t('COLOR')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
         {AVATAR_COLORS.map((c) => (
-          <Pressable key={c} onPress={() => setColor(c)}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c, borderWidth: c === color ? 4 : 0, borderColor: C.text }} />
-          </Pressable>
-        ))}
-      </View>
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginBottom: 8 }}>{t('SETTINGS')}</Text>
-      {(['sound', 'haptics'] as const).map((k) => (
-        <View
-          key={k}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 8 }}
-        >
-          <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 16 }}>{k === 'sound' ? t('Sound effects') : t('Vibration')}</Text>
-          <Switch value={fx[k]} onValueChange={(v) => toggleFx(k, v)} trackColor={{ true: C.accent2, false: C.cardHi }} />
-        </View>
-      ))}
-      <Pressable
-        onPress={() => router.push('/options')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 8 }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: C.text, fontFamily: F.bold, fontSize: 16 }}>{t('Answer options')}</Text>
-          <Text style={{ color: C.dim, fontSize: 13 }}>{t('Turn single options on or off')}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={C.dim} />
-      </Pressable>
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginBottom: 8, marginTop: 8 }}>{t('LANGUAGE')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {LANGS.map((l) => (
           <Pressable
-            key={l.id}
-            onPress={() => pickLang(l.id)}
-            style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: l.id === lang ? C.accent2 : C.card }}
+            key={c}
+            onPress={() => setColor(c)}
+            accessibilityRole="button"
+            accessibilityLabel={t('COLOR')}
+            accessibilityState={{ selected: c === color }}
+            style={{ flex: 1, height: 46, backgroundColor: c, borderWidth: 3, borderRadius: 3, borderColor: c === color ? C.text : C.ink, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text style={{ color: l.id === lang ? C.bg : C.dim, fontFamily: F.heavy }}>{l.label}</Text>
+            {c === color && <Pix name="tick" px={2} />}
           </Pressable>
         ))}
       </View>
-      <View style={{ height: 20 }} />
-      <Button title={t('Save')} onPress={save} disabled={!name.trim()} />
+      <Txt size={26} shadow style={{ marginTop: 8 }}>
+        {t('Settings')}
+      </Txt>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {(['sound', 'haptics'] as const).map((k) => (
+          <Pressable key={k} style={{ flex: 1 }} onPress={() => toggleFx(k, !fx[k])} accessibilityRole="switch" accessibilityState={{ checked: fx[k] }} accessibilityLabel={k === 'sound' ? t('Sound effects') : t('Vibration')}>
+            <Plate face={fx[k] ? C.plate : C.inset} inner={{ minHeight: 46, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <Txt c={fx[k] ? C.text : C.dim} lines={1} style={{ flexShrink: 1 }}>
+                {k === 'sound' ? t('Sound effects') : t('Vibration')}
+              </Txt>
+              <Badge name={fx[k] ? 'tick' : 'cross'} face={fx[k] ? C.lime : C.dim} size={22} />
+            </Plate>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable onPress={() => router.push('/options')} accessibilityRole="button">
+        <Plate face={C.plate} inner={{ paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Txt size={23}>{t('Answer options')}</Txt>
+            <Txt size={18} c={C.dim}>
+              {t('Turn single options on or off')}
+            </Txt>
+          </View>
+          <Pix name="right" px={2.4} c={C.gold} />
+        </Plate>
+      </Pressable>
+      <Txt size={26} shadow style={{ marginTop: 8 }}>
+        {t('Language')}
+      </Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {LANGS.map((l) => (
+          <Chip key={l.id} label={l.label} on={l.id === lang} onPress={() => pickLang(l.id)} />
+        ))}
+      </View>
     </Screen>
   );
 }

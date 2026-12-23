@@ -4,7 +4,7 @@ import type { OptionArt } from '../game/content.ts';
 import { OptionCard } from './OptionCard.tsx';
 import { C } from './theme.ts';
 
-const GAP = 6;
+const GAP = 7;
 
 /**
  * The four options as a 2x2 grid that fills the space it is given: cards get

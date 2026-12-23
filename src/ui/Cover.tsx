@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
+import { Badge, Pix } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
 import { C, CARDS, CREAM, F, INK } from './theme.ts';
 
@@ -73,7 +73,7 @@ export function Cover({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected: !!on }}
-      style={{ width, backgroundColor: on ? C.gold : CREAM, borderRadius: 4, padding: edge, borderBottomWidth: 3, borderBottomColor: on ? '#B06A10' : '#C9B994', opacity: off ? 0.35 : 1 }}
+      style={{ width, backgroundColor: on ? C.gold : CREAM, borderRadius: 2, padding: edge, borderBottomWidth: 4, borderBottomColor: on ? C.bronze : '#C9B994', opacity: off ? 0.35 : 1 }}
     >
       <View style={{ width: inner, height: inner, overflow: 'hidden', backgroundColor: INK }}>
         {art ? (
@@ -88,17 +88,17 @@ export function Cover({
         )}
         {locked && (
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(3,27,33,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="lock-closed" size={inner * 0.3} color={CREAM} />
+            <Pix name="lock" px={inner / 26} c={C.gold} />
           </View>
         )}
         {on && (
-          <View style={{ position: 'absolute', top: 4, right: 4, backgroundColor: C.gold, borderWidth: 2, borderColor: INK, padding: 1 }}>
-            <Ionicons name="checkmark" size={16} color={INK} />
+          <View style={{ position: 'absolute', top: 3, right: 3 }}>
+            <Badge name="tick" face={C.lime} />
           </View>
         )}
       </View>
       <View style={{ height: Math.max(20, Math.round(width * 0.3)), justifyContent: 'center' }}>
-        <Text style={{ color: INK, fontFamily: F.pixel, textAlign: 'center', fontSize: size, lineHeight: size }} numberOfLines={two ? 2 : 1}>
+        <Text style={{ color: INK, fontFamily: F.s, textAlign: 'center', fontSize: size, lineHeight: size }} numberOfLines={two ? 2 : 1}>
           {title}
         </Text>
       </View>

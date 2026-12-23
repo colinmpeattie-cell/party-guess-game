@@ -1,15 +1,15 @@
 import { t } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { listOwnPacks, saveOwnPack } from '../backend/ownPacks.ts';
 import { ownsPack, useOwnership } from '../backend/purchases.ts';
 import { OWN_PACK_MIN, packOfDeck } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
+import { Field } from '../ui/Field.tsx';
 import { OptionBrowser, deckKeys } from '../ui/OptionBrowser.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
+import { Txt } from '../ui/Txt.tsx';
+import { C } from '../ui/theme.ts';
 
 /** Build a pack from our own pictures. Free; pictures from paid packs need that pack. */
 export default function PackEdit() {
@@ -45,21 +45,22 @@ export default function PackEdit() {
   };
 
   return (
-    <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
-        <Ionicons name="chevron-back" size={28} color={C.dim} />
-      </Pressable>
-      <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display }}>{id ? t('Edit pack') : t('Build a pack')}</Text>
-      <TextInput
-        value={name}
-        onChangeText={setName}
-        placeholder={t('Pack name')}
-        placeholderTextColor={C.dim}
-        maxLength={28}
-        style={{ backgroundColor: C.card, color: C.text, borderRadius: 12, padding: 14, fontSize: 18, fontFamily: F.bold }}
-      />
-      <Text style={{ color: C.dim, fontFamily: F.heavy }}>{t('{n} picked · at least {min}', { n: items.length, min: OWN_PACK_MIN })}</Text>
-      <Button title={t('Save pack')} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />
+    <Screen
+      scroll
+      back
+      right={
+        <Txt size={24} c={items.length >= OWN_PACK_MIN ? C.lime : C.gold}>
+          {t('{n} picked', { n: items.length })}
+        </Txt>
+      }
+      style={{ gap: 12 }}
+      footer={<Button title={t('Save pack')} cut={['bl', 'br']} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />}
+    >
+      <Txt f="m" size={34} center>
+        {id ? t('Edit pack') : t('Build a pack')}
+      </Txt>
+      <Field value={name} onChangeText={setName} placeholder={t('Pack name')} maxLength={28} big />
+      <Txt c={C.dim}>{t('{n} picked · at least {min}', { n: items.length, min: OWN_PACK_MIN })}</Txt>
       <OptionBrowser
         mark={(k) => (items.includes(k) ? 'on' : undefined)}
         onTap={tap}
