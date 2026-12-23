@@ -1,5 +1,5 @@
 // The authoritative game rules as pure TypeScript.
-// Used directly by practice mode (bots on one phone) and by the tests.
+// Used by the tests and by the pretend room in src/backend/testRoom.ts.
 // Online games run the same rules inside Postgres (supabase/schema.sql),
 // so keep the two in step.
 

@@ -265,7 +265,7 @@ export const DECKS_FR = withItems(BASE, {
   pizza: 'hawaiian=Hawaïenne; meatlovers=Carnivore; supreme=Suprême; veggie=Végétarienne; fourcheese=Quatre fromages; white=Pizza blanche; pesto=Pesto; cbr=Poulet bacon ranch; prosciutto=Jambon cru et roquette; sausagepep=Saucisse et poivrons; detroit=Style Detroit; deepdish=Deep dish de Chicago; nyslice=Part new-yorkaise; macncheese=Pizza mac and cheese',
   coffee: 'matchalatte=Matcha latte glacé; cortado=Cortado; oatlatte=Latte au lait d\'avoine; dirtychai=Dirty chai; vietnamese=Café glacé vietnamien; nitro=Nitro cold brew; brownsugar=Espresso secoué au sucre brun; turkish=Café turc',
   datenight: 'wine=Dégustation de vin; pottery=Cours de poterie; sunsetsail=Voilier au coucher du soleil; aquarium=Aquarium; amusement=Parc d\'attractions; hotspring=Sources chaudes; sushidate=Comptoir à sushis; bookstore=Librairie et café',
-  cars: 'jeep=4x4 tout-terrain; vintagebug=Coccinelle vintage; jdm=Sportive des années 90; vespa=Scooter; limo=Limousine; hotrod=Hot rod; cybertruck=Pick-up futuriste; dunebuggy=Buggy des dunes',
+  cars: 'jeep=4x4 tout-terrain; vintagebug=Bulle rétro; jdm=Sportive des années 90; vespa=Scooter; limo=Limousine; hotrod=Hot rod; cybertruck=Pick-up futuriste; dunebuggy=Buggy des dunes',
   travel: 'amalfi=Côte amalfitaine; santorini=Santorin; bora=Bora-Bora; seoul=Séoul; barcelona=Barcelone; banff=Banff; cappadocia=Cappadoce; kyoto=Kyoto; tulum=Tulum; norway=Fjords de Norvège',
   movies: 'crime=True crime; sports=Sport; anime=Anime; period=Film d\'époque; zombie=Zombies; spy=Espionnage',
   music: 'afrobeats=Afrobeats; latinpop=Pop latine; gospel=Gospel; folk=Folk; house=House; broadway=Comédies musicales; grunge=Grunge; islandreggae=Musique des îles',

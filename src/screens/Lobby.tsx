@@ -98,34 +98,23 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       }
     >
       <Plate face={C.inset} edge="#0B434B" cut={['tl', 'tr']} inner={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
-        {game.kind === 'online' ? (
-          <>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt c={C.dim}>{t('Room code')}</Txt>
-              <Txt f="l" size={58} lines={1} style={{ letterSpacing: 6 }}>
-                {s.code}
-              </Txt>
-              <Txt size={18} c={C.dim}>
-                {t('Friends tap Join and type the code, or scan this.')}
-              </Txt>
-            </View>
-            <View style={{ backgroundColor: C.text, padding: 8, borderRadius: 3 }}>
-              <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
-            </View>
-          </>
-        ) : (
-          <View style={{ flex: 1, gap: 4 }}>
-            <Txt f="m" size={32} lines={1}>
-              {t('Practice room')}
-            </Txt>
-            <Txt c={C.dim}>{t('Bots pick at random and guess right about half the time.')}</Txt>
-          </View>
-        )}
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt c={C.dim}>{t('Room code')}</Txt>
+          <Txt f="l" size={58} lines={1} style={{ letterSpacing: 6 }}>
+            {s.code}
+          </Txt>
+          <Txt size={18} c={C.dim}>
+            {t('Friends tap Join and type the code, or scan this.')}
+          </Txt>
+        </View>
+        <View style={{ backgroundColor: C.text, padding: 8, borderRadius: 3 }}>
+          <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
+        </View>
       </Plate>
 
       <Segmented
         value={s.mode}
-        disabled={!isHost || game.kind === 'practice'}
+        disabled={!isHost}
         onChange={(m) => game.setMode(m).catch((e) => Alert.alert(t('Could not change mode'), t(e.message)))}
         options={[
           { value: 'party', label: t('Party'), sub: t('3 to 8') },

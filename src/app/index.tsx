@@ -41,7 +41,7 @@ export default function Home() {
     }
   };
 
-  const go = (path: '/host' | '/join' | '/host?practice=1') => {
+  const go = (path: '/host' | '/join') => {
     if (!profile) router.push({ pathname: '/profile', params: { next: path } });
     else router.push(path);
   };
@@ -66,14 +66,13 @@ export default function Home() {
         {seat && onlineConfigured && <Button title={t('Rejoin room {code}', { code: seat })} kind="go" onPress={rejoin} busy={rejoining} />}
         <Button title={t('Host a game')} cut={['tl', 'tr']} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
-        <Button title={t('Practice with bots')} kind="amber" onPress={() => go('/host?practice=1')} />
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <Button title={t('Your packs')} kind="ghost" cut={['bl']} style={{ flex: 1 }} onPress={() => router.push('/decks')} />
           <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => router.push('/shop')} />
         </View>
         {!onlineConfigured && (
           <Txt size={18} c={C.dim} center>
-            {t('Online play turns on once the Supabase keys are added. Practice works now.')}
+            {t('Online play isn’t set up on this copy yet.')}
           </Txt>
         )}
       </View>

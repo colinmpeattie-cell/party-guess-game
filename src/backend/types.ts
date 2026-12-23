@@ -5,9 +5,9 @@ export interface Profile {
   avatar: Avatar;
 }
 
-/** One game the phone is in, online (Supabase) or practice (bots on this phone). */
+/** One game the phone is in, online (Supabase) or a pretend one for testing. */
 export interface GameBackend {
-  kind: 'online' | 'practice';
+  kind: 'online' | 'test';
   code: string;
   playerId: string;
   /** Latest state, or null until the first load. */

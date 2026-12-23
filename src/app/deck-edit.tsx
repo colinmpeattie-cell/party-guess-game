@@ -43,7 +43,7 @@ export default function DeckEdit() {
     setBusy(true);
     try {
       const d = await saveCustomDeck(name, photos, id);
-      if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so it works in practice games only for now. Save it again when you are online.'));
+      if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so you can’t play it yet. Save it again when you are online.'));
       router.back();
     } catch (e) {
       Alert.alert(t('Could not save'), t((e as Error).message));
