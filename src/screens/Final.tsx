@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
@@ -9,10 +9,14 @@ import { knowsPct, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Confetti } from '../ui/Confetti.tsx';
+import { Meter } from '../ui/DrainBar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
+import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
-import { C, F } from '../ui/theme.ts';
+import { Txt, fitSize } from '../ui/Txt.tsx';
+import { C, MAX_W } from '../ui/theme.ts';
 
 export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const ranked = standings(s.players);
@@ -39,49 +43,72 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     router.replace('/');
   };
 
+  const w = Math.min(useWindowDimensions().width, MAX_W);
+  const face = winners.length > 2 ? Math.min(90, (w - 30) / winners.length - 8) : 124;
+  const title = winners.length > 1 ? t('{names} tie!', { names: winners.map((x) => x.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name });
+
   return (
-    <Screen scroll style={{ gap: 14 }}>
-      <Text style={{ color: C.accent2, fontFamily: F.display, textAlign: 'center' }}>{t('GAME OVER')}</Text>
-
+    <Screen
+      scroll
+      left={<Txt size={24}>{t('Results')}</Txt>}
+      right={t('{n} pts', { n: me.score.toLocaleString() })}
+      style={{ gap: 10, paddingHorizontal: 5, paddingTop: 18 }}
+      footer={
+        <>
+          {isHost ? (
+            <Button title={t('Play again')} cut={['tl', 'tr']} onPress={again} busy={busy} />
+          ) : (
+            <Txt c={C.dim} center>
+              {t('Stay here if the host starts another game.')}
+            </Txt>
+          )}
+          <ShareButton s={s} meId={game.playerId} />
+          <Button title={t('Back to home')} kind="ghost" cut={['bl', 'br']} onPress={home} />
+        </>
+      }
+    >
       {other ? (
-        <View style={{ backgroundColor: C.card, borderRadius: 24, padding: 22, alignItems: 'center', gap: 14 }}>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Avatar avatar={me.avatar} size={72} />
-            <Avatar avatar={other.avatar} size={72} />
+        <>
+          <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', marginBottom: 4 }}>
+            <Confetti rx={w * 0.46} ry={80} />
+            <Avatar avatar={me.avatar} size={112} ring={C.text} />
+            <Avatar avatar={other.avatar} size={112} ring={C.text} />
           </View>
-          <Text style={{ color: C.text, fontSize: 30, fontFamily: F.display, textAlign: 'center' }}>
-            You know {other.name} {knowsPct(s, me.id, other.id) ?? 0}%
-          </Text>
-          <Text style={{ color: C.text, fontSize: 22, fontFamily: F.heavy, textAlign: 'center', opacity: 0.85 }}>
-            {t('{name} knows you {pct}%', { name: other.name, pct: knowsPct(s, other.id, me.id) ?? 0 })}
-          </Text>
-          <Text style={{ color: C.dim, textAlign: 'center' }}>
-            {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0].name })}
-          </Text>
-        </View>
+          <Knows label={t('You know {name}', { name: other.name })} pct={knowsPct(s, me.id, other.id) ?? 0} color={C.lime} />
+          <Knows label={t('{name} knows you', { name: other.name })} pct={knowsPct(s, other.id, me.id) ?? 0} color={C.sky} />
+          <Txt f="m" size={30} c={C.gold} center lines={1}>
+            {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0]!.name })}
+          </Txt>
+        </>
       ) : (
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <Ionicons name="trophy" size={60} color={C.gold} />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {winners.map((w) => (
-              <Avatar key={w.id} avatar={w.avatar} size={90} ring={C.gold} />
+        <>
+          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
+            <Confetti rx={w * 0.46} ry={85} />
+            {winners.map((x) => (
+              <Avatar key={x.id} avatar={x.avatar} size={face} ring={C.gold} />
             ))}
+            {winners.length < 3 && <Image source={require('../../assets/ui/trophy.png')} style={{ width: 100, height: 80 }} contentFit="contain" />}
           </View>
-          <Text style={{ color: C.text, fontSize: 32, fontFamily: F.display, textAlign: 'center' }}>
-            {winners.length > 1 ? t('{names} tie!', { names: winners.map((w) => w.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name })}
-          </Text>
-        </View>
+          <Txt f="l" size={fitSize(title, w - 24, 1, 56, 24)} c={C.gold} center lines={1} style={{ marginBottom: 4 }}>
+            {title}
+          </Txt>
+        </>
       )}
-
       <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
-      <View style={{ flex: 1 }} />
-      {isHost ? (
-        <Button title={t('Play again with this group')} onPress={again} busy={busy} />
-      ) : (
-        <Text style={{ color: C.dim, textAlign: 'center' }}>{t('Stay here if the host starts another game.')}</Text>
-      )}
-      <ShareButton s={s} meId={game.playerId} />
-      <Button title={t('Back to home')} kind="ghost" onPress={home} />
     </Screen>
+  );
+}
+
+function Knows({ label, pct, color }: { label: string; pct: number; color: string }) {
+  return (
+    <Plate cut={['tl', 'br']} inner={{ paddingHorizontal: 18, paddingVertical: 12, gap: 6 }}>
+      <Txt f="m" lines={1}>
+        {label}
+      </Txt>
+      <Txt f="l" size={52} c={color}>
+        {pct}%
+      </Txt>
+      <Meter value={pct / 100} color={color} height={24} />
+    </Plate>
   );
 }

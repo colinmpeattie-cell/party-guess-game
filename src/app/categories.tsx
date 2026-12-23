@@ -1,0 +1,66 @@
+import { t } from '../i18n/index.ts';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { router } from 'expo-router';
+import { GAME_CATEGORIES } from '../game/decks.ts';
+import { CATEGORIES } from '../game/content.ts';
+import { useCategories } from '../backend/categories.ts';
+import { Pix } from '../ui/Badge.tsx';
+import { Button } from '../ui/Button.tsx';
+import { CategoryCover, PackCover } from '../ui/Cover.tsx';
+import { Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { C, MAX_W } from '../ui/theme.ts';
+
+/** The host picks the game's categories from their covers. */
+export default function Categories() {
+  const { width } = useWindowDimensions();
+  const { playing, mine, locked, toggle } = useCategories();
+  const w = Math.floor((Math.min(width, MAX_W) - 24 - 20) / 3);
+  const tap = (c: string) => {
+    if (!toggle(c)) router.push('/shop');
+  };
+  return (
+    <Screen
+      scroll
+      back
+      right={
+        <Txt size={24} c={playing.length === GAME_CATEGORIES ? C.lime : C.gold}>
+          {playing.length}/{GAME_CATEGORIES}
+        </Txt>
+      }
+      style={{ gap: 12 }}
+      footer={<Button title={t('Done')} kind="go" cut={['bl', 'br']} onPress={() => router.back()} />}
+    >
+      <Txt f="m" size={34} center>
+        {t('Pick 4 categories')}
+      </Txt>
+      <Txt size={25} shadow>
+        {t('Your packs')}
+      </Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {mine.map((d, i) => (
+          <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} />
+        ))}
+        <Pressable
+          onPress={() => router.push('/decks')}
+          accessibilityRole="button"
+          style={{ width: w, minHeight: w * 1.2, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
+        >
+          <Pix name="plus" px={3} c={C.dim} />
+          <Txt c={C.dim} center>
+            {t('Build a pack')}
+          </Txt>
+        </Pressable>
+      </View>
+
+      <Txt size={25} shadow>
+        {t('Categories')}
+      </Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter(locked)].map((c, i) => (
+          <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} />
+        ))}
+      </View>
+    </Screen>
+  );
+}

@@ -1,36 +1,37 @@
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
 import type { Avatar as A } from '../game/types.ts';
-import { AVATAR_FACES } from './faces.ts';
-import { F } from './theme.ts';
+import { plate } from './Plate.tsx';
+import { Txt } from './Txt.tsx';
+import { ICONS, iconKey } from './faces.ts';
+import { INK } from './theme.ts';
 
-/** The letter shown when a player has no portrait. Older saved profiles stored an emoji here, so fall back to "?". */
+/** The letter shown when a player has no icon. Older saved profiles stored an emoji here, so fall back to "?". */
 export function avatarMark(avatar: A): string {
   const m = (avatar.emoji ?? '').trim().charAt(0).toUpperCase();
   return /^[A-Z0-9]$/.test(m) ? m : '?';
 }
 
-export function Avatar({ avatar, size = 44, ring }: { avatar: A; size?: number; ring?: string }) {
-  const face = avatar.face ? AVATAR_FACES[avatar.face] : undefined;
-  const border = Math.max(2, Math.round(size * 0.06));
+/** A player's icon on their own color, with the same sliced corner as the answer cards. */
+export function Avatar({ avatar, size = 44, ring = INK }: { avatar: A; size?: number; ring?: string }) {
+  const key = iconKey(avatar.face);
+  const rim = Math.max(2, Math.round(size / 24));
+  const slice = Math.max(6, size / 7);
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: avatar.color,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        borderWidth: ring ? 3 : face ? border : 0,
-        borderColor: ring ?? avatar.color,
-      }}
-    >
-      {face ? (
-        <Image source={face} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+        <Polygon points={plate(0, 0, size, size, ['tl'], slice, 2)} fill={ring} />
+        <Polygon points={plate(rim, rim, size - rim, size - rim, ['tl'], slice, 2)} fill={avatar.color} />
+      </Svg>
+      {key ? (
+        <Image source={ICONS[key]} style={{ position: 'absolute', left: rim + 1, right: rim + 1, top: rim * 2, bottom: rim }} contentFit="contain" contentPosition="bottom" />
       ) : (
-        <Text style={{ color: '#fff', fontSize: size * 0.46, fontFamily: F.display }}>{avatarMark(avatar)}</Text>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt f="m" size={size * 0.6} c={INK} shadow={false}>
+            {avatarMark(avatar)}
+          </Txt>
+        </View>
       )}
     </View>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useGame } from '../backend/store.ts';
 import { ensureDecks } from '../backend/customDecks.ts';
@@ -9,6 +9,7 @@ import { Selection } from '../screens/Selection.tsx';
 import { QuestionView } from '../screens/QuestionView.tsx';
 import { Recap } from '../screens/Recap.tsx';
 import { Final } from '../screens/Final.tsx';
+import { Screen } from '../ui/Screen.tsx';
 import { C } from '../ui/theme.ts';
 
 export default function Room() {
@@ -22,9 +23,9 @@ export default function Room() {
   if (!game) return <Redirect href="/" />;
   if (!state) {
     return (
-      <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={C.text} size="large" />
-      </View>
+      </Screen>
     );
   }
   switch (state.status) {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
-import { CATEGORIES, CUSTOM_PROMPTS, getQuestion, pickGameQuestions, promptKey, questionsAvailable, registerDecks, unregisterDeck } from '../src/game/content.ts';
+import { CATEGORIES, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
 
 test('there are 22 categories of well formed decks', () => {
   assert.equal(CATEGORIES.length, 22);
@@ -80,6 +80,50 @@ test('custom photo decks play when chosen and never otherwise', () => {
   assert.ok(q.options.every((o) => o.kind === 'image' && o.uri?.startsWith('https://x.test/')));
   assert.ok(!pickGameQuestions(CATEGORIES).some((i) => i.startsWith('c-test.')));
   unregisterDeck('c-test');
+});
+
+test('own packs of our pictures play when chosen, on every phone', () => {
+  const keys = ['dogs/pug', 'fastfood/tacos', 'colors/teal', 'sports/golf', 'sunday/golf', 'cars/jeep'];
+  assert.ok(keys.every((k) => optionArt(k)));
+  assert.equal(optionArt('dogs/nope'), undefined);
+  registerDecks([ownPackDeck('m-test', 'My mix', keys)]);
+  for (let n = 0; n < 30; n++) {
+    const mine = pickGameQuestions(['m-test']).filter((i) => i.startsWith('m-test.'));
+    assert.equal(mine.length, 6);
+    for (const id of mine) {
+      const labels = getQuestion(id).options.map((o) => o.label);
+      assert.equal(new Set(labels).size, 4, 'no two options with the same name');
+      assert.ok(!labels.includes('?'));
+    }
+  }
+  const id = pickGameQuestions(['m-test']).find((i) => i.startsWith('m-test.'))!;
+  const host = getQuestion(id);
+  assert.ok(!pickGameQuestions(CATEGORIES).some((i) => i.startsWith('m-test.')));
+  unregisterDeck('m-test');
+  const guest = getQuestion(id); // a phone that never saw the pack
+  assert.deepEqual(guest.options, host.options);
+  assert.equal(guest.pick, host.pick);
+});
+
+test('options switched off never come up, and a deck keeps at least 4', () => {
+  const dogs = DECKS.find((d) => d.id === 'dogs')!.items.map((i) => `dogs/${i[0]}`);
+  const offKeys = dogs.slice(4);
+  setOptionsOff(offKeys.slice(1));
+  assert.ok(canTurnOff(offKeys[0]!));
+  setOptionsOff(offKeys);
+  assert.ok(!canTurnOff(dogs[0]!), 'the last 4 cannot be switched off');
+  const ids = Array.from({ length: 20 }, () => pickGameQuestions(['Dogs'])).flat().filter((i) => i.startsWith('dogs.'));
+  assert.ok(ids.length > 0);
+  for (const id of ids) for (const item of id.split(':')[1]!.split(',')) assert.ok(!getOptionsOff().has(`dogs/${item}`), id);
+  setOptionsOff([]);
+});
+
+test('every category has a cover picture we ship', () => {
+  const covers = readFileSync(new URL('../src/ui/Cover.tsx', import.meta.url), 'utf8');
+  for (const c of CATEGORIES.filter((x) => x !== 'Colors')) {
+    const key = covers.match(new RegExp(`^  '?${c}'?: '([a-z]+/[A-Za-z0-9]+)'`, 'm'))?.[1];
+    assert.ok(key && optionArt(key), `cover for ${c}`);
+  }
 });
 
 test('every deck, option and prompt is translated', async () => {

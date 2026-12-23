@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
   FALLBACK_PRICES,
@@ -13,16 +13,37 @@ import {
   storeLive,
   useOwnership,
 } from '../backend/purchases.ts';
-import { PACKS } from '../game/decks.ts';
+import { DECKS, PACKS } from '../game/decks.ts';
+import { optionArt, type OptionArt } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
+import { Cover, coverArt } from '../ui/Cover.tsx';
+import { Stage } from '../ui/OptionCard.tsx';
+import { Plate } from '../ui/Plate.tsx';
+import { BarLink, Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { C, CARDS, MAX_W } from '../ui/theme.ts';
 
-const PERKS: [React.ComponentProps<typeof Ionicons>['name'], string][] = [
-  ['albums', t('Every deck pack, including new ones')],
-  ['camera', t('Make custom decks with your own photos')],
-  ['ban', t('No ads for anyone in your room')],
-];
+const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'No ads for anyone in your room'];
+
+/** One thing to buy: a picture, what it is, and its price. */
+function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
+  return (
+    <Plate cut={['tl', 'br']} inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ width: 60, height: 60, backgroundColor: art ? CARDS[slot % 4]!.bg : undefined, borderWidth: art ? 3 : 0, borderColor: C.text }}>
+        {art ? <Stage art={art} slot={slot} /> : <Image source={require('../../assets/ui/bomb-0.png')} style={{ flex: 1 }} contentFit="contain" />}
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt size={24} lines={1}>
+          {title}
+        </Txt>
+        <Txt size={18} c={C.dim}>
+          {sub}
+        </Txt>
+      </View>
+      {owned ? <Txt c={C.lime}>{owned}</Txt> : <Button title={price} kind="amber" small onPress={onBuy} busy={busy} style={{ minWidth: 86 }} />}
+    </Plate>
+  );
+}
 
 export default function Shop() {
   const owned = useOwnership();
@@ -45,67 +66,69 @@ export default function Shop() {
     }
   };
 
+  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 24 - 28 - 20) / 3);
+
   return (
-    <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Close')}>
-        <Ionicons name="close" size={28} color={C.dim} />
-      </Pressable>
-
-      <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 18, gap: 12, borderWidth: 2, borderColor: C.accent }}>
-        <Text style={{ color: C.accent, fontFamily: F.display, letterSpacing: 2 }}>{t('4CAST+')}</Text>
-        <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display }}>{owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}</Text>
-        {PERKS.map(([icon, text]) => (
-          <View key={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name={icon} size={20} color={C.accent2} />
-            <Text style={{ color: C.text, fontSize: 16, fontFamily: F.bold, flex: 1 }}>{text}</Text>
-          </View>
-        ))}
+    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} right="4cast+" style={{ gap: 8, paddingHorizontal: 6 }}>
+      <Plate cut={['tl', 'tr']} inner={{ padding: 14, gap: 12 }}>
+        <Txt f="m" size={34} center>
+          {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
+        </Txt>
+        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
+          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} slot={0} width={w} />
+          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} slot={1} width={w} />
+          <Cover title={t('No ads')} art={optionArt('music/rock')} slot={2} width={w} />
+        </View>
+        <View>
+          {PERKS.map((p) => (
+            <Txt key={p} center>
+              {t(p)}
+            </Txt>
+          ))}
+        </View>
         {!owned.plus && (
-          <View style={{ gap: 10, marginTop: 6 }}>
-            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
-            <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
-            <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{t("Cancel any time in your phone's settings.")}</Text>
+          <View style={{ gap: 6 }}>
+            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} cut={['tl', 'tr']} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
+            <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" small onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
+            <Txt size={18} c={C.dim} center>
+              {t("Cancel any time in your phone's settings.")}
+            </Txt>
           </View>
         )}
-      </View>
+      </Plate>
 
-      <View style={{ backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 8 }}>
-        <Text style={{ color: C.text, fontSize: 20, fontFamily: F.display }}>{t('Host Unlock')}</Text>
-        <Text style={{ color: C.dim }}>{t('Pay once. No ads in the games you host.')}</Text>
-        {owned.hostUnlock || owned.plus ? (
-          <Text style={{ color: C.lime, fontFamily: F.display }}>{t('Unlocked')}</Text>
-        ) : (
-          <Button title={t('Buy for {price}', { price: price(PRODUCTS.hostUnlock) })} kind="secondary" onPress={() => purchase(PRODUCTS.hostUnlock)} busy={busy === PRODUCTS.hostUnlock} />
-        )}
-      </View>
-
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, letterSpacing: 0.5, marginTop: 4 }}>{t('DECK PACKS')}</Text>
-      {PACKS.length === 0 ? (
-        <Text style={{ color: C.dim }}>{t('New packs are on the way: Foodie, Night Out, Style, Seasonal and Couples.')}</Text>
-      ) : (
-        PACKS.map((p) => {
-          const has = owned.plus || owned.packs.includes(p.id);
-          const id = PRODUCTS.pack(p.id);
-          return (
-            <View key={p.id} style={{ backgroundColor: C.card, borderRadius: 16, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text, fontSize: 17, fontFamily: F.display }}>{t(p.name)}</Text>
-                <Text style={{ color: C.dim }}>{t('{n} categories', { n: p.decks.length })}</Text>
-              </View>
-              {has ? (
-                <Text style={{ color: C.lime, fontFamily: F.display }}>{t('Owned')}</Text>
-              ) : (
-                <Button title={price(id)} kind="secondary" onPress={() => purchase(id)} busy={busy === id} style={{ paddingVertical: 10 }} />
-              )}
-            </View>
-          );
-        })
-      )}
+      <Item
+        title={t('Host Unlock')}
+        sub={t('Pay once. No ads in the games you host.')}
+        owned={owned.hostUnlock || owned.plus ? t('Unlocked') : null}
+        price={price(PRODUCTS.hostUnlock)}
+        busy={busy === PRODUCTS.hostUnlock}
+        onBuy={() => purchase(PRODUCTS.hostUnlock)}
+      />
+      {PACKS.map((p, i) => {
+        const id = PRODUCTS.pack(p.id);
+        const first = DECKS.find((d) => d.id === p.decks[0]);
+        return (
+          <Item
+            key={p.id}
+            art={first && coverArt(first.name)}
+            slot={i + 1}
+            title={t(p.name)}
+            sub={t('{n} categories', { n: p.decks.length })}
+            owned={owned.plus || owned.packs.includes(p.id) ? t('Owned') : null}
+            price={price(id)}
+            busy={busy === id}
+            onBuy={() => purchase(id)}
+          />
+        );
+      })}
 
       <Button title={t('Restore purchases')} kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', t((e as Error).message)))} />
       {!storeLive && (
         <Pressable onLongPress={resetTestPurchases}>
-          <Text style={{ color: C.dim, fontSize: 12, textAlign: 'center' }}>{t('Test mode: nothing is charged. Long-press here to reset.')}</Text>
+          <Txt size={18} c={C.dim} center>
+            {t('Test mode: nothing is charged. Long-press here to reset.')}
+          </Txt>
         </Pressable>
       )}
     </Screen>

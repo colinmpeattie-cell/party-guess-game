@@ -44,6 +44,53 @@ const deckById = new Map<string, Deck>(DECKS.map((d) => [d.id, d]));
 // Custom photo decks (4cast+). Their ids start with "c-" and they are added at
 // run time, from this phone's saved decks or fetched for an online game.
 const custom = new Map<string, Deck>();
+
+// Own packs: a player's mix of our own pictures (free). Their ids start with
+// "m-" and their item ids are picture keys ("dogs/pug"), which every phone
+// already has, so other players need nothing downloaded to see them.
+export const OWN_PACK_MIN = 4;
+const isMix = (id: string): boolean => id.startsWith('m-');
+
+export function ownPackDeck(id: string, name: string, keys: readonly string[]): Deck {
+  return { id, name, look: 'mix', items: keys.map((k) => [k, k, ''] as const), prompts: CUSTOM_PROMPTS };
+}
+
+/** The picture behind a key like "dogs/pug", or undefined if we no longer have it. */
+export function optionArt(key: string): OptionArt | undefined {
+  const [deckId, itemId] = key.split('/');
+  const deck = DECKS.find((d) => d.id === deckId);
+  return deck?.items.some((i) => i[0] === itemId) ? artFor(deck, itemId!) : undefined;
+}
+
+/** The paid pack a built-in deck belongs to, or undefined when it is free. */
+export function packOfDeck(deckId: string): string | undefined {
+  return PACKS.find((p) => p.decks.includes(deckId))?.id;
+}
+
+// Options the player switched off in settings, as picture keys. The host's
+// phone draws the questions, so the host's switches decide what comes up.
+let off: ReadonlySet<string> = new Set();
+export const MIN_ON = 4;
+
+export function setOptionsOff(keys: Iterable<string>): void {
+  off = new Set(keys);
+}
+
+export function getOptionsOff(): ReadonlySet<string> {
+  return off;
+}
+
+/** The items of a deck that can still come up. */
+function drawable(deck: Deck, without: ReadonlySet<string> = off): Deck['items'] {
+  const skip = getLang() === 'en' ? [] : (US_ONLY[deck.id] ?? []);
+  return deck.items.filter((i) => !skip.includes(i[0]) && !without.has(`${deck.id}/${i[0]}`));
+}
+
+/** Every question shows 4 options, so a deck must keep at least that many on. */
+export function canTurnOff(key: string): boolean {
+  const deck = DECKS.find((d) => d.id === key.split('/')[0]);
+  return !!deck && drawable(deck, new Set([...off, key])).length >= MIN_ON;
+}
 const listeners = new Set<() => void>();
 let deckVersion = 0;
 
@@ -91,6 +138,7 @@ export const CUSTOM_PROMPTS: readonly Prompt[] = [
 ];
 
 function artFor(deck: Deck, itemId: string): OptionArt {
+  if (deck.look === 'mix') return optionArt(itemId) ?? { kind: 'swatch', color: '#333333', label: '?' };
   const item = deck.items.find((i) => i[0] === itemId);
   if (!item) return { kind: 'swatch', color: '#333333', label: '?' };
   const label = DECK_TEXT[getLang()]?.[deck.id]?.items[item[0]] ?? item[1];
@@ -116,14 +164,15 @@ const UNKNOWN: Question = {
 export function getQuestion(id: string): Question {
   const [head, list] = id.split(':');
   const [deckId, promptId] = (head ?? '').split('.');
-  const deck = deckById.get(deckId ?? '');
+  // Another player's own pack isn't on this phone, but its id says it all.
+  const deck = deckById.get(deckId ?? '') ?? (isMix(deckId ?? '') ? ownPackDeck(deckId!, '', []) : undefined);
   const prompt = deck?.prompts.find((p) => p.id === promptId);
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
   const text = DECK_TEXT[getLang()]?.[deck.id];
   const local = text?.prompts[prompt.id];
-  const custom = deck.look === 'photo';
+  const custom = deck.look === 'photo' || deck.look === 'mix';
   return {
     id,
     category: custom ? deck.name : (text?.name ?? deck.name),
@@ -162,8 +211,11 @@ type Slot = { deck: Deck; prompt: Prompt };
 const US_ONLY: Record<string, readonly string[]> = { holidays: ['thanksgiving', 'july4', 'superbowl'] };
 
 function questionId({ deck, prompt }: Slot): string {
-  const skip = getLang() === 'en' ? [] : (US_ONLY[deck.id] ?? []);
-  const items = shuffle(deck.items.filter((i) => !skip.includes(i[0]))).slice(0, 4).map((i) => i[0]);
+  const all = shuffle([...drawable(deck)]).map((i) => i[0]);
+  // An own pack can hold two pictures with one name (golf the sport, golf on Sunday). Don't show both.
+  const labels = all.map((i) => artFor(deck, i).label);
+  const distinct = all.filter((_, n) => labels.indexOf(labels[n]!) === n);
+  const items = (distinct.length < 4 ? all : distinct).slice(0, 4);
   return `${deck.id}.${prompt.id}:${items.join(',')}`;
 }
 

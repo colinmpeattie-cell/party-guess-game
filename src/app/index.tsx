@@ -2,16 +2,18 @@ import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS } from '../i18n/relations.ts';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Pressable, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
+import { Flame } from '../ui/Bomb.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
+import { Txt, fitSize } from '../ui/Txt.tsx';
+import { C, F, MAX_W } from '../ui/theme.ts';
 
 export default function Home() {
   const owned = useOwnership();
@@ -45,12 +47,12 @@ export default function Home() {
   };
 
   return (
-    <Screen style={{ justifyContent: 'space-between' }}>
-      <View style={{ alignItems: 'flex-end' }}>
+    <Screen bar={false} style={{ paddingHorizontal: 8, paddingTop: 4 }}>
+      <View style={{ alignItems: 'flex-end', minHeight: 48 }}>
         {profile && (
-          <Pressable onPress={() => router.push('/profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={{ color: C.dim, fontFamily: F.bold }}>{profile.name}</Text>
-            <Avatar avatar={profile.avatar} size={40} />
+          <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 6 }}>
+            <Txt size={24}>{profile.name}</Txt>
+            <Avatar avatar={profile.avatar} size={48} />
           </Pressable>
         )}
       </View>
@@ -60,27 +62,31 @@ export default function Home() {
         <RelationTagline />
       </View>
 
-      <View style={{ gap: 12 }}>
-        {seat && onlineConfigured && <Button title={t('Rejoin room {code}', { code: seat })} onPress={rejoin} busy={rejoining} />}
-        <Button title={t('Host a game')} onPress={() => go('/host')} disabled={!onlineConfigured} />
+      <View style={{ gap: 6 }}>
+        {seat && onlineConfigured && <Button title={t('Rejoin room {code}', { code: seat })} kind="go" onPress={rejoin} busy={rejoining} />}
+        <Button title={t('Host a game')} cut={['tl', 'tr']} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
-        <Button title={t('Practice with bots')} kind="secondary" onPress={() => go('/host?practice=1')} />
-        <Button title={t('Your photo decks')} kind="ghost" onPress={() => router.push('/decks')} />
-        <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" onPress={() => router.push('/shop')} />
+        <Button title={t('Practice with bots')} kind="amber" onPress={() => go('/host?practice=1')} />
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Button title={t('Your packs')} kind="ghost" cut={['bl']} style={{ flex: 1 }} onPress={() => router.push('/decks')} />
+          <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => router.push('/shop')} />
+        </View>
         {!onlineConfigured && (
-          <Text style={{ color: C.dim, textAlign: 'center', fontSize: 13 }}>
+          <Txt size={18} c={C.dim} center>
             {t('Online play turns on once the Supabase keys are added. Practice works now.')}
-          </Text>
+          </Txt>
         )}
       </View>
     </Screen>
   );
 }
 
-/** The 4 from the icon, floating: tilts side to side and bobs up and down. */
+/** The 4 with a lit fuse, floating: tilts side to side and bobs up and down. */
 function FloatingFour() {
   const { width, height } = useWindowDimensions();
-  const size = Math.min(width * 0.72, height * 0.36, 340);
+  const h = Math.min(width * 0.82, height * 0.34, 380);
+  const w = (h * 160) / 188;
+  const u = h / 188; // the picture is 160 by 188 art pixels
   const tilt = useState(() => new Animated.Value(0))[0];
   const bob = useState(() => new Animated.Value(0))[0];
 
@@ -110,8 +116,9 @@ function FloatingFour() {
     { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) },
   ];
   return (
-    <Animated.View style={{ width: size, height: size, transform }}>
-      <Image source={require('../../assets/logo-4.png')} style={{ width: size, height: size }} contentFit="contain" />
+    <Animated.View style={{ width: w, height: h, transform }}>
+      <Image source={require('../../assets/ui/logo.png')} style={{ width: w, height: h }} contentFit="contain" />
+      <Flame x={w * 0.97} y={h * 0.11} u={u} />
     </Animated.View>
   );
 }
@@ -121,6 +128,8 @@ function RelationTagline() {
   const lang = useLang();
   const { lead, words, end } = RELATIONS[lang];
   const [i, setI] = useState(0);
+  const wide = Math.min(useWindowDimensions().width, MAX_W) - 24;
+  const size = Math.min(...words.map((w) => fitSize(w + end, wide, 1, 50)));
   const fade = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
@@ -141,9 +150,18 @@ function RelationTagline() {
     ],
   };
   return (
-    <View style={{ alignItems: 'center', marginTop: 18 }}>
-      <Text style={{ color: C.text, fontSize: 20, fontFamily: F.heavy, textAlign: 'center' }}>{lead}</Text>
-      <Animated.Text style={[{ color: C.accent, fontSize: 30, fontFamily: F.display, textAlign: 'center', marginTop: 4 }, word]}>
+    <View style={{ alignItems: 'center', marginTop: 16, gap: 2 }}>
+      <Txt size={fitSize(lead, wide, 1, 25)} center>
+        {lead}
+      </Txt>
+      <Animated.Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1}
+        style={[
+          { color: C.pinkText, fontSize: size, lineHeight: size, fontFamily: F.l, textAlign: 'center', textShadowColor: C.ink, textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 0.01 },
+          word,
+        ]}
+      >
         {words[i % words.length]}
         {end}
       </Animated.Text>

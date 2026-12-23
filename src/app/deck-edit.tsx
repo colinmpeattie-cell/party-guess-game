@@ -1,22 +1,22 @@
 import { t } from '../i18n/index.ts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { customDecks } from '../game/content.ts';
+import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Field } from '../ui/Field.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { C, F } from '../ui/theme.ts';
-
-const input = { backgroundColor: C.card, color: C.text, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontFamily: F.bold } as const;
+import { Txt } from '../ui/Txt.tsx';
+import { C, MAX_W } from '../ui/theme.ts';
 
 /** Make or edit a custom photo deck. */
 export default function DeckEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { width } = useWindowDimensions();
-  const tile = Math.floor((Math.min(width, 520) - 40 - 12) / 2);
+  const tile = Math.floor((Math.min(width, MAX_W) - 24 - 12) / 2);
   const [name, setName] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [busy, setBusy] = useState(false);
@@ -53,44 +53,46 @@ export default function DeckEdit() {
   };
 
   return (
-    <Screen scroll style={{ gap: 14 }}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel={t('Back')}>
-        <Ionicons name="chevron-back" size={28} color={C.dim} />
-      </Pressable>
-      <Text style={{ color: C.text, fontSize: 28, fontFamily: F.display }}>{id ? t('Edit deck') : t('New deck')}</Text>
-      <TextInput value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} placeholderTextColor={C.dim} maxLength={28} style={input} />
-      <Text style={{ color: C.dim, fontFamily: F.heavy }}>
-        {t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}
-      </Text>
+    <Screen
+      scroll
+      back
+      right={`${photos.length}/${MAX_PHOTOS}`}
+      style={{ gap: 12 }}
+      footer={<Button title={busy ? t('Saving...') : t('Save deck')} cut={['bl', 'br']} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />}
+    >
+      <Txt f="m" size={34} center>
+        {id ? t('Edit deck') : t('New deck')}
+      </Txt>
+      <Field value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} maxLength={28} big />
+      <Txt c={C.dim}>{t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Image source={{ uri: p.uri }} style={{ width: tile, height: tile, borderRadius: 16 }} contentFit="cover" />
+              <Image source={{ uri: p.uri }} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }} contentFit="cover" />
               <Pressable
                 onPress={() => drop(i)}
                 hitSlop={8}
                 accessibilityLabel={t('Remove photo')}
-                style={{ position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, padding: 4 }}
+                style={{ position: 'absolute', top: 8, right: 8 }}
               >
-                <Ionicons name="close" size={18} color="#fff" />
+                <Badge name="cross" face={C.pink} size={30} />
               </Pressable>
             </View>
-            <TextInput value={p.label} onChangeText={(t) => setLabel(i, t)} placeholder={t('Label')} placeholderTextColor={C.dim} maxLength={24} style={input} />
+            <Field value={p.label} onChangeText={(v) => setLabel(i, v)} placeholder={t('Label')} maxLength={24} />
           </View>
         ))}
         {photos.length < MAX_PHOTOS && (
           <Pressable
             onPress={add}
             accessibilityLabel={t('Add photo')}
-            style={{ width: tile, height: tile, borderRadius: 16, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+            style={{ width: tile, height: tile, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
-            <Ionicons name="add" size={36} color={C.dim} />
-            <Text style={{ color: C.dim, fontFamily: F.heavy }}>{t('Add photo')}</Text>
+            <Pix name="plus" px={4} c={C.dim} />
+            <Txt c={C.dim}>{t('Add photo')}</Txt>
           </Pressable>
         )}
       </View>
-      <Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />
     </Screen>
   );
 }

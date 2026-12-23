@@ -3,11 +3,15 @@
 // deck's pool, so the same prompt plays differently every game.
 //
 // Item tuple: [id, label, what the image shows]. Colors use [id, label, hex].
-// `look` picks the image recipe: 'object' (one item on a sunset backdrop) or
-// 'scene' (a small diorama-like place). Images live in assets/options/<deck>/<item>.jpg.
+// `look` says what the source picture was: 'object' (one item) or 'scene' (a
+// small diorama-like place). The pixel art made from it (scripts/art) lives in
+// assets/options/<deck>/<item>.png, cut out so the card's color shows behind it.
 
-/** 'photo' is a custom deck: the item's third field is the photo's URL. */
-export type Look = 'swatch' | 'object' | 'scene' | 'photo';
+/**
+ * 'photo' is a custom deck: the item's third field is the photo's URL.
+ * 'mix' is a player's own pack of our pictures: the item id is a picture key like "dogs/pug".
+ */
+export type Look = 'swatch' | 'object' | 'scene' | 'photo' | 'mix';
 export type Item = readonly [id: string, label: string, subject: string];
 
 export interface Prompt {

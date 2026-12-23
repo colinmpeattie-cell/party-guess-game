@@ -1,16 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
-import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, View, useWindowDimensions } from 'react-native';
+import { t } from '../i18n/index.ts';
 import type { Player } from '../game/types.ts';
 import { calloutFor, calloutText, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
-import { C, F } from './theme.ts';
+import { Pix } from './Badge.tsx';
+import { Plate } from './Plate.tsx';
+import { Txt, fitSize } from './Txt.tsx';
+import { C } from './theme.ts';
 
-const ROW = 58;
-
-function Row({ p, me, animate }: { p: Player; me: boolean; animate: boolean }) {
-  const [shift] = useState(() => new Animated.Value(animate ? (p.prevRank - p.rank) * ROW : 0));
+function Row({ p, me, animate, h }: { p: Player; me: boolean; animate: boolean; h: number }) {
+  const [shift] = useState(() => new Animated.Value(animate ? (p.prevRank - p.rank) * (h + 5) : 0));
   useEffect(() => {
     if (!animate) return;
     Animated.sequence([
@@ -19,40 +19,44 @@ function Row({ p, me, animate }: { p: Player; me: boolean; animate: boolean }) {
     ]).start();
   }, [animate, shift]);
   const moved = p.prevRank - p.rank;
+  const up = moved > 0;
+  const note = p.away ? t(' · away') : p.streak >= 3 ? t(' · {n} streak', { n: p.streak }) : '';
   return (
-    <Animated.View
-      style={{
-        height: ROW - 8,
-        marginBottom: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: me ? C.cardHi : C.card,
-        borderRadius: 14,
-        paddingHorizontal: 12,
-        borderWidth: me ? 2 : 0,
-        borderColor: C.accent2,
-        transform: [{ translateY: shift }],
-      }}
-    >
-      <Text style={{ color: C.dim, width: 28, fontFamily: F.display, fontSize: 18 }}>{p.rank}</Text>
-      <Avatar avatar={p.avatar} size={36} />
-      <Text style={{ color: C.text, fontFamily: F.heavy, fontSize: 17, marginLeft: 10, flex: 1 }} numberOfLines={1}>
-        {p.name}
-        {p.streak >= 3 ? t(' · {n} streak', { n: p.streak }) : ''}
-        {p.away ? t(' · away') : ''}
-      </Text>
-      {animate && p.lastDelta > 0 && (
-        <Text style={{ color: C.lime, fontFamily: F.heavy, marginRight: 8 }}>+{p.lastDelta.toLocaleString()}</Text>
-      )}
-      {animate && moved !== 0 && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 8 }}>
-          <Ionicons name={moved > 0 ? 'caret-up' : 'caret-down'} size={14} color={moved > 0 ? C.lime : C.accent} />
-          <Text style={{ color: moved > 0 ? C.lime : C.accent, fontFamily: F.display }}>{Math.abs(moved)}</Text>
-        </View>
-      )}
-      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 17, minWidth: 64, textAlign: 'right' }}>
-        {p.score.toLocaleString()}
-      </Text>
+    <Animated.View style={{ transform: [{ translateY: shift }] }}>
+      <Plate
+        face={me ? C.cardHi : C.card}
+        edge={me ? C.sky : C.edge}
+        cut={['tl', 'br']}
+        slice={11}
+        depth={6}
+        style={{ height: h }}
+        inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 12 }}
+      >
+        <Txt f="m" size={27} c={p.rank === 1 ? C.gold : C.text} center style={{ width: 32 }}>
+          {p.rank}
+        </Txt>
+        <Avatar avatar={p.avatar} size={h - 13} />
+        <Txt size={23} lines={1} style={{ flex: 1, marginLeft: 10 }}>
+          {p.name}
+          <Txt size={18} c={C.dim}>
+            {note}
+          </Txt>
+        </Txt>
+        {animate && moved !== 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 8 }}>
+            <Pix name={up ? 'up' : 'down'} px={1.6} c={up ? C.lime : C.pinkText} />
+            <Txt c={up ? C.lime : C.pinkText}>{Math.abs(moved)}</Txt>
+          </View>
+        )}
+        {animate && p.lastDelta > 0 && (
+          <Txt c={C.lime} style={{ marginRight: 8 }}>
+            +{p.lastDelta.toLocaleString()}
+          </Txt>
+        )}
+        <Txt size={23} style={{ minWidth: 58, textAlign: 'right' }}>
+          {p.score.toLocaleString()}
+        </Txt>
+      </Plate>
     </Animated.View>
   );
 }
@@ -68,16 +72,22 @@ export function Leaderboard({
   animate?: boolean;
   showCallout?: boolean;
 }) {
+  const { width, height } = useWindowDimensions();
+  // Eight players have to fit without scrolling, on the smallest phone too.
+  const h = height < 700 ? 46 : 58;
   const callout = showCallout ? calloutFor(players) : null;
+  const text = callout ? calloutText(callout) : '';
   return (
-    <View style={{ width: '100%' }}>
+    <View style={{ width: '100%', gap: 5 }}>
       {callout && (
-        <View style={{ backgroundColor: C.accent, borderRadius: 14, padding: 12, marginBottom: 14 }}>
-          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18, textAlign: 'center' }}>{calloutText(callout)}</Text>
-        </View>
+        <Plate face={C.pink} cut={['tl', 'tr']} style={{ marginBottom: 4 }} inner={{ paddingVertical: 7, paddingHorizontal: 12 }}>
+          <Txt f="m" size={fitSize(text, Math.min(width, 520) - 60, 1, 27)} c={C.ink} shadow={false} center lines={1}>
+            {text}
+          </Txt>
+        </Plate>
       )}
       {standings(players).map((p) => (
-        <Row key={p.id} p={p} me={p.id === meId} animate={animate} />
+        <Row key={p.id} p={p} me={p.id === meId} animate={animate} h={h} />
       ))}
     </View>
   );
