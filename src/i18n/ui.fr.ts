@@ -320,7 +320,7 @@ export const UI_FR: Record<string, string> = {
   "Report question": "Signaler la question",
   "Hidden question": "Question masquée",
   "Children": "Enfants",
-  "4cast is not made for children under 13. If a child has given us information, or is shown in a deck without a parent’s permission, write to us and we will delete it.": "4cast n’est pas fait pour les enfants de moins de 13 ans. Si un enfant nous a donné des informations, ou apparaît dans un deck sans l’accord d’un parent, écris-nous et nous les supprimerons.",
+  "Players under 13 pick a name from a list. They can’t add photos, type questions or buy anything, and their rooms use only our own decks. The birth year stays on the phone. Parents can write to us to ask what we have or have it deleted.": "Les joueurs de moins de 13 ans choisissent un nom dans une liste. Ils ne peuvent pas ajouter de photos, écrire de questions ni acheter quoi que ce soit, et leurs salons n’utilisent que nos propres decks. L’année de naissance reste sur le téléphone. Les parents peuvent nous écrire pour savoir ce que nous avons ou le faire supprimer.",
   "Full privacy policy": "Politique de confidentialité complète",
   "Before you add your own": "Avant d’ajouter tes contenus",
   "Only add photos and questions you have the right to use, and only show people who said yes. Nothing sexual, hateful, cruel or private. We remove what breaks the rules.": "Ajoute seulement des photos et des questions que tu as le droit d’utiliser, et ne montre que des personnes qui ont dit oui. Rien de sexuel, haineux, cruel ou privé. Nous supprimons ce qui enfreint les règles.",
@@ -332,5 +332,8 @@ export const UI_FR: Record<string, string> = {
   "This photo can’t be added": "Impossible d’ajouter cette photo",
   "We could not check this photo. Try another one.": "Nous n’avons pas pu vérifier cette photo. Essaie une autre.",
   "It looks like it shows nudity, and other players will see it.": "Elle semble montrer de la nudité, et les autres joueurs la verront.",
-  "Adding your own photos and questions is for players 13 and up.": "Ajouter tes propres photos et questions est réservé aux joueurs de 13 ans et plus.",
+  "What year were you born?": "En quelle année es-tu né(e) ?",
+  "Continue": "Continuer",
+  "Your answer stays on this phone.": "Ta réponse reste sur ce téléphone.",
+  "Pick a name": "Choisis un nom",
 };

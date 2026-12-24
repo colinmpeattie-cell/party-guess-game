@@ -320,7 +320,7 @@ export const UI_DE: Record<string, string> = {
   "Report question": "Frage melden",
   "Hidden question": "Ausgeblendete Frage",
   "Children": "Kinder",
-  "4cast is not made for children under 13. If a child has given us information, or is shown in a deck without a parent’s permission, write to us and we will delete it.": "4cast ist nicht für Kinder unter 13 Jahren gemacht. Wenn ein Kind uns Daten gegeben hat oder ohne Erlaubnis der Eltern in einem Deck zu sehen ist, schreib uns und wir löschen es.",
+  "Players under 13 pick a name from a list. They can’t add photos, type questions or buy anything, and their rooms use only our own decks. The birth year stays on the phone. Parents can write to us to ask what we have or have it deleted.": "Spieler unter 13 wählen einen Namen aus einer Liste. Sie können keine Fotos hinzufügen, keine Fragen schreiben und nichts kaufen, und in ihren Räumen gibt es nur unsere eigenen Decks. Das Geburtsjahr bleibt auf dem Handy. Eltern können uns schreiben, um zu erfahren, was wir gespeichert haben, oder es löschen zu lassen.",
   "Full privacy policy": "Vollständige Datenschutzerklärung",
   "Before you add your own": "Bevor du Eigenes hinzufügst",
   "Only add photos and questions you have the right to use, and only show people who said yes. Nothing sexual, hateful, cruel or private. We remove what breaks the rules.": "Füge nur Fotos und Fragen hinzu, die du verwenden darfst, und zeig nur Leute, die Ja gesagt haben. Nichts Sexuelles, Hasserfülltes, Grausames oder Privates. Was gegen die Regeln verstößt, entfernen wir.",
@@ -332,5 +332,8 @@ export const UI_DE: Record<string, string> = {
   "This photo can’t be added": "Dieses Foto geht nicht",
   "We could not check this photo. Try another one.": "Wir konnten dieses Foto nicht prüfen. Versuch ein anderes.",
   "It looks like it shows nudity, and other players will see it.": "Es scheint Nacktheit zu zeigen, und andere würden es sehen.",
-  "Adding your own photos and questions is for players 13 and up.": "Eigene Fotos und Fragen hinzufügen geht ab 13 Jahren.",
+  "What year were you born?": "In welchem Jahr bist du geboren?",
+  "Continue": "Weiter",
+  "Your answer stays on this phone.": "Deine Antwort bleibt auf diesem Handy.",
+  "Pick a name": "Such dir einen Namen aus",
 };

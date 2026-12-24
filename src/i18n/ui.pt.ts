@@ -320,7 +320,7 @@ export const UI_PT: Record<string, string> = {
   "Report question": "Denunciar pergunta",
   "Hidden question": "Pergunta oculta",
   "Children": "Crianças",
-  "4cast is not made for children under 13. If a child has given us information, or is shown in a deck without a parent’s permission, write to us and we will delete it.": "O 4cast não é feito para menores de 13 anos. Se uma criança nos deu informações, ou aparece em um baralho sem a permissão da mãe ou do pai, escreva para nós e vamos apagar.",
+  "Players under 13 pick a name from a list. They can’t add photos, type questions or buy anything, and their rooms use only our own decks. The birth year stays on the phone. Parents can write to us to ask what we have or have it deleted.": "Menores de 13 anos escolhem um nome de uma lista. Não podem adicionar fotos, escrever perguntas nem comprar nada, e as salas deles usam só os nossos baralhos. O ano de nascimento fica no celular. Mães e pais podem escrever para nós para saber o que temos ou pedir que seja apagado.",
   "Full privacy policy": "Política de privacidade completa",
   "Before you add your own": "Antes de adicionar o que é seu",
   "Only add photos and questions you have the right to use, and only show people who said yes. Nothing sexual, hateful, cruel or private. We remove what breaks the rules.": "Adicione só fotos e perguntas que você tem o direito de usar, e mostre só pessoas que disseram sim. Nada sexual, de ódio, cruel ou privado. Removemos o que quebra as regras.",
@@ -332,5 +332,8 @@ export const UI_PT: Record<string, string> = {
   "This photo can’t be added": "Não dá para adicionar esta foto",
   "We could not check this photo. Try another one.": "Não conseguimos verificar esta foto. Tente outra.",
   "It looks like it shows nudity, and other players will see it.": "Parece que ela mostra nudez, e outros jogadores vão vê-la.",
-  "Adding your own photos and questions is for players 13 and up.": "Adicionar suas próprias fotos e perguntas é para jogadores de 13 anos ou mais.",
+  "What year were you born?": "Em que ano você nasceu?",
+  "Continue": "Continuar",
+  "Your answer stays on this phone.": "Sua resposta fica neste celular.",
+  "Pick a name": "Escolha um nome",
 };

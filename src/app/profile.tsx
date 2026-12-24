@@ -3,11 +3,14 @@ import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
+import { useAge } from '../backend/age.ts';
+import { KID_NAMES } from '../game/kids.ts';
 import { allClean } from '../ui/clean.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
+import { Chip } from '../ui/Segmented.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { ICON_KEYS, iconKey } from '../ui/faces.ts';
@@ -17,6 +20,7 @@ import { Bump, Enter, POP } from '../ui/motion.tsx';
 
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
+  const kid = useAge() === 'kid';
   const [name, setName] = useState('');
   const [face, setFace] = useState(() => ICON_KEYS[Math.floor(Math.random() * ICON_KEYS.length)]);
   const [color, setColor] = useState(() => AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
@@ -47,10 +51,17 @@ export default function ProfileScreen() {
           <Avatar avatar={{ emoji, color, face }} size={104} ring={C.text} />
         </Bump>
         <View style={{ flex: 1, gap: 6 }}>
-          <Txt c={C.dim}>{t('Your name')}</Txt>
-          <Field value={name} onChangeText={setName} accessibilityLabel={t('Your name')} maxLength={16} autoCapitalize="words" big />
+          <Txt c={C.dim}>{kid ? t('Pick a name') : t('Your name')}</Txt>
+          {kid ? <Txt size={30}>{name}</Txt> : <Field value={name} onChangeText={setName} accessibilityLabel={t('Your name')} maxLength={16} autoCapitalize="words" big />}
         </View>
       </View>
+      {kid && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {KID_NAMES.map((n) => (
+            <Chip key={n} label={n} on={n === name} onPress={() => setName(n)} />
+          ))}
+        </View>
+      )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {ICON_KEYS.map((k, i) => (
           <Enter key={k} delay={i * 22} scale={0.4}>

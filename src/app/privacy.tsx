@@ -16,7 +16,7 @@ const PARTS = [
   ['Creator codes', 'If you enter a creator’s code, we save that code with a random ID so we can count how many players each creator brought.'],
   ['What stays on your phone', 'Your settings, category picks and recent questions stay on your phone. The camera is only used to scan a room’s QR code.'],
   ['Who helps us run 4cast', 'Supabase runs our game server and stores the photos. RevenueCat checks purchases. Like any online service, they see your internet address when your phone connects. They work for us and may only use this information to do that.'],
-  ['Children', '4cast is not made for children under 13. If a child has given us information, or is shown in a deck without a parent’s permission, write to us and we will delete it.'],
+  ['Children', 'Players under 13 pick a name from a list. They can’t add photos, type questions or buy anything, and their rooms use only our own decks. The birth year stays on the phone. Parents can write to us to ask what we have or have it deleted.'],
 ] as const;
 
 export default function Privacy() {

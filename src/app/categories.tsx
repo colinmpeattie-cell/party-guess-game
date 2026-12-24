@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { CATEGORIES } from '../game/content.ts';
+import { useAge } from '../backend/age.ts';
 import { useCategories } from '../backend/categories.ts';
 import { Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -16,7 +17,9 @@ import { Bump } from '../ui/motion.tsx';
 /** The host picks the game's categories from their covers. */
 export default function Categories() {
   const { width } = useWindowDimensions();
-  const { playing, mine, locked, toggle } = useCategories();
+  const kid = useAge() === 'kid';
+  const builtIn = kid;
+  const { playing, mine, locked, toggle } = useCategories(builtIn);
   const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
   const tap = (c: string) => {
     if (!toggle(c)) router.push('/shop');
@@ -38,30 +41,34 @@ export default function Categories() {
       <Txt f="m" size={34} center>
         {t('Pick 4 categories')}
       </Txt>
-      <Txt size={25} shadow>
-        {t('Your packs')}
-      </Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {mine.map((d, i) => (
-          <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
-        ))}
-        <Tap
-          onPress={() => router.push('/decks')}
-          accessibilityRole="button"
-          style={{ width: w, minHeight: w * 1.2, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
-        >
-          <Pix name="plus" px={3} c={C.dim} />
-          <Txt c={C.dim} center>
-            {t('Build a pack')}
+      {!builtIn && (
+        <>
+          <Txt size={25} shadow>
+            {t('Your packs')}
           </Txt>
-        </Tap>
-      </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {mine.map((d, i) => (
+              <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
+            ))}
+            <Tap
+              onPress={() => router.push('/decks')}
+              accessibilityRole="button"
+              style={{ width: w, minHeight: w * 1.2, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
+            >
+              <Pix name="plus" px={3} c={C.dim} />
+              <Txt c={C.dim} center>
+                {t('Build a pack')}
+              </Txt>
+            </Tap>
+          </View>
+        </>
+      )}
 
       <Txt size={25} shadow>
         {t('Categories')}
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter(locked)].map((c, i) => (
+        {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter((c) => !kid && locked(c))].map((c, i) => (
           <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i + mine.length} />
         ))}
       </View>

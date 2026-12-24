@@ -7,13 +7,14 @@ import { GAME_CATEGORIES } from '../game/decks.ts';
 import { canMakeCustomDecks, ownsPack, useOwnership } from './purchases.ts';
 import { loadCategories, saveCategories } from './store.ts';
 
-export function useCategories() {
+/** `builtIn` leaves out packs and photo decks that players made. */
+export function useCategories(builtIn = false) {
   // The host picks exactly GAME_CATEGORIES categories; they cover all 3 rounds.
   const [cats, setCats] = useState<string[]>(() => FREE_CATEGORIES.slice(0, GAME_CATEGORIES));
   useSyncExternalStore(subscribeDecks, getDeckVersion);
   const owned = useOwnership();
   // Packs built from our pictures are free. Photo decks need 4cast+.
-  const mine = customDecks().filter((d) => d.look === 'mix' || canMakeCustomDecks(owned));
+  const mine = builtIn ? [] : customDecks().filter((d) => d.look === 'mix' || canMakeCustomDecks(owned));
 
   // Reload on focus: the picker and the lobby are separate screens.
   useFocusEffect(
