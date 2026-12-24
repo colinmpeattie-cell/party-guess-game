@@ -10,7 +10,7 @@ import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
 import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { Pix } from '../ui/Badge.tsx';
+import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
@@ -26,7 +26,7 @@ const INTRO_MS = 2500;
 function Clock({ endsAt }: { endsAt: number }) {
   const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
   return (
-    <Txt size={24} c={secs <= 10 ? C.pinkText : C.gold} lines={1}>
+    <Txt f="m" size={18} c={secs <= 10 ? C.down : C.link} lines={1}>
       {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
     </Txt>
   );
@@ -47,7 +47,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
   const intro = !useAfter(introLeft);
   useEffect(() => {
-    feel('whoosh');
+    feel('move');
   }, []);
 
   const pick = (i: number) => {
@@ -75,14 +75,14 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   if (intro) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
-      <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
         <Enter y={-60}>
-          <Txt f="m" size={34}>
+          <Txt f="m" size={26}>
             {t('Round {n}', { n: s.round })}
           </Txt>
         </Enter>
         <Enter delay={150} scale={2.6} spring={POP}>
-          <Txt f="l" size={130} c={C.gold}>
+          <Txt f="l" size={120} c={C.action}>
             {ROUND_MULTIPLIER[s.round - 1]}x
           </Txt>
         </Enter>
@@ -92,7 +92,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
           </Txt>
         </Enter>
         <Enter delay={560} y={30}>
-          <Txt size={23} c={C.dim} center>
+          <Txt size={17} c={C.dim} center>
             {blurb}
           </Txt>
         </Enter>
@@ -102,18 +102,18 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
 
   if (!current) {
     return (
-      <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <Screen title={t('Round {n}', { n: s.round })} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <Enter scale={2.4} turn={-25} spring={POP}>
-          <Pix name="lock" px={10} c={C.gold} />
+          <Icon name="lock" size={96} c={C.action} />
         </Enter>
         <Enter delay={120} y={24}>
-          <Txt f="m" size={36} center>
+          <Txt f="m" size={26} center>
             {t('You’re locked in')}
           </Txt>
         </Enter>
         {waiting.length > 0 && (
           <>
-            <Txt size={23} center>
+            <Txt size={17} center>
               {t('Waiting on {names}', { names: waiting.map((p) => p.name).join(', ') })}
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
@@ -139,16 +139,16 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       left={
-        <Txt size={24} c={C.dim} lines={1}>
-          {t('Pick')} <Txt size={24}>{mine.length - todo.length + 1}/{mine.length}</Txt>
+        <Txt size={17} c={C.dim} lines={1}>
+          {t('Pick')} <Txt size={17}>{mine.length - todo.length + 1}/{mine.length}</Txt>
         </Txt>
       }
       right={clock}
-      style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 0, gap: 6 }}
+      style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 0, gap: 10 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
-          cut={['bl', 'br']}
+         
           onPress={lock}
           busy={busy}
           disabled={page === null}

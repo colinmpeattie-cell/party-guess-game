@@ -21,7 +21,7 @@ import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, GUTTER, INK, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { feel } from '../fx/feedback.ts';
@@ -78,7 +78,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   if (removed) {
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
-        <Txt f="m" size={32} center>
+        <Txt f="m" size={24} center>
           {t('The host removed you from this room')}
         </Txt>
         <Button title={t('Back to home')} onPress={leave} />
@@ -92,7 +92,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       scroll
-      left={<Txt size={24}>{t('Lobby')}</Txt>}
+      title={t('Lobby')}
       right={<BarLink title={t('Leave')} onPress={leave} />}
       style={{ gap: 14 }}
       footer={
@@ -103,33 +103,33 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                 {note}
               </Txt>
             )}
-            <Button title={t('Start game')} cut={['bl', 'br']} onPress={start} disabled={!!err || missing > 0} busy={busy} />
+            <Button title={t('Start game')} onPress={start} disabled={!!err || missing > 0} busy={busy} />
           </>
         ) : (
-          <Txt size={24} center style={{ paddingVertical: 14 }}>
+          <Txt size={17} center style={{ paddingVertical: 14 }}>
             {t('Waiting for the host to start…')}
           </Txt>
         )
       }
     >
       <Enter y={-50}>
-        <Plate face={C.inset} edge="#0B434B" cut={['tl', 'tr']} inner={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
+        <Plate inner={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12, gap: 12 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Txt c={C.dim}>{t('Room code')}</Txt>
-            <Txt f="l" size={58} lines={1} style={{ letterSpacing: 6 }}>
+            <Txt f="l" size={44} lines={1} style={{ letterSpacing: 6 }}>
               {s.code}
             </Txt>
-            <Txt size={18} c={C.dim}>
+            <Txt size={15} c={C.dim}>
               {t('Friends tap Join and type the code, or scan this.')}
             </Txt>
           </View>
-          <View style={{ backgroundColor: C.text, padding: 8, borderRadius: 3 }}>
-            <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
+          <View style={{ backgroundColor: C.surface }}>
+            <QRCode value={joinUrl} size={104} color={C.ink} backgroundColor={C.surface} />
           </View>
         </Plate>
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-          <Button title={t('Invite friends')} kind="secondary" small cut={['bl']} style={{ flex: 1 }} onPress={() => invite(s.code)} />
-          <Button title={t('How to play')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => router.push('/how')} />
+          <Button title={t('Invite friends')} kind="secondary" small style={{ flex: 1 }} onPress={() => invite(s.code)} />
+          <Button title={t('How to play')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/how')} />
         </View>
       </Enter>
 
@@ -146,10 +146,10 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       {isHost && (
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Txt size={26} shadow>
+            <Txt f="m" size={20}>
               {t('Categories')}
             </Txt>
-            <Button title={t('Select')} kind="amber" small style={{ minWidth: 112 }} onPress={() => router.push('/categories')} />
+            <Button title={t('Select')} kind="secondary" small style={{ minWidth: 112 }} onPress={() => router.push('/categories')} />
           </View>
           {playing.length > 0 && (
             <Tap onPress={() => router.push('/categories')} accessibilityLabel={t('Categories')} style={{ flexDirection: 'row', gap: 8 }}>
@@ -164,10 +164,10 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       )}
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt size={26} shadow>
+        <Txt f="m" size={20}>
           {t('Players')}
         </Txt>
-        <Txt size={24} c={C.gold}>
+        <Txt size={17} c={C.link}>
           {s.players.length}/{max}
         </Txt>
       </View>
@@ -181,12 +181,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                 onPress={() => removeAsk(p.id, p.name)}
                 style={{ alignItems: 'center', gap: 3, opacity: p.away ? 0.5 : 1 }}
               >
-                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.text : undefined} />
-                <Txt lines={1} c={p.id === game.playerId ? C.gold : C.text} center style={{ maxWidth: '96%' }}>
+                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.action : undefined} />
+                <Txt f="m" size={16} lines={1} c={p.id === game.playerId ? C.link : C.ink} center style={{ maxWidth: '96%' }}>
                   {p.name}
                 </Txt>
                 {(p.isHost || p.away) && (
-                  <Txt size={18} c={C.dim}>
+                  <Txt size={15} c={C.dim}>
                     {p.away ? t('AWAY') : t('HOST')}
                   </Txt>
                 )}
@@ -196,7 +196,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         ))}
       </View>
       {isHost && s.players.length > 1 && (
-        <Txt size={18} c={C.dim} center>
+        <Txt size={15} c={C.dim} center>
           {t('Tap someone to remove them')}
         </Txt>
       )}

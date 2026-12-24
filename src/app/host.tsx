@@ -7,11 +7,12 @@ import { createOnline } from '../backend/online.ts';
 import { TESTING, createTestRoom } from '../backend/testRoom.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
+import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { AVATAR_COLORS, C, GUTTER, MAX_W } from '../ui/theme.ts';
-import { Txt, fitSize } from '../ui/Txt.tsx';
+import { Txt } from '../ui/Txt.tsx';
 import { Tap } from '../ui/Tap.tsx';
 import { Bump, Enter } from '../ui/motion.tsx';
 
@@ -19,8 +20,6 @@ export default function Host() {
   const { test } = useLocalSearchParams<{ test?: string }>();
   const [mode, setMode] = useState<Mode>('party');
   const [busy, setBusy] = useState(false);
-  const { width } = useWindowDimensions();
-  const title = t('Host a game');
 
   const create = async (fakes = Number(test) || 0) => {
     const profile = await loadProfile();
@@ -42,20 +41,16 @@ export default function Host() {
   return (
     <Screen
       back
+      title={t('Host a game')}
       style={{ gap: 12, paddingTop: 18 }}
       footer={
         <View style={{ gap: 8 }}>
           {/* Only in test builds, so one person can try a whole game. */}
-          {TESTING && !test && <Button title="Play with fake players" kind="go" small onPress={() => create(3)} busy={busy} />}
-          <Button title={t('Create room')} cut={['bl', 'br']} onPress={() => create()} busy={busy} />
+          {TESTING && !test && <Button title="Play with fake players" kind="secondary" small onPress={() => create(3)} busy={busy} />}
+          <Button title={t('Create room')} onPress={() => create()} busy={busy} />
         </View>
       }
     >
-      <Enter y={-30}>
-        <Txt f="l" size={fitSize(title, Math.min(width, MAX_W) - 2 * GUTTER, 1, 42)} center lines={1} style={{ marginBottom: 6 }}>
-          {title}
-        </Txt>
-      </Enter>
       <ModeCard from={-1} label={t('Party')} sub={t('3 to 8 players')} icons={['trex', 'flamingo', 'panda', 'robot']} on={mode === 'party'} onPress={() => setMode('party')} />
       <ModeCard from={1} label={t('Duos')} sub={t('2 players')} icons={['cat', 'shark']} on={mode === 'duos'} onPress={() => setMode('duos')} />
     </Screen>
@@ -69,7 +64,7 @@ function ModeCard({ from, label, sub, icons, on, onPress }: { /** The side it sl
   return (
     <Enter x={from * width} delay={from > 0 ? 90 : 0} style={{ flex: 1, maxHeight: 340 }}>
       <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} squeeze={0.97} style={{ flex: 1 }}>
-        <Plate face={on ? C.sky : C.plate} cut={['tl', 'br']} style={{ flex: 1 }} inner={{ alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 }}>
+        <Plate ring={on ? C.action : undefined} style={{ flex: 1 }} inner={{ alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 }}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {icons.map((k, i) => (
               // The icons jump one after the other when this one is chosen.
@@ -79,10 +74,15 @@ function ModeCard({ from, label, sub, icons, on, onPress }: { /** The side it sl
             ))}
           </View>
           <View style={{ alignItems: 'center' }}>
-            <Txt f="l" size={42} c={on ? C.ink : C.text} shadow={!on} center lines={1}>
+            {on && (
+              <View style={{ position: 'absolute', right: -42, top: 2 }}>
+                <Badge name="tick" face={C.action} size={32} />
+              </View>
+            )}
+            <Txt f="l" size={32} c={on ? C.link : C.ink} center lines={1}>
               {label}
             </Txt>
-            <Txt size={24} c={on ? '#0A3A5C' : C.dim} center lines={1}>
+            <Txt size={17} c={C.dim} center lines={1}>
               {sub}
             </Txt>
           </View>

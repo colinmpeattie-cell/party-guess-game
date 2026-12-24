@@ -5,9 +5,10 @@ import type { OptionArt } from '../game/content.ts';
 import { OptionCard } from './OptionCard.tsx';
 import { Enter, LAND, POP } from './motion.tsx';
 import { useFeelAt } from './Tap.tsx';
+import { Badge } from './Badge.tsx';
 import { C } from './theme.ts';
 
-const GAP = 7;
+const GAP = 10;
 
 /**
  * The four options as a 2x2 grid that fills the space it is given: cards get
@@ -27,7 +28,7 @@ export function OptionGrid({
   disabled?: boolean;
   dimOthers?: boolean;
 }) {
-  useFeelAt('deal', 60);
+  useFeelAt('land', 60);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const w = Math.floor((box.w - GAP) / 2);
   const h = Math.floor((box.h - GAP) / 2);
@@ -38,10 +39,15 @@ export function OptionGrid({
           {options.map((o, i) => (
             // Dealt out from the bottom middle, one after the other.
             <Enter key={i} delay={i * 80} x={(i % 2 ? -0.5 : 0.5) * w} y={box.h * (i < 2 ? 1 : 0.6)} scale={0.7} turn={i % 2 ? 16 : -16}>
-              <Pressable onPress={() => onPick(i)} disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label}>
+              <Pressable onPress={() => onPick(i)} disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: selected === i, disabled }}>
                 {({ pressed }) => (
                   <Lift picked={selected === i} aside={!!dimOthers && selected !== i} pressed={pressed}>
-                    <OptionCard art={o} slot={i} size={w} height={h} highlight={selected === i ? C.text : undefined} />
+                    <OptionCard art={o} slot={i} size={w} height={h} ring={selected === i ? C.action : undefined} />
+                    {selected === i && (
+                      <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 10, right: 10 }}>
+                        <Badge name="tick" face={C.action} size={36} />
+                      </Enter>
+                    )}
                   </Lift>
                 )}
               </Pressable>

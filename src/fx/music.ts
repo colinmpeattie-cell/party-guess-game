@@ -1,4 +1,4 @@
-// Background music: one looping track at a time, faded in and out.
+// Background music: one looping track at a time, faded in and out, and a tune per question that keeps to its timer.
 // The files are WAV on purpose. MP3 and AAC add a short silence at the loop point.
 
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
@@ -7,9 +7,16 @@ import { fxSettings } from './feedback.ts';
 // `level` keeps the music under the sound effects.
 const TRACKS = {
   home: { src: require('../../assets/music/home.wav'), level: 0.4 },
-  game: { src: require('../../assets/music/game.wav'), level: 0.3 },
 };
 export type Track = keyof typeof TRACKS;
+
+/** One tune per timer length, in seconds. Each ends dead on zero, when the bomb goes off. */
+const TIMED: Record<number, number> = {
+  8: require('../../assets/music/q8.wav'),
+  7: require('../../assets/music/q7.wav'),
+  5: require('../../assets/music/q5.wav'),
+};
+const TIMED_LEVEL = 0.35;
 
 const STEP_MS = 50;
 const FADE_MS = 500;
@@ -63,4 +70,29 @@ function step() {
     clearInterval(timer);
     timer = null;
   }
+}
+
+let timed: AudioPlayer | null = null;
+
+/** Plays the tune for a timer of `seconds`, starting `into` seconds in for a phone that joins late. */
+export function startTimed(seconds: number, into: number) {
+  stopTimed();
+  const src = TIMED[seconds];
+  if (!src || !fxSettings.music) return;
+  try {
+    timed = createAudioPlayer(src);
+    timed.volume = TIMED_LEVEL;
+    if (into > 0.15) timed.seekTo(into).catch(() => {});
+    timed.play();
+  } catch (e) {
+    console.warn('music load failed', seconds, e);
+  }
+}
+
+/** Cuts the tune off at once, such as when everyone has answered. */
+export function stopTimed() {
+  try {
+    timed?.remove();
+  } catch {}
+  timed = null;
 }

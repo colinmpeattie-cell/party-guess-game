@@ -6,7 +6,7 @@ import type { Player } from '../game/types.ts';
 import { BIG_FALL, FIRE_STREAK, calloutFor, calloutText, standings } from '../game/highlights.ts';
 import { CRASH_MS } from '../fx/feedback.ts';
 import { Avatar } from './Avatar.tsx';
-import { Pix } from './Badge.tsx';
+import { Icon } from './Badge.tsx';
 import { Confetti } from './Confetti.tsx';
 import { Fire } from './Fire.tsx';
 import { Plate } from './Plate.tsx';
@@ -15,7 +15,7 @@ import { Enter, LAND, POP, useAfter, useCountUp } from './motion.tsx';
 import { useFeelAt } from './Tap.tsx';
 import { C } from './theme.ts';
 
-const GAP = 5;
+const GAP = 6;
 
 // The order things happen in: rows arrive, points land and count up, rows trade places, then the news.
 const COUNT_AT = 450;
@@ -56,15 +56,15 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const score = useCountUp(animate ? p.score - p.lastDelta : p.score, p.score, COUNT_AT + 150, 550);
   const moved = first ? 0 : p.prevRank - p.rank;
   const up = moved > 0;
-  const big = Math.min(1.3, h / 58);
+  const big = Math.min(1.15, h / 58);
   const hot = animate && p.streak >= FIRE_STREAK && !p.away;
   // The row catches fire once the points for this answer have landed. An older streak is already burning.
   const lit = useAfter(p.streak === FIRE_STREAK && p.lastDelta > 0 ? LIGHT_AT : 0) && hot;
   const flames = Math.min(1, h / 78);
   const streak = p.streak >= 2 && !p.away && (
-    <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Pix name="flame" px={h < 54 ? 1.6 : 2} c={C.amber} />
-      <Txt size={18} c={C.gold} lines={1}>
+    <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
+      <Icon name="flame" size={h < 54 ? 16 : 18} c={C.heat} />
+      <Txt f="m" size={15} c={C.heatText} lines={1}>
         {h < 54 ? `x${p.streak}` : t('{n} in a row', { n: p.streak })}
       </Txt>
     </Enter>
@@ -74,55 +74,55 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
     <Animated.View style={[{ zIndex: move === 'crash' ? 2 : move === 'jump' ? 1 : 0 }, moving]}>
       <Arrive on={animate} delay={(i + from) * 45}>
         {lit && (
-          <View style={{ position: 'absolute', left: 5, right: 5, bottom: h - 7 }}>
+          <View style={{ position: 'absolute', left: 5, right: 5, bottom: h - 14 }}>
             <Fire size={flames} flip={i % 2 === 1} />
           </View>
         )}
         <Plate
-          face={lit ? C.ember : me ? C.cardHi : C.card}
-          edge={me ? C.sky : lit ? C.flame : C.edge}
-          cut={['tl', 'br']}
-          slice={11}
-          depth={6}
+          face={lit ? C.heatSoft : C.surface}
+          ring={me ? C.action : undefined}
           style={{ height: h }}
-          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 12 }}
+          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, overflow: 'hidden', borderRadius: 22 }}
         >
           {lit && (
-            <View style={{ position: 'absolute', left: 3, right: 12, bottom: 0, opacity: 0.45 }}>
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0.22 }}>
               <Fire size={flames * 0.7} flip={i % 2 === 0} />
             </View>
           )}
-          <Txt f="m" size={27 * big} c={placed && p.rank === 1 ? C.gold : C.text} center style={{ width: 32 * big }}>
+          <Txt f="m" size={22 * big} c={placed && p.rank === 1 ? C.link : C.ink} center style={{ width: 32 * big }}>
             {placed ? p.rank : first ? '-' : p.prevRank}
           </Txt>
-          <Avatar avatar={p.avatar} size={h - 13} />
+          <Avatar avatar={p.avatar} size={h - 16} />
           <View style={{ flex: 1, marginLeft: 10, flexDirection: h < 54 ? 'row' : 'column', alignItems: h < 54 ? 'center' : 'flex-start', columnGap: 6 }}>
-            <Txt size={23 * big} lines={1} style={{ flexShrink: 1 }}>
+            <Txt f="m" size={18 * big} lines={1} style={{ flexShrink: 1 }}>
               {p.name}
-              <Txt size={18} c={C.dim}>
+              <Txt size={15} c={C.dim}>
                 {p.away ? t(' · away') : ''}
               </Txt>
             </Txt>
             {streak}
           </View>
-          {animate && moved !== 0 && placed && (
-            <Enter y={up ? 14 : -14} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 8 }}>
-              <Pix name={up ? 'up' : 'down'} px={1.6} c={up ? C.lime : C.pinkText} />
-              <Txt c={up ? C.lime : C.pinkText}>{Math.abs(moved)}</Txt>
-            </Enter>
-          )}
-          {animate && p.lastDelta > 0 && (
-            <Enter delay={COUNT_AT} scale={1.9} spring={POP} style={{ marginRight: 8 }}>
-              <Txt c={C.lime} size={21 * big}>
-                +{p.lastDelta.toLocaleString()}
-              </Txt>
-            </Enter>
-          )}
-          <Txt size={23 * big} style={{ minWidth: 58 * big, textAlign: 'right' }}>
+          {/* One over the other on tall rows, so a streak and a big score both fit on a narrow phone. */}
+          <View style={{ flexDirection: h < 54 ? 'row' : 'column-reverse', alignItems: h < 54 ? 'center' : 'flex-end', columnGap: 8, marginHorizontal: 8 }}>
+            {animate && moved !== 0 && placed && (
+              <Enter y={up ? 14 : -14} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon name={up ? 'up' : 'down'} size={18} c={up ? C.up : C.down} weight={3.6} />
+                <Txt f="m" size={16} c={up ? C.up : C.down}>{Math.abs(moved)}</Txt>
+              </Enter>
+            )}
+            {animate && p.lastDelta > 0 && (
+              <Enter delay={COUNT_AT} scale={1.9} spring={POP}>
+                <Txt f="m" c={C.up} size={16 * big}>
+                  +{p.lastDelta.toLocaleString()}
+                </Txt>
+              </Enter>
+            )}
+          </View>
+          <Txt f="m" size={18 * big} style={{ minWidth: 54 * big, textAlign: 'right' }}>
             {score.toLocaleString()}
           </Txt>
         </Plate>
-        {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.cardHi, C.plate, C.pink, C.dim]} />}
+        {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.soft, C.line, C.dim]} />}
       </Arrive>
     </Animated.View>
   );
@@ -149,7 +149,7 @@ export function Leaderboard({
   showCallout?: boolean;
 }) {
   const { width, height } = useWindowDimensions();
-  useFeelAt('count', COUNT_AT + 150, animate && players.some((p) => p.lastDelta > 0));
+  useFeelAt('points', COUNT_AT + 150, animate && players.some((p) => p.lastDelta > 0));
   // Eight players have to fit without scrolling, on the smallest phone too. During a game, fewer get taller rows.
   const small = height < 700;
   const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);
@@ -173,8 +173,8 @@ export function Leaderboard({
     <Animated.View style={[{ width: '100%', gap: GAP }, knocked]}>
       {callout && (
         <Enter delay={newsAt} scale={0.6} spring={POP} style={{ marginBottom: 4 }}>
-          <Plate face={C.pink} cut={['tl', 'tr']} inner={{ paddingVertical: 7, paddingHorizontal: 12 }}>
-            <Txt f="m" size={fitSize(text, Math.min(width, 520) - 60, 1, 27)} c={C.ink} shadow={false} center lines={1}>
+          <Plate face={C.yellow} inner={{ paddingVertical: 6, paddingHorizontal: 12 }}>
+            <Txt f="m" size={fitSize(text, Math.min(width, 520) - 60, 1, 20)} center lines={1}>
               {text}
             </Txt>
           </Plate>

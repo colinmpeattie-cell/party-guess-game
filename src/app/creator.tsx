@@ -31,10 +31,7 @@ export default function Creator() {
   };
 
   return (
-    <Screen back scroll style={{ gap: 14 }} footer={<Button title={t('Save')} cut={['bl', 'br']} onPress={save} disabled={code.trim().length < 3} busy={busy} />}>
-      <Txt f="m" size={34} center>
-        {t('Creator code')}
-      </Txt>
+    <Screen back title={t('Creator code')} scroll style={{ gap: 14 }} footer={<Button title={t('Save')} onPress={save} disabled={code.trim().length < 3} busy={busy} />}>
       <Txt center>{t('Found 4cast through a creator? Type their code so they get the credit.')}</Txt>
       <Field value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())} accessibilityLabel={t('Creator code')} maxLength={16} autoCapitalize="characters" autoCorrect={false} autoFocus big style={{ textAlign: 'center' }} />
       {!!saved && (

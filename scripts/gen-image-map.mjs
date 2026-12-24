@@ -9,10 +9,10 @@ const lines = [];
 const scenes = [];
 for (const deck of readdirSync(root).sort()) {
   for (const file of readdirSync(join(root, deck)).sort()) {
-    if (!file.endsWith('.png')) continue;
-    // "x.scene.png" is a full view that runs to the card's edges; "x.png" is a cut-out.
-    const key = `${deck}/${file.replace(/(\.scene)?\.png$/, '')}`;
-    if (file.endsWith('.scene.png')) scenes.push(key);
+    if (!file.endsWith('.webp')) continue;
+    // "x.scene.webp" is a full view that runs to the card's edges; "x.webp" is a cut-out.
+    const key = `${deck}/${file.replace(/(\.scene)?\.webp$/, '')}`;
+    if (file.endsWith('.scene.webp')) scenes.push(key);
     lines.push(`  '${key}': require('../../${root}/${deck}/${file}'),`);
   }
 }

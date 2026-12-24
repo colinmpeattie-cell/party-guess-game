@@ -1,10 +1,10 @@
-"""Makes the cut-out masks pixelate.py needs, with the open U2-Net or IS-Net model from rembg.
+"""Makes the cut-out masks cutout.py needs, with the open U2-Net or IS-Net model from rembg.
 
     python3 scripts/art/matte.py MODEL.onnx SOURCE_DIR MASK_DIR [deck/item ...]
 
 Models: https://github.com/danielgatis/rembg/releases (u2net.onnx suits most pictures,
 isnet-general-use.onnx suits thin or busy ones). For a view with no single subject, use an
-all-black mask: pixelate.py then keeps the middle of the picture as a postcard.
+all-black mask: cutout.py then keeps the middle of the picture as a postcard.
 """
 import glob, os, sys
 import cv2, numpy as np, onnxruntime as ort

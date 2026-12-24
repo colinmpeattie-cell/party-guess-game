@@ -55,7 +55,7 @@ export default function Settings() {
     ]);
 
   return (
-    <Screen scroll back right={t('Settings')} style={{ gap: 18 }}>
+    <Screen scroll back title={t('Settings')} style={{ gap: 18 }}>
       <Row
         title={profile?.name ?? t('Make your player')}
         sub={t('Your name and character')}
@@ -93,7 +93,7 @@ export default function Settings() {
         <Row title={t('Terms of use')} onPress={() => open(TERMS_URL)} />
       </Group>
 
-      <Txt size={18} c={C.dim} center>
+      <Txt size={15} c={C.dim} center>
         {`4cast ${Constants.expoConfig?.version ?? ''}`}
       </Txt>
     </Screen>

@@ -12,9 +12,7 @@ import { loadLang, useLang } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { Jersey10_400Regular } from '@expo-google-fonts/jersey-10';
-import { Jersey15_400Regular } from '@expo-google-fonts/jersey-15';
-import { Jersey25_400Regular } from '@expo-google-fonts/jersey-25';
+import { Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -22,7 +20,7 @@ export default function RootLayout() {
   // Changing language remounts every screen so all text switches at once.
   const lang = useLang();
   useMusic();
-  const [fontsLoaded, fontError] = useFonts({ Jersey10_400Regular, Jersey15_400Regular, Jersey25_400Regular });
+  const [fontsLoaded, fontError] = useFonts({ Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   const ready = fontsLoaded || !!fontError;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -40,8 +38,7 @@ export default function RootLayout() {
   if (!ready) return null;
   return (
     <>
-      {/* Hidden, so the top bar can use the space beside the camera. */}
-      <StatusBar style="light" hidden />
+      <StatusBar style="dark" />
       <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
         <Stack.Screen name="room" options={{ gestureEnabled: false }} />
       </Stack>

@@ -1,9 +1,9 @@
 import { Text, View } from 'react-native';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
-import { Badge, Pix } from './Badge.tsx';
+import { Badge } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
-import { C, CARDS, CREAM, F, INK } from './theme.ts';
+import { C, F } from './theme.ts';
 import { Enter, POP } from './motion.tsx';
 import { Tap } from './Tap.tsx';
 
@@ -35,7 +35,7 @@ const SWATCHES = ['colors/sky', 'colors/hotpink', 'colors/yellow', 'colors/lime'
 
 export const coverArt = (category: string): OptionArt | undefined => optionArt(COVERS[category] ?? '');
 
-/** A small instant photo: a picture on a bright stage with the name on the white strip. */
+/** A category or answer to choose: its picture on a bright rounded card, with the name below. */
 export function Cover({
   title,
   art,
@@ -53,7 +53,7 @@ export function Cover({
   art?: OptionArt;
   slot: number;
   width: number;
-  /** Picked: gold frame and a check. */
+  /** Picked: a blue ring and a check. */
   on?: boolean;
   locked?: boolean;
   /** Switched off: faded. */
@@ -63,14 +63,14 @@ export function Cover({
   /** Its place in a group that deals in one after the other. Leave out to just be there. */
   order?: number;
 }) {
-  const edge = Math.round(width * 0.05);
-  const inner = width - edge * 2;
   // A long name goes on two lines instead of shrinking until it can't be read.
-  const one = labelSize(title, inner, width * 0.17);
+  const max = Math.min(17, Math.max(13, width * 0.15));
+  const one = labelSize(title, width - 4, max);
   const longest = Math.max(...title.split(' ').map((w) => w.length));
-  const two = one < width * 0.145 && title.includes(' ');
-  const size = Math.round(two ? Math.min(width * 0.145, inner / (longest * 0.46)) : one);
-  const photo = (
+  const two = one < max * 0.86 && title.includes(' ');
+  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.58)) : one;
+  const radius = Math.min(20, width * 0.18);
+  const card = (
     <Tap
       onPress={onPress}
       onLongPress={onLongPress}
@@ -78,50 +78,43 @@ export function Cover({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected: !!on }}
-      style={{ width, backgroundColor: on ? C.gold : CREAM, borderRadius: 2, padding: edge, borderBottomWidth: 4, borderBottomColor: on ? C.bronze : '#C9B994', opacity: off ? 0.35 : 1 }}
+      style={{ width, opacity: off ? 0.4 : 1, gap: 4 }}
     >
-      <View style={{ width: inner, height: inner, overflow: 'hidden', backgroundColor: INK }}>
+      <View style={{ width, height: width, borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden' }}>
         {art ? (
-          <StageBox art={art} slot={slot} />
+          <Stage art={art} slot={slot} />
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
             {SWATCHES.map((k) => {
               const s = optionArt(k);
-              return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : INK }} />;
+              return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : C.ink }} />;
             })}
           </View>
         )}
-        {locked && (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(3,27,33,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-            <Pix name="lock" px={inner / 26} c={C.gold} />
-          </View>
-        )}
-        {on && (
-          <Enter scale={0.2} turn={-50} spring={POP} style={{ position: 'absolute', top: 3, right: 3 }}>
-            <Badge name="tick" face={C.lime} />
-          </Enter>
-        )}
+        {on && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 4, borderColor: C.action, borderRadius: radius, borderCurve: 'continuous' }} />}
       </View>
-      <View style={{ height: Math.max(20, Math.round(width * 0.3)), justifyContent: 'center' }}>
-        <Text style={{ color: INK, fontFamily: F.s, textAlign: 'center', fontSize: size, lineHeight: size }} numberOfLines={two ? 2 : 1}>
+      {locked && (
+        <View style={{ position: 'absolute', top: 6, left: 6 }}>
+          <Badge name="lock" face={C.ink} size={28} />
+        </View>
+      )}
+      {on && (
+        <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 6, right: 6 }}>
+          <Badge name="tick" face={C.action} size={28} />
+        </Enter>
+      )}
+      <View style={{ minHeight: 34 }}>
+        <Text style={{ color: C.ink, fontFamily: F.m, textAlign: 'center', fontSize: size, lineHeight: size * 1.18 }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
           {title}
         </Text>
       </View>
     </Tap>
   );
-  if (order === undefined) return photo;
+  if (order === undefined) return card;
   return (
-    <Enter delay={Math.min(order, 14) * 30} y={44} scale={0.75} turn={order % 2 ? 7 : -7}>
-      {photo}
+    <Enter delay={Math.min(order, 14) * 30} y={44} scale={0.75}>
+      {card}
     </Enter>
-  );
-}
-
-function StageBox({ art, slot }: { art: OptionArt; slot: number }) {
-  return (
-    <View style={{ flex: 1, backgroundColor: CARDS[slot % 4]!.bg }}>
-      <Stage art={art} slot={slot} />
-    </View>
   );
 }
 

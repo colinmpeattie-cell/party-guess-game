@@ -44,10 +44,7 @@ export default function Decks() {
   const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
 
   return (
-    <Screen scroll back style={{ gap: 12 }}>
-      <Txt f="m" size={34} center>
-        {t('Your packs')}
-      </Txt>
+    <Screen scroll back title={t('Your packs')} style={{ gap: 12 }}>
       <Txt c={C.dim}>{t('Mix any of our pictures into a pack of your own. Free, and everyone in the room can play it.')}</Txt>
       <Button title={t('Build a pack')} onPress={() => router.push('/pack-edit')} />
       {packs.length > 0 && (
@@ -69,17 +66,17 @@ export default function Decks() {
           <Txt c={C.dim}>{t('Tap a pack to edit it. Hold to delete it.')}</Txt>
         </>
       )}
-      <Txt f="m" size={34} center style={{ marginTop: 14 }}>
+      <Txt f="m" size={20} style={{ marginTop: 14 }}>
         {t('Photo decks')}
       </Txt>
       <Txt c={C.dim}>{t("Make a deck from your own photos: inside jokes, your friends' faces, your favorite spots. Turn it on in the lobby to play it.")}</Txt>
 
       {!canMakeCustomDecks(owned) ? (
-        <Plate cut={['tl', 'br']} inner={{ padding: 14, gap: 10 }}>
-          <Txt size={23} center>
+        <Plate inner={{ padding: 14, gap: 10 }}>
+          <Txt size={17} center>
             {t('Custom photo decks come with 4cast+.')}
           </Txt>
-          <Button title={t('See 4cast+')} kind="amber" onPress={() => router.push('/shop')} />
+          <Button title={t('See 4cast+')} onPress={() => router.push('/shop')} />
         </Plate>
       ) : (
         <Button title={t('New deck')} kind="secondary" onPress={() => router.push('/deck-edit')} />
@@ -87,22 +84,22 @@ export default function Decks() {
 
       {decks.map((d) => (
         <Tap key={d.id} onPress={() => canMakeCustomDecks(owned) && router.push({ pathname: '/deck-edit', params: { id: d.id } })} onLongPress={() => remove(d)}>
-          <Plate cut={['tl', 'br']} inner={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 68, height: 68, flexDirection: 'row', flexWrap: 'wrap', borderWidth: 4, borderColor: C.text }}>
+          <Plate inner={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 68, height: 68, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 16, overflow: 'hidden' }}>
               {(thumbs.get(d.id) ?? []).map((uri, i) => (
-                <Image key={i} source={{ uri }} style={{ width: 30, height: 30 }} contentFit="cover" />
+                <Image key={i} source={{ uri }} style={{ width: 34, height: 34 }} contentFit="cover" />
               ))}
             </View>
             <View style={{ flex: 1, gap: 3 }}>
-              <Txt size={25} lines={1}>
+              <Txt f="m" size={18} lines={1}>
                 {d.name}
               </Txt>
-              <Txt size={18} c={C.dim}>
+              <Txt size={15} c={C.dim}>
                 {t('{n} photos', { n: d.items.length })} · {d.shared ? t('works in online rooms') : t('this phone only')}
               </Txt>
             </View>
             <Tap onPress={() => remove(d)} hitSlop={10} accessibilityLabel={t('Delete "{name}"?', { name: d.name })}>
-              <Badge name="cross" face={C.pink} size={30} />
+              <Badge name="cross" face={C.down} size={30} />
             </Tap>
           </Plate>
         </Tap>

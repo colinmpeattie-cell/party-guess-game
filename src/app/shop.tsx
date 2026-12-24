@@ -1,7 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import {
   FALLBACK_PRICES,
@@ -21,29 +20,30 @@ import { optionArt, type OptionArt } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
 import { Cover, coverArt } from '../ui/Cover.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
+import { Logo } from '../ui/Logo.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
-import { C, CARDS, GUTTER, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', 'No ads for anyone in your room'];
 
 /** One thing to buy: a picture, what it is, and its price. */
 function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
   return (
-    <Plate cut={['tl', 'br']} inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 60, height: 60, backgroundColor: art ? CARDS[slot % 4]!.bg : undefined, borderWidth: art ? 3 : 0, borderColor: C.text }}>
-        {art ? <Stage art={art} slot={slot} /> : <Image source={require('../../assets/ui/bomb-0.png')} style={{ flex: 1 }} contentFit="contain" />}
+    <Plate inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ width: 60, height: 60, borderRadius: 14, overflow: 'hidden' }}>
+        {art ? <Stage art={art} slot={slot} /> : <Logo size={60} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt size={24} lines={1}>
+        <Txt f="m" size={18} lines={1}>
           {title}
         </Txt>
-        <Txt size={18} c={C.dim}>
+        <Txt size={15} c={C.dim}>
           {sub}
         </Txt>
       </View>
-      {owned ? <Txt c={C.lime}>{owned}</Txt> : <Button title={price} kind="amber" small onPress={onBuy} busy={busy} style={{ minWidth: 86 }} />}
+      {owned ? <Txt f="m" size={16} c={C.up}>{owned}</Txt> : <Button title={price} small onPress={onBuy} busy={busy} style={{ minWidth: 86 }} />}
     </Plate>
   );
 }
@@ -74,9 +74,9 @@ export default function Shop() {
   const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER - 28 - 20) / 3);
 
   return (
-    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} right="4cast+" style={{ gap: 8 }}>
-      <Plate cut={['tl', 'tr']} inner={{ padding: 14, gap: 12 }}>
-        <Txt f="m" size={34} center>
+    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} title="4cast+" style={{ gap: 10 }}>
+      <Plate inner={{ padding: 14, gap: 12 }}>
+        <Txt f="m" size={26} center>
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
@@ -93,14 +93,14 @@ export default function Shop() {
         </View>
         {!owned.plus && (
           <View style={{ gap: 6 }}>
-            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} cut={['tl', 'tr']} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
+            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
             {saving > 0 && (
-              <Txt c={C.lime} center>
+              <Txt c={C.up} center>
                 {t('Yearly costs {n}% less than paying monthly', { n: saving })}
               </Txt>
             )}
             <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" small onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
-            <Txt size={18} c={C.dim} center>
+            <Txt size={15} c={C.dim} center>
               {t("Cancel any time in your phone's settings.")}
             </Txt>
           </View>
@@ -116,7 +116,7 @@ export default function Shop() {
         onBuy={() => purchase(PRODUCTS.hostUnlock)}
       />
       <Item
-        art={optionArt('powers/mind')}
+        art={optionArt('sunday/crossword')}
         slot={3}
         title={t('Custom Questions')}
         sub={t('Pay once. Write your own questions for packs you build.')}
@@ -150,7 +150,7 @@ export default function Shop() {
       <Button title={t('Restore purchases')} kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', t((e as Error).message)))} />
       {!storeLive && (
         <Pressable onLongPress={resetTestPurchases}>
-          <Txt size={18} c={C.dim} center>
+          <Txt size={15} c={C.dim} center>
             {t('Test mode: nothing is charged. Long-press here to reset.')}
           </Txt>
         </Pressable>

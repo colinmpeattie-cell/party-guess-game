@@ -4,8 +4,8 @@
 //
 // Item tuple: [id, label, what the image shows]. Colors use [id, label, hex].
 // `look` says what the source picture was: 'object' (one item) or 'scene' (a
-// small diorama-like place). The pixel art made from it (scripts/art) lives in
-// assets/options/<deck>/<item>.png, cut out so the card's color shows behind it.
+// small diorama-like place). The card picture made from it (scripts/art/cutout.py) lives in
+// assets/options/<deck>/<item>.webp, cut out so the card's color shows behind it.
 
 /**
  * 'photo' is a custom deck: the item's third field is the photo's URL.

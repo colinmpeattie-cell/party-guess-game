@@ -84,14 +84,14 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
   const bw = box.w * w;
   const bh = box.h * h;
   const shade = { position: 'absolute', backgroundColor: 'rgba(3,27,33,0.72)' } as const;
-  const corner = { position: 'absolute', width: 26, height: 26, borderColor: C.gold } as const;
+  const corner = { position: 'absolute', width: 26, height: 26, borderColor: '#FFFFFF' } as const;
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <Screen
         left={<BarLink title={t('Cancel')} onPress={onClose} />}
-        right={t('Crop photo')}
+        title={t('Crop photo')}
         style={{ padding: 0, paddingBottom: 0, gap: 8 }}
-        footer={<Button title={t('Use this crop')} cut={['bl', 'br']} onPress={done} busy={busy} disabled={!photo} />}
+        footer={<Button title={t('Use this crop')} onPress={done} busy={busy} disabled={!photo} />}
       >
         <View
           testID="crop-area"
@@ -105,7 +105,7 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
           {/* Touches must land on the area itself, so positions are measured from its corner. */}
           <View pointerEvents="none" style={{ flex: 1, justifyContent: 'center' }}>
             {!photo || !w ? (
-              <ActivityIndicator color={C.gold} />
+              <ActivityIndicator color={C.link} />
             ) : (
               <>
                 <Image source={{ uri: photo.uri }} style={{ position: 'absolute', left, top, width: w, height: h }} contentFit="fill" />
@@ -113,7 +113,7 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
                 <View style={{ ...shade, left, top: y + bh, width: w, height: top + h - y - bh }} />
                 <View style={{ ...shade, left, top: y, width: x - left, height: bh }} />
                 <View style={{ ...shade, left: x + bw, top: y, width: left + w - x - bw, height: bh }} />
-                <View style={{ position: 'absolute', left: x, top: y, width: bw, height: bh, borderWidth: 2, borderColor: C.text }} />
+                <View style={{ position: 'absolute', left: x, top: y, width: bw, height: bh, borderWidth: 2, borderColor: '#FFFFFF' }} />
                 <View style={{ ...corner, left: x - 4, top: y - 4, borderLeftWidth: 6, borderTopWidth: 6 }} />
                 <View style={{ ...corner, left: x + bw - 22, top: y - 4, borderRightWidth: 6, borderTopWidth: 6 }} />
                 <View style={{ ...corner, left: x - 4, top: y + bh - 22, borderLeftWidth: 6, borderBottomWidth: 6 }} />
