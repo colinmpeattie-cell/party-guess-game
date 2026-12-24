@@ -19,10 +19,6 @@ export function setGame(g: GameBackend | null) {
   currentListeners.forEach((l) => l());
 }
 
-export function getGame() {
-  return current;
-}
-
 const noopSubscribe = () => () => {};
 
 export function useGame(): { game: GameBackend | null; state: RoomState | null } {

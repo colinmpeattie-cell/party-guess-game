@@ -1,6 +1,7 @@
 // Turns the decks into game questions. A question id carries the deck, the
 // prompt and the 4 options drawn for it ("dogs.adopt:golden,pug,husky,corgi"),
 // so every phone and the server agree on what was shown without storing it.
+// A question a player wrote rides along at the end ("m-1.q0:...:Who%20snores%3F").
 
 import { DECKS, PACKS, type Deck, type Prompt } from './decks.ts';
 import { getLang, t } from '../i18n/core.ts';
@@ -51,8 +52,8 @@ const custom = new Map<string, Deck>();
 export const OWN_PACK_MIN = 4;
 const isMix = (id: string): boolean => id.startsWith('m-');
 
-export function ownPackDeck(id: string, name: string, keys: readonly string[]): Deck {
-  return { id, name, look: 'mix', items: keys.map((k) => [k, k, ''] as const), prompts: CUSTOM_PROMPTS };
+export function ownPackDeck(id: string, name: string, keys: readonly string[], asks?: readonly string[]): Deck {
+  return { id, name, look: 'mix', items: keys.map((k) => [k, k, ''] as const), prompts: CUSTOM_PROMPTS, asks };
 }
 
 /** The picture behind a key like "dogs/pug", or undefined if we no longer have it. */
@@ -142,6 +143,59 @@ export const CUSTOM_PROMPTS: readonly Prompt[] = [
   { id: 'f', tier: 3, pick: 'Which one says the most about you?', guess: 'Which one says the most about {name}?' },
 ];
 
+export const MAX_ASKS = 24;
+export const MAX_ASK_LENGTH = 80;
+
+/** Tidies the questions a player typed: no blanks, repeats, stray braces or half emoji. */
+export function cleanAsks(asks: readonly string[]): string[] {
+  const tidy = asks.map((a) =>
+    Array.from(a.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim())
+      .filter((ch) => !/^[\uD800-\uDFFF]$/.test(ch))
+      .slice(0, MAX_ASK_LENGTH)
+      .join('')
+      .trim(),
+  );
+  return [...new Set(tidy.filter(Boolean))].slice(0, MAX_ASKS);
+}
+
+/**
+ * How guessers see a question the player wrote for the driver. Simple English
+ * ones are turned around ("What would you order?" becomes "What would {name}
+ * order?"). Anything else is shown as written, after the driver's name.
+ */
+export function askGuess(ask: string): string {
+  if (ask.match(/\b(you\w*|i|me|my|mine|we|our|us)\b/gi)?.length === 1) {
+    const turned = ask
+      .replace(/\b(would|could|should|can|will|did|had|if|when) you(?= )/i, '$1 {name}')
+      .replace(/\bdo you(?= )/i, (m) => (m[0] === 'D' ? 'Does {name}' : 'does {name}'))
+      .replace(/\bare you(?= )/i, (m) => (m[0] === 'A' ? 'Is {name}' : 'is {name}'))
+      .replace(/\byour(?= )/i, "{name}'s");
+    // "if you like" would need "likes", so only keep the forms that read right.
+    const odd = /\b(if|when) \{name\} (?!could|would|had|were|won|got|went|lost)/i.test(turned);
+    if (turned.includes('{name}') && !odd) return turned;
+  }
+  return t("{name}'s pick: {q}", { q: ask });
+}
+
+/** Written questions are spread over the 3 rounds in the order they were typed. */
+type Written = Prompt & { ask?: string };
+const askPrompt = (n: number, ask: string): Written => ({ id: `q${n}`, tier: ((n % 3) + 1) as Prompt['tier'], pick: ask, guess: askGuess(ask), ask });
+
+/** `mixAsks` is false when the host hasn't paid for written questions in own packs. */
+function promptsOf(deck: Deck, mixAsks: boolean): readonly Written[] {
+  const asks = deck.look === 'mix' && !mixAsks ? [] : (deck.asks ?? []);
+  return [...asks.map((a, n) => askPrompt(n, a)), ...deck.prompts];
+}
+
+function readAsk(promptId: string, text: string): Written | undefined {
+  try {
+    const ask = cleanAsks([decodeURIComponent(text)])[0];
+    return ask ? askPrompt(Number(promptId.slice(1)) || 0, ask) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function artFor(deck: Deck, itemId: string): OptionArt {
   if (deck.look === 'mix') return optionArt(itemId) ?? { kind: 'swatch', color: '#333333', label: '?' };
   const item = deck.items.find((i) => i[0] === itemId);
@@ -168,11 +222,11 @@ const UNKNOWN: Question = {
 };
 
 export function getQuestion(id: string): Question {
-  const [head, list] = id.split(':');
+  const [head, list, ask] = id.split(':');
   const [deckId, promptId] = (head ?? '').split('.');
   // Another player's own pack isn't on this phone, but its id says it all.
   const deck = deckById.get(deckId ?? '') ?? (isMix(deckId ?? '') ? ownPackDeck(deckId!, '', []) : undefined);
-  const prompt = deck?.prompts.find((p) => p.id === promptId);
+  const prompt = ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
@@ -183,8 +237,8 @@ export function getQuestion(id: string): Question {
     id,
     category: custom ? deck.name : (text?.name ?? deck.name),
     tier: prompt.tier,
-    pick: local?.[0] ?? (custom ? t(prompt.pick) : prompt.pick),
-    guess: local?.[1] ?? (custom ? t(prompt.guess) : prompt.guess),
+    pick: local?.[0] ?? (custom && !ask ? t(prompt.pick) : prompt.pick),
+    guess: local?.[1] ?? (custom && !ask ? t(prompt.guess) : prompt.guess),
     options,
   };
 }
@@ -211,7 +265,7 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-type Slot = { deck: Deck; prompt: Prompt };
+type Slot = { deck: Deck; prompt: Written };
 
 /** Options that only make sense in the US. Hosts playing in another language never draw them. */
 const US_ONLY: Record<string, readonly string[]> = { holidays: ['thanksgiving', 'july4', 'superbowl'] };
@@ -222,27 +276,29 @@ function questionId({ deck, prompt }: Slot): string {
   const labels = all.map((i) => artFor(deck, i).label);
   const distinct = all.filter((_, n) => labels.indexOf(labels[n]!) === n);
   const items = (distinct.length < 4 ? all : distinct).slice(0, 4);
-  return `${deck.id}.${prompt.id}:${items.join(',')}`;
+  return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}` : ''}`;
 }
 
 /**
- * 8 questions per round, round 1 easiest. Prefers the host's decks and prompts
+ * 8 questions per round, round 1 easiest. Questions the player wrote come first. Then it prefers the host's decks and prompts
  * nobody has seen lately, spreads each round across as many decks as it can,
  * and tops up from other decks when the chosen ones run short.
  */
-export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8): string[] {
+export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true): string[] {
   const chosen = new Set(categories.length ? categories : CATEGORIES);
   const pool = [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {
-    const all: Slot[] = pool.flatMap((deck) => deck.prompts.filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
+    const all: Slot[] = pool.flatMap((deck) => promptsOf(deck, mixAsks).filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
     const fresh = (s: Slot) => !seen.has(`${s.deck.id}.${s.prompt.id}`);
     const mine = (s: Slot) => isChosen(s.deck, chosen);
     const cat = (s: Slot) => catOf(s.deck, chosen);
     const ranked = [
-      ...shuffle(all.filter((s) => mine(s) && fresh(s))),
-      ...shuffle(all.filter((s) => mine(s) && !fresh(s))),
+      ...shuffle(all.filter((s) => s.prompt.ask && fresh(s))),
+      ...shuffle(all.filter((s) => s.prompt.ask && !fresh(s))),
+      ...shuffle(all.filter((s) => mine(s) && !s.prompt.ask && fresh(s))),
+      ...shuffle(all.filter((s) => mine(s) && !s.prompt.ask && !fresh(s))),
       ...shuffle(all.filter((s) => !mine(s) && fresh(s))),
       ...shuffle(all.filter((s) => !mine(s) && !fresh(s))),
     ];
@@ -276,10 +332,10 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
 }
 
 /** How many questions per round the chosen categories can fill on their own. */
-export function questionsAvailable(categories: readonly string[]): number {
+export function questionsAvailable(categories: readonly string[], mixAsks = true): number {
   const chosen = new Set(categories);
   const decks = [...DECKS, ...customDecks()].filter((d) => isChosen(d, chosen));
-  return Math.min(...([1, 2, 3] as const).map((t) => decks.reduce((n, d) => n + d.prompts.filter((p) => p.tier === t).length, 0)));
+  return Math.min(...([1, 2, 3] as const).map((t) => decks.reduce((n, d) => n + promptsOf(d, mixAsks).filter((p) => p.tier === t).length, 0)));
 }
 
 export function guessText(q: Question, name: string): string {

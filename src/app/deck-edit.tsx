@@ -1,13 +1,15 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Alert, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
+import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { customDecks } from '../game/content.ts';
+import { AskEditor } from '../ui/AskEditor.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
+import { Cropper } from '../ui/Cropper.tsx';
 import { Field } from '../ui/Field.tsx';
+import { Photo } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -20,6 +22,8 @@ export default function DeckEdit() {
   const tile = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 12) / 2);
   const [name, setName] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
+  const [asks, setAsks] = useState<string[]>([]);
+  const [cropping, setCropping] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -29,6 +33,7 @@ export default function DeckEdit() {
       const live = customDecks().find((x) => x.id === id);
       if (!d || !live) return;
       setName(d.name);
+      setAsks(d.asks ?? []);
       setPhotos(live.items.map((i) => ({ label: i[1], uri: i[2] })));
     });
   }, [id]);
@@ -43,7 +48,7 @@ export default function DeckEdit() {
   const save = async () => {
     setBusy(true);
     try {
-      const d = await saveCustomDeck(name, photos, id);
+      const d = await saveCustomDeck(name, photos, asks, id);
       if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so you can’t play it yet. Save it again when you are online.'));
       router.back();
     } catch (e) {
@@ -65,12 +70,18 @@ export default function DeckEdit() {
         {id ? t('Edit deck') : t('New deck')}
       </Txt>
       <Field value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} maxLength={28} big />
+      <AskEditor asks={asks} onChange={setAsks} />
       <Txt c={C.dim}>{t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Image source={{ uri: p.uri }} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }} contentFit="cover" />
+              <Pressable onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
+                <Photo uri={p.uri} />
+                <View style={{ position: 'absolute', left: 4, bottom: 4, backgroundColor: C.amber, borderWidth: 2, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 }}>
+                  <Txt c={C.ink}>{t('Crop')}</Txt>
+                </View>
+              </Pressable>
               <Tap
                 onPress={() => drop(i)}
                 hitSlop={8}
@@ -94,6 +105,17 @@ export default function DeckEdit() {
           </Tap>
         )}
       </View>
+      {cropping !== null && photos[cropping] && (
+        <Cropper
+          uri={photos[cropping].full ?? photos[cropping].uri}
+          start={photos[cropping].box}
+          onClose={() => setCropping(null)}
+          onDone={(uri, box) => {
+            setPhotos((all) => all.map((x, j) => (j === cropping ? { ...x, uri, box, full: x.full ?? x.uri } : x)));
+            setCropping(null);
+          }}
+        />
+      )}
     </Screen>
   );
 }
