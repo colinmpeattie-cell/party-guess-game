@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { customDecks } from '../game/content.ts';
@@ -76,12 +76,12 @@ export default function DeckEdit() {
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Pressable onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
+              <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
                 <Photo uri={p.uri} />
                 <View style={{ position: 'absolute', left: 4, bottom: 4, backgroundColor: C.amber, borderWidth: 2, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 }}>
                   <Txt c={C.ink}>{t('Crop')}</Txt>
                 </View>
-              </Pressable>
+              </Tap>
               <Tap
                 onPress={() => drop(i)}
                 hitSlop={8}
