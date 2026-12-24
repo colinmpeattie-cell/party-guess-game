@@ -329,4 +329,8 @@ export const UI_ES: Record<string, string> = {
   "Please change this": "Cambia esto, por favor",
   "“{text}” has a word we don’t allow, because other players will see it.": "«{text}» tiene una palabra que no permitimos, porque otros jugadores la verán.",
   "Questions": "Preguntas",
+  "This photo can’t be added": "No se puede añadir esta foto",
+  "We could not check this photo. Try another one.": "No pudimos comprobar esta foto. Prueba con otra.",
+  "It looks like it shows nudity, and other players will see it.": "Parece que muestra desnudos, y otros jugadores la verán.",
+  "Adding your own photos and questions is for players 13 and up.": "Añadir tus propias fotos y preguntas es para jugadores de 13 años o más.",
 };
