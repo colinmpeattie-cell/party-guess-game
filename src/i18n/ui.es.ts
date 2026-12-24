@@ -328,4 +328,5 @@ export const UI_ES: Record<string, string> = {
   "I agree": "Acepto",
   "Please change this": "Cambia esto, por favor",
   "“{text}” has a word we don’t allow, because other players will see it.": "«{text}» tiene una palabra que no permitimos, porque otros jugadores la verán.",
+  "Questions": "Preguntas",
 };
