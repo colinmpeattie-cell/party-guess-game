@@ -181,3 +181,42 @@ test('dogs and cats are their own categories and still part of Pets', async () =
   }
   assert.ok(petDecks.has('dogs') && petDecks.has('cats'), 'Pets alone still includes dogs and cats');
 });
+
+test('questions a player wrote come up first and travel inside the question id', async () => {
+  const { askGuess, cleanAsks } = await import('../src/game/content.ts');
+  const keys = ['dogs/pug', 'fastfood/tacos', 'colors/teal', 'sports/golf', 'cars/jeep'];
+  const asks = cleanAsks([' Who snores: a, b | c.d?  ', '', 'What would you order 100% of the time?', 'Who snores: a, b | c.d?', '¿Quién ronca más? 🐶']);
+  assert.equal(asks.length, 3, 'blanks and repeats go');
+  registerDecks([ownPackDeck('m-ask', 'My mix', keys, asks)]);
+  const ids = pickGameQuestions(['m-ask', 'Desserts', 'Dogs', 'Cats']);
+  assert.equal(ids.length, 24);
+  const mine = ids.filter((i) => i.startsWith('m-ask.'));
+  assert.equal(mine.length, 6, 'still 2 per round');
+  const again = pickGameQuestions(['m-ask', 'Desserts', 'Dogs', 'Cats'], ids);
+  for (const game of [ids, again]) assert.equal(game.filter((i) => asks.includes(getQuestion(i).pick)).length, 3, 'every written question is asked, every game');
+  const unpaid = pickGameQuestions(['m-ask'], [], 8, false);
+  assert.ok(!unpaid.some((i) => asks.includes(getQuestion(i).pick)), 'not without paying');
+  const host = mine.map(getQuestion);
+  unregisterDeck('m-ask');
+  assert.deepEqual(mine.map(getQuestion).map((q) => [q.pick, q.guess, q.tier, q.options]), host.map((q) => [q.pick, q.guess, q.tier, q.options]), 'a guest sees the same');
+  assert.equal(getQuestion('m-ask.q0:a,b,c,d:%E0%A4%A').id, 'm-ask.q0:a,b,c,d:%E0%A4%A', 'broken text does not crash');
+
+  assert.equal(askGuess('What would you order?'), 'What would {name} order?');
+  assert.equal(askGuess('Do you like it?'), 'Does {name} like it?');
+  assert.equal(askGuess("What's your comfort food?"), "What's {name}'s comfort food?");
+  assert.equal(askGuess('If you could keep one, which?'), 'If {name} could keep one, which?');
+  assert.equal(askGuess('What do you eat when you cry?'), "{name}'s pick: What do you eat when you cry?");
+  assert.equal(askGuess('Who would survive a zombie attack?'), "{name}'s pick: Who would survive a zombie attack?");
+  assert.equal(askGuess('Which would make you cry?'), "{name}'s pick: Which would make you cry?");
+});
+
+test('a photo deck asks the questions its owner wrote', () => {
+  const items = Array.from({ length: 5 }, (_, i) => [`p${i + 1}`, `Photo ${i + 1}`, `https://x.test/p${i + 1}.jpg`] as const);
+  registerDecks([{ id: 'c-ask', name: 'Our Friends', look: 'photo', items, prompts: CUSTOM_PROMPTS, asks: ['Who is always late?'] }]);
+  // Photo decks come with 4cast+, so the own pack switch does not touch them.
+  const ids = pickGameQuestions(['c-ask'], [], 8, false);
+  const q = ids.map(getQuestion).find((x) => x.pick === 'Who is always late?');
+  assert.equal(q?.category, 'Our Friends');
+  assert.ok(q?.options.every((o) => o.kind === 'image' && o.uri?.startsWith('https://x.test/')));
+  unregisterDeck('c-ask');
+});

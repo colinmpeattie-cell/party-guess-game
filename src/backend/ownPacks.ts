@@ -3,7 +3,7 @@
 // download, because the question ids carry the picture keys.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { OWN_PACK_MIN, optionArt, ownPackDeck, registerDecks, unregisterDeck } from '../game/content.ts';
+import { OWN_PACK_MIN, cleanAsks, optionArt, ownPackDeck, registerDecks, unregisterDeck } from '../game/content.ts';
 
 const KEY = 'ownPacks.v1';
 
@@ -12,6 +12,8 @@ export interface OwnPack {
   name: string;
   /** Picture keys like "dogs/pug". */
   items: string[];
+  /** Questions the player wrote for it (paid). */
+  asks?: string[];
 }
 
 export async function listOwnPacks(): Promise<OwnPack[]> {
@@ -25,7 +27,7 @@ export async function listOwnPacks(): Promise<OwnPack[]> {
 }
 
 const register = (packs: OwnPack[]) =>
-  registerDecks(packs.filter((p) => p.items.length >= OWN_PACK_MIN).map((p) => ownPackDeck(p.id, p.name, p.items)));
+  registerDecks(packs.filter((p) => p.items.length >= OWN_PACK_MIN).map((p) => ownPackDeck(p.id, p.name, p.items, p.asks)));
 
 /** Loads this phone's own packs into the game. Call once at start. */
 export async function loadOwnPacks(): Promise<void> {
@@ -33,8 +35,8 @@ export async function loadOwnPacks(): Promise<void> {
 }
 
 /** Saves a new pack, or changes the one with this id. */
-export async function saveOwnPack(name: string, items: string[], id?: string): Promise<OwnPack> {
-  const pack: OwnPack = { id: id ?? `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: name.trim().slice(0, 28), items };
+export async function saveOwnPack(name: string, items: string[], asks: string[], id?: string): Promise<OwnPack> {
+  const pack: OwnPack = { id: id ?? `m-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name: name.trim().slice(0, 28), items, asks: cleanAsks(asks) };
   const all = await listOwnPacks();
   const next = all.some((p) => p.id === pack.id) ? all.map((p) => (p.id === pack.id ? pack : p)) : [...all, pack];
   await AsyncStorage.setItem(KEY, JSON.stringify(next));

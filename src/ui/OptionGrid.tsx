@@ -8,7 +8,7 @@ const GAP = 7;
 
 /**
  * The four options as a 2x2 grid that fills the space it is given: cards get
- * the full width and stretch to fill all the height; images crop to fit.
+ * the full width and stretch to fill all the height; our pictures crop to fit.
  */
 export function OptionGrid({
   options,

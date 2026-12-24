@@ -9,7 +9,9 @@ import type { GameBackend } from '../backend/types.ts';
 import { startError } from '../game/engine.ts';
 import { customDecks, pickGameQuestions, questionsAvailable } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
+import { QUESTIONS_PER_ROUND } from '../game/rules.ts';
 import { useCategories } from '../backend/categories.ts';
+import { canWriteQuestions, useOwnership } from '../backend/purchases.ts';
 import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -24,10 +26,11 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
   const { playing } = useCategories();
+  const canWrite = canWriteQuestions(useOwnership());
   const { width } = useWindowDimensions();
   const coverW = Math.floor((Math.min(width, MAX_W) - 24 - 24) / 4);
   const missing = GAME_CATEGORIES - playing.length;
-  const short = questionsAvailable(playing) < 8;
+  const short = questionsAvailable(playing, canWrite) < 8;
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, players: s.players.filter((p) => !p.away) });
   const joinUrl = Linking.createURL('join', { queryParams: { code: s.code } });
@@ -35,7 +38,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const start = async () => {
     setBusy(true);
     try {
-      const ids = pickGameQuestions(playing, await loadRecent());
+      const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite);
       await game.startGame(ids);
       rememberQuestions(ids);
     } catch (e: any) {

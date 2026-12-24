@@ -1,5 +1,5 @@
 // Custom photo decks (4cast+). A deck is a name plus 4 to 24 photos with
-// labels. Photos are shrunk to 512px JPEGs. When online play is set up, the
+// labels. Photos keep their shape and are shrunk to JPEGs up to 768px. When online play is set up, the
 // deck is uploaded to the public "decks" Storage bucket so every phone in a
 // room can show it; otherwise it stays on this phone until it is saved again online.
 // Each save makes a new deck id, so a room never sees half-edited decks.
@@ -9,12 +9,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
-import { CUSTOM_PROMPTS, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
+import { CUSTOM_PROMPTS, cleanAsks, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
 import type { Deck, Item } from '../game/decks.ts';
+import { toPixels, type Box } from '../ui/crop.ts';
 import { onlineConfigured, publicFileUrl, supabase } from './online.ts';
 
 export const MIN_PHOTOS = 4;
 export const MAX_PHOTOS = 24;
+const MAX_SIDE = 768;
 const KEY = 'customDecks.v1';
 const BUCKET = 'decks';
 
@@ -24,12 +26,17 @@ export interface SavedDeck {
   name: string;
   items: { id: string; label: string; src: string }[];
   shared: boolean;
+  /** Questions the player wrote. Not uploaded: a game's question ids carry them. */
+  asks?: string[];
 }
 
 export interface DraftPhoto {
   label: string;
   /** A picked photo (file or data URI) or an already saved src. */
   uri: string;
+  /** While editing, a cropped photo remembers the full one, so it can be cropped again. */
+  full?: string;
+  box?: Box;
 }
 
 function resolve(src: string): string {
@@ -39,7 +46,7 @@ function resolve(src: string): string {
 
 function toDeck(d: SavedDeck): Deck {
   const items: Item[] = d.items.map((i) => [i.id, i.label, resolve(i.src)] as const);
-  return { id: d.id, name: d.name, look: 'photo', items, prompts: CUSTOM_PROMPTS };
+  return { id: d.id, name: d.name, look: 'photo', items, prompts: CUSTOM_PROMPTS, asks: d.asks };
 }
 
 async function readAll(): Promise<SavedDeck[]> {
@@ -65,16 +72,41 @@ export async function listCustomDecks(): Promise<SavedDeck[]> {
   return readAll();
 }
 
-/** Opens the photo library for one square photo. Returns its uri, or null if cancelled. */
+/** Opens the photo library for one photo. Returns its uri, or null if cancelled. */
 export async function pickPhoto(): Promise<string | null> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
   return res.canceled ? null : (res.assets[0]?.uri ?? null);
 }
 
+export interface OpenPhoto {
+  uri: string;
+  width: number;
+  height: number;
+}
+
+/** Big enough that a tight crop still looks sharp. */
+const CROP_SIDE = 2048;
+
+/** Gets a photo ready to crop: turned upright, a size the phone can handle, and measured. */
+export async function openPhoto(uri: string): Promise<OpenPhoto> {
+  const out = await (await fitWithin(uri, CROP_SIDE)).saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
+  return { uri: out.uri, width: out.width, height: out.height };
+}
+
+export async function cropPhoto(photo: OpenPhoto, box: Box): Promise<string> {
+  const img = await ImageManipulator.manipulate(photo.uri).crop(toPixels(box, photo.width, photo.height)).renderAsync();
+  return (await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.92 })).uri;
+}
+
+/** The photo at its own shape, no side longer than `side`. */
+async function fitWithin(uri: string, side: number) {
+  const img = await ImageManipulator.manipulate(uri).renderAsync();
+  if (Math.max(img.width, img.height) <= side) return img;
+  return ImageManipulator.manipulate(img).resize(img.width > img.height ? { width: side } : { height: side }).renderAsync();
+}
+
 async function shrink(uri: string): Promise<string> {
-  const ctx = ImageManipulator.manipulate(uri);
-  ctx.resize({ width: 512, height: 512 });
-  const img = await ctx.renderAsync();
+  const img = await fitWithin(uri, MAX_SIDE);
   const out = await img.saveAsync({ format: SaveFormat.JPEG, compress: 0.8, base64: true });
   if (!out.base64) throw new Error('Could not read the photo.');
   return out.base64;
@@ -114,7 +146,7 @@ async function photoBase64(uri: string): Promise<string> {
  * Saves a deck (new, or replacing `replaces`). Returns the saved deck.
  * Throws with a readable message when something is missing.
  */
-export async function saveCustomDeck(name: string, photos: DraftPhoto[], replaces?: string): Promise<SavedDeck> {
+export async function saveCustomDeck(name: string, photos: DraftPhoto[], asks: string[], replaces?: string): Promise<SavedDeck> {
   const clean = name.trim();
   if (!clean) throw new Error('Give your deck a name.');
   if (photos.length < MIN_PHOTOS) throw new Error(`Add at least ${MIN_PHOTOS} photos.`);
@@ -145,7 +177,7 @@ export async function saveCustomDeck(name: string, photos: DraftPhoto[], replace
       if (it.src.startsWith('http')) it.src = await keepLocally(id, it.id, await photoBase64(photos[n]!.uri));
     }
   }
-  const deck: SavedDeck = { id, name: clean.slice(0, 28), items, shared };
+  const deck: SavedDeck = { id, name: clean.slice(0, 28), items, shared, asks: cleanAsks(asks) };
   if (shared) {
     try {
       await upload(`${id}/deck.json`, JSON.stringify({ id, name: deck.name, items: items.map(({ id: i, label, src }) => ({ id: i, label, src })) }), 'application/json');
