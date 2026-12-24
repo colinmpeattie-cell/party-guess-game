@@ -30,7 +30,7 @@ export default function Decks() {
   const thumbs = new Map(customDecks().map((d) => [d.id, d.items.slice(0, 4).map((i) => i[2])]));
 
   const remove = (d: SavedDeck) =>
-    Alert.alert(t('Delete "{name}"?', { name: d.name }), t('This removes the deck from this phone.'), [
+    Alert.alert(t('Delete "{name}"?', { name: d.name }), d.key ? t('This removes the deck from this phone and its photos from our server.') : t('This removes the deck from this phone.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Delete'), style: 'destructive', onPress: () => deleteCustomDeck(d.id).then(() => listCustomDecks().then(setDecks)) },
     ]);

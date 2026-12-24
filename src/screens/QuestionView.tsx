@@ -18,6 +18,7 @@ import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { OptionCard } from '../ui/OptionCard.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question as QuestionFrame } from '../ui/Question.tsx';
+import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { Enter, Flip, FLIP_MS, POP, useAfter, useCountUp } from '../ui/motion.tsx';
@@ -169,6 +170,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
           disabled={s.phase !== 'guess' || isDriver || myGuess !== null}
           dimOthers={(isDriver && myPick !== undefined) || myGuess !== null}
         />
+        <ReportPhotos questionId={q.questionId} />
         {isDriver && (
           <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 38 }}>
             {guessers.map((p) => (

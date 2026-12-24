@@ -110,6 +110,11 @@ export function unregisterDeck(id: string): void {
   listeners.forEach((f) => f());
 }
 
+/** A photo deck with its name, labels and photos covered. The questions stay playable. */
+export function coverDeck(deck: Deck): Deck {
+  return { ...deck, name: t('Hidden deck'), items: deck.items.map((i, n) => [i[0], t('Photo {n}', { n: n + 1 }), ''] as const) };
+}
+
 export function customDecks(): Deck[] {
   return [...custom.values()];
 }
@@ -143,6 +148,7 @@ function artFor(deck: Deck, itemId: string): OptionArt {
   if (!item) return { kind: 'swatch', color: '#333333', label: '?' };
   const label = DECK_TEXT[getLang()]?.[deck.id]?.items[item[0]] ?? item[1];
   if (deck.look === 'swatch') return { kind: 'swatch', color: item[2], label };
+  if (deck.look === 'photo' && !item[2]) return { kind: 'swatch', color: '#4A5A66', label };
   if (deck.look === 'photo') return { kind: 'image', key: `${deck.id}/${item[0]}`, label, uri: item[2] };
   return { kind: 'image', key: `${deck.id}/${item[0]}`, label };
 }

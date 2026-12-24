@@ -9,10 +9,19 @@ import { Selection } from '../screens/Selection.tsx';
 import { QuestionView } from '../screens/QuestionView.tsx';
 import { Recap } from '../screens/Recap.tsx';
 import { Final } from '../screens/Final.tsx';
+import { ReportHost } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { C } from '../ui/theme.ts';
 
 export default function Room() {
+  return (
+    <ReportHost>
+      <RoomScreen />
+    </ReportHost>
+  );
+}
+
+function RoomScreen() {
   const { game, state } = useGame();
   // Re-render when a custom deck arrives, and fetch any other player's deck.
   useSyncExternalStore(subscribeDecks, getDeckVersion);

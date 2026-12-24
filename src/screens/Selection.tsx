@@ -14,6 +14,7 @@ import { Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
+import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { Enter, Hop, POP, useAfter } from '../ui/motion.tsx';
@@ -158,6 +159,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         <Question text={meta.pick} />
       </Enter>
       <OptionGrid key={current.idx} options={meta.options} selected={page} onPick={pick} dimOthers={page !== null} />
+      <ReportPhotos questionId={current.questionId} />
     </Screen>
   );
 }

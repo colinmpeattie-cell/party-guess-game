@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { LANGS, setLang, t, useLang } from '../i18n/index.ts';
+import { loadHidden, showHidden } from '../backend/customDecks.ts';
 import { savedCreatorCode } from '../backend/creatorCodes.ts';
 import { loadProfile } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -27,12 +28,14 @@ export default function Settings() {
   const lang = useLang();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [hiding, setHiding] = useState(false);
   const [fx, setFx] = useState({ ...fxSettings });
 
   useFocusEffect(
     useCallback(() => {
       loadProfile().then(setProfile);
       savedCreatorCode().then(setCode);
+      loadHidden().then((h) => setHiding(h.decks.length + h.makers.length > 0));
     }, []),
   );
   useEffect(() => {
@@ -44,6 +47,12 @@ export default function Settings() {
     setFx(next);
     saveFxSettings(next).then(() => (k === 'music' ? refreshMusic() : next[k] && feel('correct')));
   };
+
+  const unhide = () =>
+    Alert.alert(t('Show hidden photos again?'), t('This brings back every deck and person you hid.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Show them'), onPress: () => showHidden().then(() => setHiding(false)) },
+    ]);
 
   return (
     <Screen scroll back right={t('Settings')} style={{ gap: 18 }}>
@@ -59,6 +68,7 @@ export default function Settings() {
           <Row key={k} title={t(label)} on={fx[k]} onPress={() => toggle(k)} />
         ))}
         <Row title={t('Answer options')} sub={t('Turn single options on or off')} onPress={() => router.push('/options')} />
+        {hiding && <Row title={t('Hidden photos')} sub={t('Show the decks and people you hid')} onPress={unhide} />}
       </Group>
 
       <Group title={t('Language')}>
