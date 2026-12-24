@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { listOwnPacks, saveOwnPack } from '../backend/ownPacks.ts';
 import { canWriteQuestions, ownsPack, useOwnership } from '../backend/purchases.ts';
 import { OWN_PACK_MIN, packOfDeck } from '../game/content.ts';
+import { allClean } from '../ui/clean.ts';
 import { AskEditor } from '../ui/AskEditor.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
@@ -43,6 +44,7 @@ export default function PackEdit() {
     else setItems([...items, key]);
   };
   const save = async () => {
+    if (!allClean([name, ...asks])) return;
     setBusy(true);
     await saveOwnPack(name, items, asks, id);
     router.back();

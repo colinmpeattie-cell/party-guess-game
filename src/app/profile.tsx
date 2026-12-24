@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
+import { allClean } from '../ui/clean.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -31,6 +32,7 @@ export default function ProfileScreen() {
 
   const emoji = name.trim().charAt(0).toUpperCase() || '?';
   const save = async () => {
+    if (!allClean([name])) return;
     await saveProfile({ name: name.trim(), avatar: { emoji, color, face } });
     if (next) router.replace(next as any);
     else router.back();

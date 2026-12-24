@@ -4,12 +4,14 @@ import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { customDecks } from '../game/content.ts';
+import { allClean } from '../ui/clean.ts';
 import { AskEditor } from '../ui/AskEditor.tsx';
 import { Badge, Pix } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Cropper } from '../ui/Cropper.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Photo } from '../ui/OptionCard.tsx';
+import { Rules, useAgreed } from '../ui/Rules.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -25,6 +27,7 @@ export default function DeckEdit() {
   const [asks, setAsks] = useState<string[]>([]);
   const [cropping, setCropping] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, agree] = useAgreed();
 
   useEffect(() => {
     if (!id) return;
@@ -46,6 +49,7 @@ export default function DeckEdit() {
   const drop = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i));
 
   const save = async () => {
+    if (!allClean([name, ...photos.map((p) => p.label), ...asks])) return;
     setBusy(true);
     try {
       const d = await saveCustomDeck(name, photos, asks, id);
@@ -57,6 +61,14 @@ export default function DeckEdit() {
       setBusy(false);
     }
   };
+
+  if (!agreed) {
+    return (
+      <Screen scroll back>
+        {agreed === false && <Rules onAgree={agree} />}
+      </Screen>
+    );
+  }
 
   return (
     <Screen
