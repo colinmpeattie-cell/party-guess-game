@@ -12,6 +12,7 @@ import { GAME_CATEGORIES } from '../game/decks.ts';
 import { useCategories } from '../backend/categories.ts';
 import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
+import { invite } from '../ui/links.ts';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
 import { Plate } from '../ui/Plate.tsx';
@@ -123,6 +124,10 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             <QRCode value={joinUrl} size={104} color={INK} backgroundColor={C.text} />
           </View>
         </Plate>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
+          <Button title={t('Invite friends')} kind="secondary" small cut={['bl']} style={{ flex: 1 }} onPress={() => invite(s.code)} />
+          <Button title={t('How to play')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => router.push('/how')} />
+        </View>
       </Enter>
 
       <Segmented

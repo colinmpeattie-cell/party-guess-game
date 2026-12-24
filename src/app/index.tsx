@@ -4,17 +4,19 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { loadProfile, setGame } from '../backend/store.ts';
+import { howSeen, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, F, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
+import { invite } from '../ui/links.ts';
 import { Enter, POP } from '../ui/motion.tsx';
 
 export default function Home() {
@@ -43,25 +45,25 @@ export default function Home() {
     }
   };
 
-  const go = (path: '/host' | '/join') => {
-    if (!profile) router.push({ pathname: '/profile', params: { next: path } });
+  const go = async (path: '/host' | '/join') => {
+    // The first time, a quick look at the rules comes before the name and icon.
+    if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
+    else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
     else router.push(path);
   };
 
   return (
     <Screen bar={false} style={{ paddingTop: 4 }}>
       <View style={{ alignItems: 'flex-end', minHeight: 48 }}>
-        {profile && (
-          <Tap onPress={() => router.push('/profile')} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Txt size={24}>{profile.name}</Txt>
-            <Avatar avatar={profile.avatar} size={48} />
-          </Tap>
-        )}
+        <Tap onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Txt size={24}>{profile?.name ?? t('Settings')}</Txt>
+          {profile && <Avatar avatar={profile.avatar} size={48} />}
+        </Tap>
       </View>
 
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Enter scale={0.5} spring={POP}>
-          <FloatingFour />
+          <FloatingFour room={seat && onlineConfigured ? 66 : 0} />
         </Enter>
         <Enter delay={180} y={30}>
           <RelationTagline />
@@ -73,8 +75,12 @@ export default function Home() {
         <Button title={t('Host a game')} cut={['tl', 'tr']} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          <Button title={t('Your packs')} kind="ghost" cut={['bl']} style={{ flex: 1 }} onPress={() => router.push('/decks')} />
-          <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => router.push('/shop')} />
+          <Button title={t('Your packs')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/decks')} />
+          <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/shop')} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Button title={t('How to play')} kind="ghost" cut={['bl']} style={{ flex: 1 }} onPress={() => router.push('/how')} />
+          <Button title={t('Invite friends')} kind="ghost" cut={['br']} style={{ flex: 1 }} onPress={() => invite()} />
         </View>
         {!onlineConfigured && (
           <Txt size={18} c={C.dim} center>
@@ -91,10 +97,13 @@ const STILL = require('../../assets/ui/logo-still.webp');
 const LOGO_SHAPE = 760 / 876; // width over height
 
 /** The sway is rendered into the picture (scripts/art/logo3d.py); the app only bobs it. */
-function FloatingFour() {
+function FloatingFour({ room }: { room: number }) {
   const { width, height } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
   const calm = useReducedMotion();
-  const h = Math.min(width * 0.88, height * 0.4, 400);
+  // The name row, tagline and buttons take about 408pt, plus `room` for the Rejoin button. Short phones get a smaller 4.
+  const free = height - Math.max(top, 8) - Math.max(bottom, 12) - 408 - room;
+  const h = Math.max(110, Math.min(width * 0.88, height * 0.4, 400, free));
   const bob = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {

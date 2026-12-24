@@ -5,8 +5,9 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
-import { knowsPct, standings } from '../game/highlights.ts';
+import { bestAtKnowing, knowsPct, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
+import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
@@ -69,6 +70,12 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   useFeelAt('win', other ? KNOW_AT[1] + 1100 : NAME_AT);
   useFeelAt('count', KNOW_AT[0], !!other);
   useFeelAt('count', KNOW_AT[1], !!other);
+  const knower = bestAtKnowing(s, me.id);
+  // Someone who ran out of time on all their picks was never guessed about.
+  const asked = s.questions.some((q) => q.driverId === me.id && !q.dropped && q.results);
+  // A win, or being known really well, is a happy moment to ask for a rating.
+  const [shared, setShared] = useState(false);
+  useReviewPrompt(landed && !shared && (me.rank === 1 || (knower?.pct ?? 0) >= 75));
   const title = winners.length > 1 ? t('{names} tie!', { names: winners.map((x) => x.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name });
 
   return (
@@ -79,6 +86,11 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
       style={{ gap: 10, paddingHorizontal: 5, paddingTop: 18 }}
       footer={
         <>
+          {asked && (
+            <Txt size={23} c={C.gold} center>
+              {knower ? t('{name} got you right {pct}% of the time. Can anyone beat that?', { name: knower.player.name, pct: knower.pct }) : t('Nobody has figured you out yet. Who will?')}
+            </Txt>
+          )}
           {isHost ? (
             <Button title={t('Play again')} cut={['tl', 'tr']} onPress={again} busy={busy} />
           ) : (
@@ -86,7 +98,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
               {t('Stay here if the host starts another game.')}
             </Txt>
           )}
-          <ShareButton s={s} meId={game.playerId} />
+          <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} />
           <Button title={t('Back to home')} kind="ghost" cut={['bl', 'br']} onPress={home} />
         </>
       }

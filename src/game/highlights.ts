@@ -107,6 +107,16 @@ export function knowsPct(s: RoomState, guesserId: string, driverId: string): num
   return Math.round((100 * right) / qs.length);
 }
 
+/** Who guessed `driverId` right most often over the whole game, or null if nobody got one. */
+export function bestAtKnowing(s: RoomState, driverId: string): { player: Player; pct: number } | null {
+  let best: { player: Player; pct: number } | null = null;
+  for (const p of standings(s.players)) {
+    const pct = p.id === driverId ? 0 : (knowsPct(s, p.id, driverId) ?? 0);
+    if (pct > (best?.pct ?? 0)) best = { player: p, pct };
+  }
+  return best;
+}
+
 export function currentQuestion(s: RoomState): RoundQuestion | null {
   if (s.status !== 'playing') return null;
   return s.questions.find((q) => q.round === s.round && q.idx === s.qIndex) ?? null;

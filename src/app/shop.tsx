@@ -8,11 +8,14 @@ import {
   PRODUCTS,
   buy,
   loadPrices,
+  loadSaving,
   resetTestPurchases,
   restore,
   storeLive,
   useOwnership,
 } from '../backend/purchases.ts';
+import { TERMS_URL } from '../config.ts';
+import { open } from '../ui/links.ts';
 import { DECKS, PACKS } from '../game/decks.ts';
 import { optionArt, type OptionArt } from '../game/content.ts';
 import { Button } from '../ui/Button.tsx';
@@ -48,10 +51,12 @@ function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: 
 export default function Shop() {
   const owned = useOwnership();
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, PRODUCTS.hostUnlock, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
+    loadSaving().then(setSaving);
   }, []);
   const price = (id: string) => prices[id] ?? FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack;
 
@@ -89,6 +94,11 @@ export default function Shop() {
         {!owned.plus && (
           <View style={{ gap: 6 }}>
             <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} cut={['tl', 'tr']} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
+            {saving > 0 && (
+              <Txt c={C.lime} center>
+                {t('Yearly costs {n}% less than paying monthly', { n: saving })}
+              </Txt>
+            )}
             <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" small onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
             <Txt size={18} c={C.dim} center>
               {t("Cancel any time in your phone's settings.")}
@@ -123,6 +133,10 @@ export default function Shop() {
         );
       })}
 
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 10 }}>
+        <BarLink title={t('Privacy')} onPress={() => router.push('/privacy')} />
+        <BarLink title={t('Terms of use')} onPress={() => open(TERMS_URL)} />
+      </View>
       <Button title={t('Restore purchases')} kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', t((e as Error).message)))} />
       {!storeLive && (
         <Pressable onLongPress={resetTestPurchases}>

@@ -100,3 +100,14 @@ export async function saveOptionsOff(keys: Iterable<string>): Promise<void> {
   setOptionsOff(keys);
   await AsyncStorage.setItem(OFF_KEY, JSON.stringify([...getOptionsOff()]));
 }
+
+const HOW_KEY = 'howSeen.v1';
+
+/** Whether this phone has been shown how to play. */
+export async function howSeen(): Promise<boolean> {
+  return (await AsyncStorage.getItem(HOW_KEY)) === '1';
+}
+
+export async function markHowSeen(): Promise<void> {
+  await AsyncStorage.setItem(HOW_KEY, '1');
+}

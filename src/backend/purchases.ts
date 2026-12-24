@@ -98,6 +98,23 @@ export const adFree = (o: Ownership) => o.plus || o.hostUnlock;
 export const ownsPack = (o: Ownership, packId: string) => o.plus || o.packs.includes(packId);
 export const canMakeCustomDecks = (o: Ownership) => o.plus;
 
+/** How much less the yearly plan costs than 12 months, as a whole percentage. */
+export const savingPct = (monthly: number, yearly: number) => (monthly > 0 ? Math.max(0, Math.round(100 * (1 - yearly / (12 * monthly)))) : 0);
+
+/** The yearly saving at the store's own prices, which differ by country. */
+export async function loadSaving(): Promise<number> {
+  await initPurchases();
+  if (!rc) return savingPct(3.99, 24.99); // the FALLBACK_PRICES
+  try {
+    const subs = await rc.getProducts([PRODUCTS.plusMonthly, PRODUCTS.plusYearly], rc.PRODUCT_CATEGORY.SUBSCRIPTION);
+    const cost = (id: string) => subs.find((p) => p.identifier === id)?.price ?? 0;
+    const yearly = cost(PRODUCTS.plusYearly);
+    return yearly ? savingPct(cost(PRODUCTS.plusMonthly), yearly) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Localized prices from the store, keyed by product id. Falls back to FALLBACK_PRICES. */
 export async function loadPrices(ids: string[]): Promise<Record<string, string>> {
   await initPurchases();
