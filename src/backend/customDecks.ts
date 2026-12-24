@@ -11,7 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
-import { CUSTOM_PROMPTS, cleanAsks, coverDeck, hasDeck, registerDecks, unregisterDeck } from '../game/content.ts';
+import { CUSTOM_PROMPTS, cleanAsks, coverDeck, hasDeck, isHidden, registerDecks, setHidden, setMaker, unregisterDeck, type Hidden } from '../game/content.ts';
 import type { Deck, Item } from '../game/decks.ts';
 import { toPixels, type Box } from '../ui/crop.ts';
 import { installId, makerId } from './ids.ts';
@@ -73,6 +73,8 @@ async function writeAll(decks: SavedDeck[]): Promise<void> {
 export async function loadCustomDecks(): Promise<SavedDeck[]> {
   const decks = await readAll();
   registerDecks(decks.map(toDeck));
+  setHidden(await loadHidden());
+  setMaker(await makerId());
   emptyTrash();
   return decks;
 }
@@ -259,18 +261,14 @@ export async function deleteCustomDeck(id: string): Promise<void> {
 // Decks other players brought, and the ones this phone covers up.
 const theirs = new Map<string, TheirDeck>();
 const HIDDEN_KEY = 'hiddenDecks.v1';
-interface Hidden {
-  decks: string[];
-  makers: string[];
-}
 
 export async function loadHidden(): Promise<Hidden> {
   const raw = await AsyncStorage.getItem(HIDDEN_KEY);
   return raw ? (JSON.parse(raw) as Hidden) : { decks: [], makers: [] };
 }
 
-function register(decks: Iterable<TheirDeck>, h: Hidden): void {
-  registerDecks([...decks].map((d) => (h.decks.includes(d.id) || (d.by && h.makers.includes(d.by)) ? coverDeck(toDeck(d)) : toDeck(d))));
+function register(decks: Iterable<TheirDeck>): void {
+  registerDecks([...decks].map((d) => (isHidden(d.id, d.by) ? coverDeck(toDeck(d)) : toDeck(d))));
 }
 
 /** Covers a deck on this phone, or everything its maker made. */
@@ -278,26 +276,35 @@ export async function hideDeck(id: string, maker?: string): Promise<void> {
   const h = await loadHidden();
   const next: Hidden = { decks: [...new Set([...h.decks, id])], makers: maker ? [...new Set([...h.makers, maker])] : h.makers };
   await AsyncStorage.setItem(HIDDEN_KEY, JSON.stringify(next));
-  register(theirs.values(), next);
+  setHidden(next);
+  register(theirs.values());
 }
 
 export async function showHidden(): Promise<void> {
   await AsyncStorage.removeItem(HIDDEN_KEY);
-  register(theirs.values(), { decks: [], makers: [] });
+  setHidden({ decks: [], makers: [] });
+  register(theirs.values());
 }
 
-/** The deck behind a question, when another player made it. */
-export function theirDeck(questionId: string): TheirDeck | undefined {
-  return theirs.get(questionId.split('.')[0] ?? '');
+/**
+ * The deck behind a question, when another player added its photos or typed
+ * the question. `typed` is true if there is text to report.
+ */
+export function theirDeck(questionId: string): { id: string; by?: string; typed: boolean } | undefined {
+  const [head, , ask, by] = questionId.split(':');
+  const id = head!.split('.')[0]!;
+  const photos = theirs.get(id);
+  // A pack of our pictures is never downloaded, so not having it means someone else made it.
+  if (!photos && (!ask || hasDeck(id))) return undefined;
+  return { id, by: by || photos?.by, typed: !!ask };
 }
 
 export type Reason = 'sexual' | 'hateful' | 'private' | 'other';
 
-/** Sends a report about the photos in a question. Returns false if it did not reach us. */
-export async function reportPhotos(questionId: string, reason: Reason): Promise<boolean> {
+/** Sends a report about a question's photos and typed text. Returns false if it did not reach us. */
+export async function reportQuestion(questionId: string, reason: Reason): Promise<boolean> {
   try {
-    const [head, items] = questionId.split(':');
-    const { data, error } = await supabase().rpc('report_deck', { p_id: head!.split('.')[0], p_install: await installId(), p_reason: reason, p_items: items ?? '' });
+    const { data, error } = await supabase().rpc('report_deck', { p_question_id: questionId, p_install: await installId(), p_reason: reason });
     return !error && data === true;
   } catch {
     return false;
@@ -312,14 +319,14 @@ export async function ensureDecks(questionIds: readonly string[]): Promise<boole
   const missing = [...new Set(questionIds.map((q) => q.split('.')[0] ?? ''))].filter((d) => d.startsWith('c-') && !hasDeck(d));
   if (!missing.length || !onlineConfigured) return missing.length === 0;
   let ok = true;
-  const hidden = await loadHidden();
+  setHidden(await loadHidden());
   for (const id of missing) {
     try {
       const res = await fetch(publicFileUrl(BUCKET, `${id}/deck.json`));
       if (!res.ok) throw new Error(String(res.status));
       const d = (await res.json()) as TheirDeck;
       theirs.set(id, { ...d, id });
-      register([theirs.get(id)!], hidden);
+      register([theirs.get(id)!]);
     } catch {
       ok = false;
     }
