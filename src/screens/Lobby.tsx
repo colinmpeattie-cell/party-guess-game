@@ -10,6 +10,7 @@ import { startError } from '../game/engine.ts';
 import { customDecks, pickGameQuestions, questionsAvailable } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { QUESTIONS_PER_ROUND } from '../game/rules.ts';
+import { useAge } from '../backend/age.ts';
 import { useCategories } from '../backend/categories.ts';
 import { canWriteQuestions, useOwnership } from '../backend/purchases.ts';
 import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
@@ -30,7 +31,8 @@ import { Enter, POP } from '../ui/motion.tsx';
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
-  const { playing } = useCategories();
+  const builtIn = useAge() === 'kid';
+  const { playing } = useCategories(builtIn);
   const canWrite = canWriteQuestions(useOwnership());
   const { width } = useWindowDimensions();
   const coverW = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 4);

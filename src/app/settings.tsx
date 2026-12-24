@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { LANGS, setLang, t, useLang } from '../i18n/index.ts';
 import { loadHidden, showHidden } from '../backend/customDecks.ts';
+import { useAge } from '../backend/age.ts';
 import { savedCreatorCode } from '../backend/creatorCodes.ts';
 import { loadProfile } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -26,6 +27,7 @@ const FX = [
 
 export default function Settings() {
   const lang = useLang();
+  const kid = useAge() === 'kid';
   const [profile, setProfile] = useState<Profile | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [hiding, setHiding] = useState(false);
@@ -49,7 +51,7 @@ export default function Settings() {
   };
 
   const unhide = () =>
-    Alert.alert(t('Show hidden photos again?'), t('This brings back every deck and person you hid.'), [
+    Alert.alert(t('Show hidden decks again?'), t('This brings back every deck and person you hid.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Show them'), onPress: () => showHidden().then(() => setHiding(false)) },
     ]);
@@ -68,7 +70,7 @@ export default function Settings() {
           <Row key={k} title={t(label)} on={fx[k]} onPress={() => toggle(k)} />
         ))}
         <Row title={t('Answer options')} sub={t('Turn single options on or off')} onPress={() => router.push('/options')} />
-        {hiding && <Row title={t('Hidden photos')} sub={t('Show the decks and people you hid')} onPress={unhide} />}
+        {hiding && <Row title={t('Hidden decks')} sub={t('Show the decks and people you hid')} onPress={unhide} />}
       </Group>
 
       <Group title={t('Language')}>
@@ -82,7 +84,7 @@ export default function Settings() {
 
       <Group title={t('Friends')}>
         <Row title={t('Invite friends')} onPress={() => invite()} />
-        <Row title={t('Creator code')} sub={code ? t('Using {code}', { code }) : t('Did a creator send you? Add their code.')} onPress={() => router.push('/creator')} />
+        {!kid && <Row title={t('Creator code')} sub={code ? t('Using {code}', { code }) : t('Did a creator send you? Add their code.')} onPress={() => router.push('/creator')} />}
         {!!reviewUrl && <Row title={t('Rate 4cast')} onPress={() => open(reviewUrl)} />}
       </Group>
 

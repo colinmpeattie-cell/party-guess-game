@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RoomState } from '../game/types.ts';
+import { KID_NAMES } from '../game/kids.ts';
+import { isKid } from './age.ts';
 import { getOptionsOff, setOptionsOff } from '../game/content.ts';
 import type { GameBackend, Profile } from './types.ts';
 
@@ -51,7 +53,9 @@ const PROFILE_KEY = 'profile.v1';
 
 export async function loadProfile(): Promise<Profile | null> {
   const raw = await AsyncStorage.getItem(PROFILE_KEY);
-  return raw ? (JSON.parse(raw) as Profile) : null;
+  const p = raw ? (JSON.parse(raw) as Profile) : null;
+  // In safe kids mode a name someone typed is never used.
+  return p && isKid() && !(KID_NAMES as readonly string[]).includes(p.name) ? null : p;
 }
 
 export async function saveProfile(p: Profile): Promise<void> {

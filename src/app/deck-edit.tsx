@@ -3,13 +3,16 @@ import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
+import { checkPhoto } from '../backend/photoCheck.ts';
 import { customDecks } from '../game/content.ts';
+import { allClean } from '../ui/clean.ts';
 import { AskEditor } from '../ui/AskEditor.tsx';
 import { Badge, Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Cropper } from '../ui/Cropper.tsx';
 import { Field } from '../ui/Field.tsx';
 import { Photo } from '../ui/OptionCard.tsx';
+import { Rules, useOwnContent } from '../ui/Rules.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -25,6 +28,7 @@ export default function DeckEdit() {
   const [asks, setAsks] = useState<string[]>([]);
   const [cropping, setCropping] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [access, agree] = useOwnContent();
 
   useEffect(() => {
     if (!id) return;
@@ -39,13 +43,20 @@ export default function DeckEdit() {
   }, [id]);
 
   const add = async () => {
-    const uri = await pickPhoto();
-    if (uri) setPhotos((p) => [...p, { label: '', uri }]);
+    try {
+      const uri = await pickPhoto();
+      if (!uri) return;
+      await checkPhoto(uri);
+      setPhotos((p) => [...p, { label: '', uri }]);
+    } catch (e) {
+      Alert.alert(t('This photo can’t be added'), t((e as Error).message));
+    }
   };
   const setLabel = (i: number, label: string) => setPhotos((p) => p.map((x, j) => (j === i ? { ...x, label } : x)));
   const drop = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i));
 
   const save = async () => {
+    if (!allClean([name, ...photos.map((p) => p.label), ...asks])) return;
     setBusy(true);
     try {
       const d = await saveCustomDeck(name, photos, asks, id);
@@ -57,6 +68,14 @@ export default function DeckEdit() {
       setBusy(false);
     }
   };
+
+  if (access !== 'ok') {
+    return (
+      <Screen scroll back>
+        <Rules access={access} onAgree={agree} />
+      </Screen>
+    );
+  }
 
   return (
     <Screen

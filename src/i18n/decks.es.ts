@@ -57,7 +57,7 @@ hide=El pedido que escondes de tus amigos || ¿Qué pedido esconde {name} de sus
     'pancakes=Panqueques; waffles=Gofres; frenchtoast=Torrijas; benedict=Huevos Benedict; avotoast=Tostada de aguacate; baconeggs=Huevos con tocino; burrito=Burrito de desayuno; bagel=Bagel; cereal=Cereal; parfait=Yogur con granola; oatmeal=Avena; croissant=Cruasán; acai=Bowl de açaí; chickenwaffles=Pollo con gofres; omelette=Omelette; biscuits=Biscuits con gravy',
     `weekday=Tu desayuno entre semana || ¿Qué desayuna {name} entre semana?
 brunch=Tu pedido de brunch || ¿Qué pide {name} en el brunch?
-hangover=Tu desayuno de resaca || ¿Cuál es el desayuno de resaca de {name}?
+lazy=Tu desayuno de fin de semana sin prisas || ¿Cuál es el desayuno de fin de semana de {name}?
 diner=Tu pedido en un diner a las 2 AM || ¿Qué pide {name} a las 2 AM?
 bed=El desayuno en la cama que te conquista || ¿Qué desayuno en la cama conquista a {name}?
 forever=El único desayuno que comerías para siempre || ¿Qué desayuno comería {name} para siempre?`,
@@ -74,7 +74,7 @@ vibe=El postre que va con tu personalidad || ¿Qué postre se parece a {name}?`,
   ),
   drinks: deck(
     'Bebidas',
-    'icedcoffee=Café helado; boba=Té de burbujas; lemonade=Limonada; cola=Refresco de cola; sparkling=Agua con gas; oj=Jugo de naranja; energy=Bebida energética; matcha=Matcha latte; smoothie=Smoothie; hotchoc=Chocolate caliente; margarita=Margarita; beer=Cerveza; wine=Vino tinto; mojito=Mojito; pinacolada=Piña colada; sweettea=Té dulce',
+    'icedcoffee=Café helado; boba=Té de burbujas; lemonade=Limonada; cola=Refresco de cola; sparkling=Agua con gas; oj=Jugo de naranja; energy=Bebida energética; matcha=Matcha latte; smoothie=Smoothie; hotchoc=Chocolate caliente; sweettea=Té dulce',
     `order=Tu bebida de siempre || ¿Cuál es la bebida de siempre de {name}?
 summer=Tu bebida de verano || ¿Cuál es la bebida de verano de {name}?
 party=Lo que tienes en la mano en una fiesta || ¿Qué tiene {name} en la mano en una fiesta?
@@ -104,7 +104,7 @@ personality=El café que va con tu personalidad || ¿Qué café se parece a {nam
   ),
   datenight: deck(
     'Noche de cita',
-    'candlelit=Cena con velas; movies=Cine; bowling=Bolos; arcade=Arcade; picnic=Picnic; stargazing=Ver las estrellas; minigolf=Minigolf; cooking=Cocinar en casa; karaoke=Karaoke; comedy=Show de comedia; rooftop=Bar en una azotea; skating=Patinaje sobre hielo; concert=Concierto; beachwalk=Paseo por la playa al atardecer; escape=Escape room; drivein=Autocine',
+    'candlelit=Cena con velas; movies=Cine; bowling=Bolos; arcade=Arcade; picnic=Picnic; stargazing=Ver las estrellas; minigolf=Minigolf; cooking=Cocinar en casa; karaoke=Karaoke; comedy=Show de comedia; rooftop=Terraza en una azotea; skating=Patinaje sobre hielo; concert=Concierto; beachwalk=Paseo por la playa al atardecer; escape=Escape room; drivein=Autocine',
     `first=Tu primera cita ideal || ¿Cuál es la primera cita ideal de {name}?
 tonight=La cita de esta noche || ¿A dónde va {name} esta noche?
 anniversary=Tu cita de aniversario || ¿Cuál es la cita de aniversario de {name}?
@@ -177,7 +177,7 @@ personality=Los zapatos que van con tu personalidad || ¿Qué zapatos se parecen
     'sleepin=Dormir hasta tarde; market=Mercado de agricultores; brunch=Brunch con amigos; run=Correr por la mañana; yoga=Yoga; book=Café y un libro; games=Videojuegos; cartoons=Caricaturas en el sofá; hike=Caminata; beach=Playa; gym=Gimnasio; clean=Limpiar la casa; golf=Golf; garden=Jardinería; bigbreakfast=Cocinar un gran desayuno; fishing=Pescar',
     `ideal=Tu domingo por la mañana ideal || ¿Cuál es el domingo ideal de {name}?
 actual=Cómo es tu domingo en realidad || ¿Cómo es en realidad el domingo de {name}?
-hungover=Tu domingo después de una gran noche || ¿Qué hace {name} después de una gran noche?
+latenight=Tu domingo después de trasnochar || ¿Qué hace {name} después de trasnochar?
 together=El plan de domingo que quieres con tu persona || ¿Qué domingo quiere {name} con su persona?
 retired=Tu domingo a los 70 || ¿Cómo es el domingo de {name} a los 70?
 pretend=Lo que dices que hiciste el domingo || ¿Qué dice {name} que hizo el domingo?`,
@@ -261,10 +261,10 @@ export const DECKS_ES = withItems(BASE, {
   fastfood: 'kebab=Plato de kebab; gyro=Gyro; shawarma=Shawarma; falafel=Pita de falafel; poke=Poke bowl; ramen=Ramen; padthai=Pad thai; orangechicken=Pollo a la naranja; fishchips=Fish and chips; cheesesteak=Philly cheesesteak; cornedog=Corn dog; nachos=Nachos cargados; burritobowl=Bowl de burrito; banhmi=Bánh mì; sliders=Minihamburguesas; mozzsticks=Palitos de mozzarella; spammusubi=Spam musubi; platelunch=Plate lunch hawaiano',
   breakfast: 'huevos=Huevos rancheros; shakshuka=Shakshuka; lox=Bagel con salmón; bfsando=Sándwich de desayuno; chilaquiles=Chilaquiles; crepes=Crepes; hashbrowns=Hash browns; locomoco=Loco moco; fullenglish=Desayuno inglés; smoothiebowl=Smoothie bowl; congee=Congee; cinnamontoast=Tostada con mermelada; dutchbaby=Dutch baby; steakeggs=Bistec con huevos',
   desserts: 'gelato=Gelato; baklava=Baklava; pannacotta=Panna cotta; shortcake=Tarta de fresas; redvelvet=Red velvet; lavacake=Volcán de chocolate; cobbler=Cobbler de melocotón; funnelcake=Funnel cake; shaveice=Raspado hawaiano; malasada=Malasadas; pecanpie=Tarta de nuez pecana; eclair=Éclair; cannoli=Cannoli; flan=Flan; tresleches=Tres leches; fruittart=Tarta de frutas',
-  drinks: 'espmartini=Espresso martini; oldfashioned=Old fashioned; kombucha=Kombucha; coconut=Agua de coco; arnoldpalmer=Arnold Palmer; horchata=Horchata; rootbeer=Root beer float; thaitea=Té tailandés helado; maitai=Mai tai; sangria=Sangría; spritz=Aperol spritz; seltzer=Hard seltzer; whiskey=Whisky solo; champagne=Champán; chocmilk=Batido de chocolate; icedtea=Té helado',
+  drinks: 'kombucha=Kombucha; coconut=Agua de coco; arnoldpalmer=Arnold Palmer; horchata=Horchata; rootbeer=Root beer float; thaitea=Té tailandés helado; chocmilk=Batido de chocolate; icedtea=Té helado',
   pizza: 'hawaiian=Hawaiana; meatlovers=Carnívora; supreme=Suprema; veggie=Vegetal; fourcheese=Cuatro quesos; white=Pizza blanca; pesto=Pesto; cbr=Pollo, bacon y ranch; prosciutto=Prosciutto y rúcula; sausagepep=Salchicha y pimientos; detroit=Estilo Detroit; deepdish=Deep dish de Chicago; nyslice=Porción de Nueva York; macncheese=Pizza de macarrones con queso',
   coffee: 'matchalatte=Matcha latte helado; cortado=Cortado; oatlatte=Latte con avena; dirtychai=Dirty chai; vietnamese=Café vietnamita helado; nitro=Nitro cold brew; brownsugar=Espresso batido con azúcar morena; turkish=Café turco',
-  datenight: 'wine=Cata de vinos; pottery=Clase de cerámica; sunsetsail=Paseo en velero al atardecer; aquarium=Acuario; amusement=Parque de atracciones; hotspring=Aguas termales; sushidate=Barra de sushi; bookstore=Librería y café',
+  datenight: 'pottery=Clase de cerámica; sunsetsail=Paseo en velero al atardecer; aquarium=Acuario; amusement=Parque de atracciones; hotspring=Aguas termales; sushidate=Barra de sushi; bookstore=Librería y café',
   cars: 'jeep=Todoterreno 4x4; vintagebug=Coche burbuja retro; jdm=Deportivo de los 90; vespa=Scooter; limo=Limusina; hotrod=Hot rod; cybertruck=Camioneta futurista; dunebuggy=Buggy de arena',
   travel: 'amalfi=Costa Amalfitana; santorini=Santorini; bora=Bora Bora; seoul=Seúl; barcelona=Barcelona; banff=Banff; cappadocia=Capadocia; kyoto=Kioto; tulum=Tulum; norway=Fiordos noruegos',
   movies: 'crime=True crime; sports=Deportes; anime=Anime; period=Drama de época; zombie=Zombis; spy=Espías',
@@ -272,6 +272,6 @@ export const DECKS_ES = withItems(BASE, {
   powers: 'clone=Clonarte; tele=Telequinesis; regen=No cansarte nunca; languages=Hablar todos los idiomas; plants=Controlar plantas; electric=Rayos; portal=Portales; tiny=Encogerte',
   shoes: 'crocs=Zuecos con charms; uggs=Botas de borrego; jordans=Zapatillas de básquet retro; birks=Sandalias de corcho; vans=Slip-ons a cuadros; docs=Botas de cuero; mules=Mules; rainboots=Botas de lluvia',
   sunday: 'church=Misa; surf=Surf al amanecer; pancakes=Desayuno de tortitas; dogpark=Parque de perros; thrift=Tiendas de segunda mano; football=Fútbol americano en la tele; crossword=Crucigrama y café; carwash=Lavar el coche',
-  holidays: 'mothersday=Día de la Madre; cincodemayo=Cinco de Mayo; oktoberfest=Oktoberfest; eid=Eid; graduation=Graduación',
+  holidays: 'mothersday=Día de la Madre; cincodemayo=Cinco de Mayo; eid=Eid; graduation=Graduación',
   houses: 'brownstone=Brownstone; ranch=Casa de rancho; mediterranean=Villa mediterránea; houseboat=Casa flotante; container=Casa contenedor; igloo=Iglú de cristal; plantation=Bungaló hawaiano; loft=Loft industrial',
 });

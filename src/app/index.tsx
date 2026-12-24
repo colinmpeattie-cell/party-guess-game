@@ -6,6 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { howSeen, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
+import { useAge } from '../backend/age.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -22,6 +23,7 @@ import { Enter, POP } from '../ui/motion.tsx';
 
 export default function Home() {
   const owned = useOwnership();
+  const kid = useAge() === 'kid';
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [seat, setSeat] = useState<string | null>(null);
   const [rejoining, setRejoining] = useState(false);
@@ -88,10 +90,12 @@ export default function Home() {
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
         <Button title={t('Host a game')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host')} disabled={!onlineConfigured} />
         <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button title={t('Your packs')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/decks')} />
-          <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/shop')} />
-        </View>
+        {!kid && (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title={t('Your packs')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/decks')} />
+            <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/shop')} />
+          </View>
+        )}
         {!onlineConfigured && (
           <Txt size={15} c={C.dim} center>
             {t('Online play isn’t set up on this copy yet.')}

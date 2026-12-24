@@ -6,11 +6,13 @@ import { Badge } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { Field } from './Field.tsx';
 import { Plate } from './Plate.tsx';
+import { Rules, useOwnContent } from './Rules.tsx';
 import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
 
 /** The questions a player writes for their own deck or pack. `locked` offers the shop instead. */
 export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange: (next: string[]) => void; locked?: boolean }) {
+  const [access, agree] = useOwnContent(!locked);
   const title = (
     <Txt f="m" size={20}>
       {t('Your questions')}
@@ -55,7 +57,8 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
           </View>
         );
       })}
-      {asks.length < MAX_ASKS && <Button title={t('Add a question')} kind="secondary" small onPress={() => onChange([...asks, ''])} />}
+      <Rules access={access} onAgree={agree} />
+      {access === 'ok' && asks.length < MAX_ASKS && <Button title={t('Add a question')} kind="secondary" small onPress={() => onChange([...asks, ''])} />}
     </View>
   );
 }

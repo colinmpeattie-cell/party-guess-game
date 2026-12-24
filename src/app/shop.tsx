@@ -13,7 +13,7 @@ import {
   storeLive,
   useOwnership,
 } from '../backend/purchases.ts';
-import { TERMS_URL } from '../config.ts';
+import { HAS_ADS, TERMS_URL } from '../config.ts';
 import { open } from '../ui/links.ts';
 import { DECKS, PACKS } from '../game/decks.ts';
 import { optionArt, type OptionArt } from '../game/content.ts';
@@ -26,7 +26,7 @@ import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
-const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', 'No ads for anyone in your room'];
+const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', ...(HAS_ADS ? ['No ads for anyone in your room'] : [])];
 
 /** One thing to buy: a picture, what it is, and its price. */
 function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
@@ -55,7 +55,7 @@ export default function Shop() {
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
-    loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, PRODUCTS.hostUnlock, PRODUCTS.questions, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
+    loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, ...(HAS_ADS ? [PRODUCTS.hostUnlock] : []), PRODUCTS.questions, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
     loadSaving().then(setSaving);
   }, []);
   const price = (id: string) => prices[id] ?? FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack;
@@ -82,7 +82,7 @@ export default function Shop() {
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
           <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} slot={0} width={w} order={0} />
           <Cover title={t('Photos')} art={optionArt('dogs/corgi')} slot={1} width={w} order={3} />
-          <Cover title={t('No ads')} art={optionArt('music/rock')} slot={2} width={w} order={6} />
+          <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} slot={2} width={w} order={6} />
         </View>
         <View>
           {PERKS.map((p) => (
@@ -107,14 +107,16 @@ export default function Shop() {
         )}
       </Plate>
 
-      <Item
-        title={t('Host Unlock')}
-        sub={t('Pay once. No ads in the games you host.')}
-        owned={owned.hostUnlock || owned.plus ? t('Unlocked') : null}
-        price={price(PRODUCTS.hostUnlock)}
-        busy={busy === PRODUCTS.hostUnlock}
-        onBuy={() => purchase(PRODUCTS.hostUnlock)}
-      />
+      {HAS_ADS && (
+        <Item
+          title={t('Host Unlock')}
+          sub={t('Pay once. No ads in the games you host.')}
+          owned={owned.hostUnlock || owned.plus ? t('Unlocked') : null}
+          price={price(PRODUCTS.hostUnlock)}
+          busy={busy === PRODUCTS.hostUnlock}
+          onBuy={() => purchase(PRODUCTS.hostUnlock)}
+        />
+      )}
       <Item
         art={optionArt('sunday/crossword')}
         slot={3}

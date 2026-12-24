@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { isKid } from './age.ts';
 
 export interface Ownership {
   plus: boolean;
@@ -73,6 +74,8 @@ function fromCustomerInfo(info: { entitlements: { active: Record<string, unknown
 }
 
 export function initPurchases(): Promise<void> {
+  // RevenueCat never starts in safe kids mode.
+  if (isKid()) return Promise.resolve();
   if (started) return started;
   started = (async () => {
     if (!storeLive) {

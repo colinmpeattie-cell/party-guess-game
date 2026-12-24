@@ -111,6 +111,29 @@ export function unregisterDeck(id: string): void {
   listeners.forEach((f) => f());
 }
 
+export interface Hidden {
+  decks: string[];
+  makers: string[];
+}
+
+// Decks and people this player reported, and the random id that goes with the questions typed on this phone.
+let hidden: Hidden = { decks: [], makers: [] };
+let myMaker = '';
+
+export function setHidden(next: Hidden): void {
+  hidden = next;
+  deckVersion++;
+  listeners.forEach((f) => f());
+}
+
+export function isHidden(deckId: string, maker?: string): boolean {
+  return hidden.decks.includes(deckId) || (!!maker && hidden.makers.includes(maker));
+}
+
+export function setMaker(id: string): void {
+  myMaker = id;
+}
+
 /** A photo deck with its name, labels and photos covered. The questions stay playable. */
 export function coverDeck(deck: Deck): Deck {
   return { ...deck, name: t('Hidden deck'), items: deck.items.map((i, n) => [i[0], t('Photo {n}', { n: n + 1 }), ''] as const) };
@@ -222,11 +245,14 @@ const UNKNOWN: Question = {
 };
 
 export function getQuestion(id: string): Question {
-  const [head, list, ask] = id.split(':');
+  const [head, list, ask, maker] = id.split(':');
   const [deckId, promptId] = (head ?? '').split('.');
   // Another player's own pack isn't on this phone, but its id says it all.
   const deck = deckById.get(deckId ?? '') ?? (isMix(deckId ?? '') ? ownPackDeck(deckId!, '', []) : undefined);
-  const prompt = ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
+  const covered = !!ask && isHidden(deckId ?? '', maker);
+  const prompt: Prompt | undefined = covered
+    ? { id: '', tier: 1, pick: t('Hidden question'), guess: t('Hidden question') }
+    : ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
@@ -276,7 +302,7 @@ function questionId({ deck, prompt }: Slot): string {
   const labels = all.map((i) => artFor(deck, i).label);
   const distinct = all.filter((_, n) => labels.indexOf(labels[n]!) === n);
   const items = (distinct.length < 4 ? all : distinct).slice(0, 4);
-  return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}` : ''}`;
+  return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}${myMaker && `:${myMaker}`}` : ''}`;
 }
 
 /**

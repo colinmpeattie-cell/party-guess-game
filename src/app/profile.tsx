@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadProfile, saveProfile } from '../backend/store.ts';
+import { useAge } from '../backend/age.ts';
+import { KID_NAMES } from '../game/kids.ts';
+import { allClean } from '../ui/clean.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -22,6 +25,7 @@ const GAP = 10;
 /** Your name, and the person or animal that stands for you. */
 export default function ProfileScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
+  const kid = useAge() === 'kid';
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'people' | 'animals'>('people');
   const [person, setPerson] = useState(randomPerson);
@@ -44,6 +48,7 @@ export default function ProfileScreen() {
   const emoji = name.trim().charAt(0).toUpperCase() || '?';
   const face = kind === 'people' ? personKey(person) : animal;
   const save = async () => {
+    if (!allClean([name])) return;
     await saveProfile({ name: name.trim(), avatar: { emoji, color, face } });
     if (next) router.replace(next as any);
     else router.back();
@@ -114,7 +119,20 @@ export default function ProfileScreen() {
       <Bump on={face + color} by={1.05} style={{ alignSelf: 'center' }}>
         <Avatar avatar={{ emoji, color, face }} size={big} />
       </Bump>
-      <Field value={name} onChangeText={setName} placeholder={t('Your name')} accessibilityLabel={t('Your name')} maxLength={16} autoCapitalize="words" big style={{ textAlign: 'center' }} />
+      {kid ? (
+        <>
+          <Txt f="m" size={24} center>
+            {name || t('Pick a name')}
+          </Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            {KID_NAMES.map((n) => (
+              <Chip key={n} label={n} on={n === name} onPress={() => setName(n)} />
+            ))}
+          </View>
+        </>
+      ) : (
+        <Field value={name} onChangeText={setName} placeholder={t('Your name')} accessibilityLabel={t('Your name')} maxLength={16} autoCapitalize="words" big style={{ textAlign: 'center' }} />
+      )}
       <Segmented
         value={kind}
         onChange={setKind}
