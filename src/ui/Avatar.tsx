@@ -25,7 +25,7 @@ export function Avatar({ avatar, size = 44, ring = INK }: { avatar: A; size?: nu
         <Polygon points={plate(rim, rim, size - rim, size - rim, ['tl'], slice, 2)} fill={avatar.color} />
       </Svg>
       {key ? (
-        <Image source={ICONS[key]} style={{ position: 'absolute', left: rim + 1, right: rim + 1, top: rim * 2, bottom: rim }} contentFit="contain" contentPosition="bottom" />
+        <Image source={ICONS[key]} style={{ position: 'absolute', left: rim, right: rim, top: rim * 2, bottom: rim }} contentFit="contain" contentPosition={{ left: 0, bottom: 0 }} />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Txt f="m" size={size * 0.6} c={INK} shadow={false}>

@@ -58,7 +58,7 @@ def face_cut(key):
         else: fg = ~((g > 130) & (g - np.maximum(r, b) > 60))
         fg = ndi.binary_erosion(fg, iterations=2); lab, _ = ndi.label(fg); fg = lab == np.bincount(lab.ravel())[1:].argmax() + 1
         im = Image.fromarray(np.dstack([a, fg * 255]).astype(np.uint8)); im = im.crop(im.getchannel('A').getbbox())
-        n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2, n - im.height)); FACE[key] = sq
+        n = max(im.size); sq = Image.new('RGBA', (n, n)); sq.paste(im, ((n - im.width) // 2 if f == 'icon-sheet.png' else 0, (n - im.height) // (2 if key == 'butterfly' else 1))); FACE[key] = sq
     return FACE[key]
 
 FLAME = ["......p......", "......pp.....", "...p..pop....", "...pp.poop...", "..pop.pooop..", "..poppooyop.p", ".pooopoyyoppp",
