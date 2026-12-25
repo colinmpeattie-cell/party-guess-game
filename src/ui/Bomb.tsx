@@ -85,7 +85,7 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
   }, [swell, tilt, secs, heat]);
 
   // It crackles louder as the flame gets close.
-  useEffect(() => burn(heat ? 0.7 + heat * 0.1 : 0.55), [heat]);
+  useEffect(() => burn(heat ? 0.7 + heat * 0.1 : 0.5), [heat]);
   useEffect(() => () => burn(0), []);
 
   // The rope itself never changes. The floor's own color grows over the burnt part, from the far end in.
