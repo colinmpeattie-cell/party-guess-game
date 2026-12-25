@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
+import { DECK_TEXT } from '../src/i18n/decks.ts';
 import { CATEGORIES, MOODS, freeThisWeek, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, packOf, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
 
 test('there are 22 categories of well formed decks', () => {
@@ -49,7 +50,7 @@ test('a game is 8 questions per round, easiest first, 4 different options each',
 test('chosen decks come first and recent prompts are avoided', () => {
   const two = pickGameQuestions(['Shoes', 'Desserts']);
   const round1 = two.slice(0, 8).map((id) => getQuestion(id).category);
-  assert.equal(round1.filter((c) => c === 'Shoes' || c === 'Desserts').length, 4, 'both decks fully used before topping up');
+  assert.equal(round1.filter((c) => c === 'Shoes' || c === 'Desserts').length, 8, 'two decks are enough for a whole round');
   // Pets is a group: choosing it alone fills a whole game from its sub-decks,
   // and each question only mixes options from one sub-deck.
   const petNames = new Set(DECKS.filter((d) => d.group === 'Pets').map((d) => d.name));
@@ -60,7 +61,7 @@ test('chosen decks come first and recent prompts are avoided', () => {
   const seen = new Set(first.map(promptKey));
   assert.equal(second.filter((id) => seen.has(promptKey(id))).length, 0, 'enough prompts for two fresh games');
   assert.ok(questionsAvailable(['Pets']) >= 8);
-  assert.ok(questionsAvailable(['Shoes']) < 8);
+  assert.ok(questionsAvailable(['Shoes']) >= 8);
   assert.ok(questionsAvailable(CATEGORIES) >= 8);
 });
 
@@ -238,4 +239,27 @@ test('a paid category is free each week, and Holidays around New Year', () => {
   assert.equal(seen.size, 8);
   assert.equal(freeThisWeek(new Date(2026, 11, 25)), 'Holidays');
   assert.equal(freeThisWeek(new Date(2027, 1, 14)), 'Flowers');
+});
+
+test('one game never asks nearly the same question twice, and one category can fill it', () => {
+  for (let i = 0; i < 60; i++) {
+    const topics = pickGameQuestions().map((id) => promptKey(id).replace(/2$/, ''));
+    assert.equal(new Set(topics).size, 24);
+  }
+  for (const c of CATEGORIES) {
+    const own = pickGameQuestions([c]);
+    const decks = new Set(DECKS.filter((d) => d.name === c || d.group === c).map((d) => d.name));
+    assert.ok(own.every((id) => decks.has(getQuestion(id).category)), c);
+  }
+});
+
+test('every question is translated and keeps the name', () => {
+  for (const [lang, decks] of Object.entries(DECK_TEXT)) {
+    for (const d of DECKS) {
+      for (const p of d.prompts) {
+        const [pick, guess] = decks[d.id]?.prompts[p.id] ?? [];
+        assert.ok(pick && guess?.includes('{name}'), `${lang} ${d.id}.${p.id}`);
+      }
+    }
+  }
 });
