@@ -50,7 +50,8 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const me = s.players.find((p) => p.id === game.playerId)!;
   const other = partner(s, game.playerId);
 
-  const End = SCREENS[s.game]?.End;
+  const screens = SCREENS[s.game];
+  const End = screens?.endsAsTeam?.(s) === false ? undefined : screens?.End;
   const more = roomGames(s.builtIn).length > 1;
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
