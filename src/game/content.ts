@@ -316,20 +316,10 @@ const ALCOHOL = new Set([
   'sunday.hungover',
 ]);
 
-/** Harmless options whose picture has a beer, wine or cocktail in it. Take one out once its picture is replaced. */
-const ALCOHOL_IN_PICTURE = new Set([
-  ...['stpatricks', 'superbowl', 'thanksgiving', 'eid'].map((i) => `holidays/${i}`),
-  ...['sausage', 'peppers', 'olives'].map((i) => `pizza/${i}`),
-  'sunday/brunch',
-  'fastfood/sliders',
-  'desserts/bruleee',
-  'desserts/pannacotta',
-]);
-
 /** Our decks as someone under 13 sees them. */
 export const KID_DECKS: readonly Deck[] = DECKS.filter((d) => !GROWN_UP.includes(d.name)).map((d) => ({
   ...d,
-  items: d.items.filter((i) => ![ALCOHOL, ALCOHOL_IN_PICTURE].some((s) => s.has(`${d.id}/${i[0]}`))),
+  items: d.items.filter((i) => !ALCOHOL.has(`${d.id}/${i[0]}`)),
   prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`)),
 }));
 
