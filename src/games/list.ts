@@ -1,5 +1,7 @@
 // Every game in the app, in the order home shows them. To add one, see docs/adding-a-game.md.
 
+import { getLang, type Lang } from '../i18n/core.ts';
+
 /** Fixed once a game is out: the database keeps one of these with each room (supabase/games.sql). */
 export type RoomGameId = '4cast' | 'thisorthat' | 'onehastogo' | 'mynumber' | 'blindranking' | 'sameword' | 'wordchain' | 'draft20' | 'backwards' | 'tempcheck' | 'whowroteit' | 'mostlikely';
 /** The daily game is played alone and never uses a room. */
@@ -21,6 +23,8 @@ export interface Game<Id extends GameId = GameId> {
   wide?: boolean;
   /** Not offered to players under 13, or in rooms with one: they can't type words in 4cast. */
   notForKids?: boolean;
+  /** Only listed in these languages, because its words can't be translated. */
+  langs?: Lang[];
   /** Where its tile leads. A game without one isn't built yet, and the app leaves it out. */
   open?: string;
 }
@@ -35,22 +39,24 @@ export const GAMES: Game[] = [
   { id: 'mynumber', name: 'What’s My Number', line: 'Work out your secret number', min: 2, max: 8, art: { words: ['? / 10'] } },
   { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] } },
   { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true },
-  { id: 'wordchain', name: 'Word Chain', line: 'Keep it going', min: 2, max: 8, art: { words: ['Sun', 'Flower', 'Pot'] }, notForKids: true },
+  { id: 'wordchain', name: 'Word Chain', line: 'Keep it going', min: 2, max: 8, art: { words: ['Sun', 'Flower', 'Pot'] }, notForKids: true, langs: ['en'], open: '/host?game=wordchain' },
   { id: 'draft20', name: '$20 Draft', line: 'Outbid each other for the best team', min: 2, max: 8, art: { words: ['$20'] } },
   { id: 'backwards', name: 'Say It Backwards', line: 'Can they tell the word?', min: 2, max: 8, art: { words: ['Hello'], mirror: true } },
 ];
 
+const spoken = (g: Game) => !g.langs || g.langs.includes(getLang());
+
 /** The games people can play. EXPO_PUBLIC_ALL_GAMES=1 shows the rest too, for looking at the layout. */
-export const openGames = (kid = false) => GAMES.filter((g) => (g.open || process.env.EXPO_PUBLIC_ALL_GAMES === '1') && !(kid && g.notForKids));
+export const openGames = (kid = false) => GAMES.filter((g) => (g.open || process.env.EXPO_PUBLIC_ALL_GAMES === '1') && !(kid && g.notForKids) && spoken(g));
 
 export const gameInfo = (id: GameId): Game => GAMES.find((g) => g.id === id) ?? FOURCAST;
 
 /** The finished games a room can play, the original first. `builtIn`: someone in it is under 13. */
 export const roomGames = (builtIn: boolean): Game<RoomGameId>[] =>
-  [FOURCAST, ...GAMES].filter((g): g is Game<RoomGameId> => g.id !== 'daily' && !!g.open && !(builtIn && g.notForKids));
+  [FOURCAST, ...GAMES].filter((g): g is Game<RoomGameId> => g.id !== 'daily' && !!g.open && !(builtIn && g.notForKids) && spoken(g));
 
 /** The game with this id, or the original. */
-export const gameFrom = (id: string | undefined): RoomGameId => roomGames(false).find((g) => g.id === id)?.id ?? '4cast';
+export const gameFrom = (id: string | undefined): RoomGameId => (GAMES.find((g): g is Game<RoomGameId> => g.id === id && g.id !== 'daily' && !!g.open)?.id ?? '4cast');
 
 /** Games that run on the original's engine: 4 pictures, a player who picks and others who guess. The rest go by steps (src/game/play.ts). */
 export const asksQuestions = (id: RoomGameId) => id === '4cast' || id === 'onehastogo';

@@ -5,6 +5,9 @@ import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
+import { WordChain } from './wordchain/Play.tsx';
+import { WordChainEnd } from './wordchain/End.tsx';
+import { howWordChain } from './wordchain/how.tsx';
 
 export interface HowCard {
   title: string;
@@ -23,4 +26,5 @@ export interface GameScreens {
 
 export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   thisorthat: { Play: ThisOrThat, how: howThisOrThat },
+  wordchain: { Play: WordChain, how: howWordChain, End: WordChainEnd },
 };

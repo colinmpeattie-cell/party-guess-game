@@ -104,6 +104,8 @@ function playBoth(game, n) {
   while (room.state.status === 'playing') {
     assert.ok(++steps < 500, 'the game never ends');
     const { step } = room.state;
+    // Everyone's phone keeps checking in, also while it isn't their turn.
+    psql('update public.players set last_seen = now()');
     const movers = [...(room.state.movers ?? ids)].sort(() => Math.random() - 0.5);
     for (const id of movers) {
       // Now and then someone runs out of time.
