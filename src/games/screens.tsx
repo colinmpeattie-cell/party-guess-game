@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { GameBackend } from '../backend/types.ts';
 import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
+import { howOneHasToGo } from './onehastogo/how.tsx';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
 
@@ -13,8 +14,8 @@ export interface HowCard {
 }
 
 export interface GameScreens {
-  /** Everything from the first step to the last. The lobby and the results are shared. */
-  Play: ComponentType<{ game: GameBackend; s: RoomState }>;
+  /** Everything from the first step to the last. The lobby and the results are shared. Games on the original's engine use its screens. */
+  Play?: ComponentType<{ game: GameBackend; s: RoomState }>;
   /** Two to four cards for "How to play". */
   how?: () => HowCard[];
   /** Takes the place of the podium in the results, for a game without a single winner. */
@@ -23,4 +24,5 @@ export interface GameScreens {
 
 export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   thisorthat: { Play: ThisOrThat, how: howThisOrThat },
+  onehastogo: { how: howOneHasToGo },
 };

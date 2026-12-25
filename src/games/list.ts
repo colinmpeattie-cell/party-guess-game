@@ -31,7 +31,7 @@ export const FOURCAST: Game<'4cast'> = { id: '4cast', name: '4cast', line: 'Gues
 export const GAMES: Game[] = [
   { id: 'daily', name: 'Daily 10', line: 'Play alone. New every day', min: 1, max: 1, art: { words: ['10'] }, wide: true, notForKids: true },
   { id: 'thisorthat', name: 'This or That', line: 'Guess the room’s split', min: 2, max: 8, art: { pics: ['fastfood/burger', 'fastfood/pizza'] }, open: '/host?game=thisorthat' },
-  { id: 'onehastogo', name: 'One Has to Go', line: 'Four things. Drop one', min: 2, max: 8, art: { pics: ['desserts/donut', 'desserts/cookies', 'desserts/churros', 'desserts/brownie'], out: 2 } },
+  { id: 'onehastogo', name: 'One Has to Go', line: 'Four things. Drop one', min: 2, max: 8, art: { pics: ['desserts/donut', 'desserts/cookies', 'desserts/churros', 'desserts/brownie'], out: 2 }, open: '/host?game=onehastogo' },
   { id: 'mynumber', name: 'What’s My Number', line: 'Work out your secret number', min: 2, max: 8, art: { words: ['? / 10'] } },
   { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] } },
   { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true },

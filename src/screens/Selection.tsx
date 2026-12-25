@@ -63,6 +63,8 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const drops = s.game === 'onehastogo';
+
   const pick = (i: number) => {
     setPage(i);
     feel('tap');
@@ -93,7 +95,10 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const clock = <Clock endsAt={s.phaseEndsAt} />;
 
   if (intro) {
-    const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
+    // One Has to Go asks the same way in every round. Only the clock gets harder.
+    const blurb = drops
+      ? [t('Just to warm up'), t('Less time to guess'), t('Really know them? Be quick')][s.round - 1]
+      : [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <Enter y={-60}>
@@ -170,7 +175,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 12 }}
       footer={
         <Button
-          title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
+          title={page === null ? t(drops ? 'Pick one to drop' : 'Pick your answer') : t(drops ? 'Drop {label}' : "That's me: {label}", { label: meta.options[page]!.label })}
           // Not handed to the button to wait for: the next pick may come before the server answers this one.
           onPress={() => void lock()}
           sound={null}
@@ -181,7 +186,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       <Enter key={`q-${current.idx}`} y={-28}>
         <Question text={meta.pick} />
       </Enter>
-      <OptionGrid key={current.idx} options={meta.options} selected={page} onPick={pick} dimOthers={page !== null} />
+      <OptionGrid key={current.idx} options={meta.options} selected={page} onPick={pick} dimOthers={page !== null} drops={drops} />
       <ReportPhotos questionId={current.questionId} />
     </Screen>
   );

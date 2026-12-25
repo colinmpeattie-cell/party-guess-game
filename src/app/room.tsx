@@ -78,9 +78,9 @@ function RoomScreen() {
     );
   }
   // Games that go by steps bring their own screen for the whole game.
-  const screens = SCREENS[state.game];
+  const Play = SCREENS[state.game]?.Play;
   if (state.status === 'playing' && !asksQuestions(state.game)) {
-    return screens ? <screens.Play key={state.game} game={game} s={state} /> : <TooOld />;
+    return Play ? <Play key={state.game} game={game} s={state} /> : <TooOld />;
   }
   switch (state.status) {
     case 'lobby':

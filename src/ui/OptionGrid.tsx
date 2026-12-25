@@ -21,12 +21,15 @@ export function OptionGrid({
   onPick,
   disabled,
   dimOthers,
+  drops,
 }: {
   options: readonly OptionArt[];
   selected: number | null;
   onPick: (i: number) => void;
   disabled?: boolean;
   dimOthers?: boolean;
+  /** The pick is the one that goes, so it gets a cross and the others stay bright. */
+  drops?: boolean;
 }) {
   useFeelAt('land', 60);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -45,11 +48,11 @@ export function OptionGrid({
                 onPress={() => selected !== i && onPick(i)}
                 disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: selected === i, disabled }}>
                 {({ pressed }) => (
-                  <Lift picked={selected === i} aside={!!dimOthers && selected !== i} pressed={pressed}>
+                  <Lift picked={selected === i} aside={!!dimOthers && !drops && selected !== i} pressed={pressed}>
                     <OptionCard art={o} size={w} height={h} picked={selected === i} />
                     {selected === i && (
                       <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
-                        <Badge name="tick" size={44} />
+                        <Badge name={drops ? 'cross' : 'tick'} size={44} />
                       </Enter>
                     )}
                   </Lift>

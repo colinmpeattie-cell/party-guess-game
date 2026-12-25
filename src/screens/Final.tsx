@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { roomGames } from '../games/list.ts';
+import { gameInfo, roomGames } from '../games/list.ts';
 import { SCREENS } from '../games/screens.tsx';
 import type { Player, RoomState } from '../game/types.ts';
 import { getQuestion } from '../game/content.ts';
@@ -111,7 +111,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       scroll
-      title={t('Results')}
+      title={s.game === 'onehastogo' ? gameInfo(s.game).name : t('Results')}
       style={{ gap: 12, paddingTop: 12 }}
       footer={
         <>
@@ -280,7 +280,7 @@ function Misses({ s, me, other }: { s: RoomState; me: Player; other: Player }) {
             <Stage art={r.right} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt>{t('{name} picked {answer}', { name: r.picker.name, answer: r.right.label })}</Txt>
+            <Txt>{t(s.game === 'onehastogo' ? '{name} dropped {answer}' : '{name} picked {answer}', { name: r.picker.name, answer: r.right.label })}</Txt>
             <Txt size={15}>{r.guess ? t('{name} guessed {answer}', { name: r.guesser.name, answer: r.guess.label }) : t('{name} ran out of time', { name: r.guesser.name })}</Txt>
           </View>
         </View>

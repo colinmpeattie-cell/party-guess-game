@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import QRCode from 'react-native-qrcode-svg';
 import { asksQuestions, gameInfo, roomGames, type RoomGameId } from '../games/list.ts';
+import { dropsRunShort, pickDrops } from '../games/onehastogo/questions.ts';
 import { SETUPS } from '../games/setups.ts';
 import type { Mode, RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
@@ -65,7 +66,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     game.setGame(to).catch((e) => Alert.alert(t('Could not change the game'), t(e.message)));
   };
   const missing = asks ? GAME_CATEGORIES - playing.length : 0;
-  const short = questionsAvailable(playing, canWrite) < 8;
+  const drops = s.game === 'onehastogo';
+  const short = drops ? dropsRunShort(playing) : questionsAvailable(playing, canWrite) < 8;
   const here = s.players.filter((p) => !p.away);
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, mode, players: here });
@@ -84,7 +86,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         rememberQuestions(remember);
         return;
       }
-      const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite, s.builtIn);
+      const recent = await loadRecent();
+      const ids = drops ? pickDrops(playing, recent, s.builtIn) : pickGameQuestions(playing, recent, QUESTIONS_PER_ROUND, canWrite, s.builtIn);
       await game.startGame(ids, adFree(owned));
       rememberQuestions(ids);
       rememberPlayed(playing);
