@@ -37,8 +37,8 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
       {asks.map((ask, i) => {
         const clean = cleanAsks([ask])[0];
         return (
-          <Plate key={i} style={{ borderWidth: 0, overflow: 'hidden' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+          <View key={i} style={{ borderWidth: 3, borderColor: C.ink, backgroundColor: C.surface }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 4 }}>
               <Field
                 value={ask}
                 onChangeText={(v) => onChange(asks.map((a, j) => (j === i ? v : a)))}
@@ -47,7 +47,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
                 multiline
                 submitBehavior="blurAndSubmit"
                 accessibilityLabel={t('Your question')}
-                style={{ flex: 1, minHeight: 56, borderWidth: 0, paddingVertical: 14 }}
+                style={{ flex: 1, minHeight: 56, borderWidth: 0, paddingHorizontal: 13, paddingVertical: 14 }}
               />
               <Tap
                 onPress={() => onChange(asks.filter((_, j) => j !== i))}
@@ -55,17 +55,17 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
                 accessibilityLabel={t('Remove question')}
                 style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Icon name="cross" size={24} c={C.dim} />
+                <Icon name="cross" size={24} />
               </Tap>
             </View>
             {!!clean && (
-              <View style={{ backgroundColor: C.surface, paddingHorizontal: 16, paddingVertical: 10 }}>
-                <Txt size={15} c={C.dim}>
+              <View style={{ backgroundColor: C.ink, paddingHorizontal: 13, paddingVertical: 10 }}>
+                <Txt size={15} c={C.surface}>
                   {t('Guessers see: {q}', { q: askGuess(clean).replace('{name}', 'Alex') })}
                 </Txt>
               </View>
             )}
-          </Plate>
+          </View>
         );
       })}
       <Rules access={access} onAgree={agree} />
