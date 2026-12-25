@@ -5,6 +5,7 @@ import { asksQuestions, type RoomGameId } from './list.ts';
 /** The phases with their own tune, and its length in seconds (src/fx/music.ts has 5, 7, 8, 10 and 15). It must match the timer. */
 const TUNES: Partial<Record<RoomGameId, Partial<Record<Phase, number>>>> = {
   thisorthat: { pick: 5, guess: 8 },
+  blindranking: { place: 10 },
   wordchain: { turn: 15 },
 };
 
@@ -16,6 +17,13 @@ export function tuneOf(s: RoomState | null): number {
 }
 
 /** Games that stay quiet for the whole answer, because news lands until just before the next timer. */
-const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat', 'wordchain'];
+const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat', 'blindranking', 'wordchain'];
 
 export const quietAnswer = (s: RoomState | null) => !!s && QUIET_ANSWERS.includes(s.game);
+
+/** Longer timers, which have the calm loop instead of a tune. */
+const CALM: Partial<Record<RoomGameId, readonly Phase[]>> = {
+  blindranking: ['vote'],
+};
+
+export const calmMusic = (s: RoomState | null) => s?.status === 'playing' && !!s.phase && !!CALM[s.game]?.includes(s.phase);

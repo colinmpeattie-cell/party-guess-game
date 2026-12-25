@@ -19,6 +19,8 @@ export interface GameBackend {
   setMode(mode: Mode): Promise<void>;
   /** Host only, in the lobby: which game the room plays next. */
   setGame(game: RoomGameId): Promise<void>;
+  /** Makes this player the host, if the host's phone is away. */
+  takeHost(): Promise<void>;
   /** Host only, in the lobby. */
   removePlayer(playerId: string): Promise<void>;
   startGame(questionIds: string[], adFree: boolean): Promise<void>;

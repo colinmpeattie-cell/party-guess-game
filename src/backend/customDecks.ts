@@ -131,7 +131,9 @@ function bytes(base64: string): Uint8Array {
 }
 
 function newId(): string {
-  return `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  // Knowing the id is all it takes to see the photos, so it must not be guessable.
+  const random = Array.from({ length: 14 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+  return `c-${Date.now().toString(36)}${random}`;
 }
 
 async function keepLocally(deckId: string, itemId: string, base64: string): Promise<string> {
@@ -144,7 +146,7 @@ async function keepLocally(deckId: string, itemId: string, base64: string): Prom
 }
 
 async function upload(path: string, body: Uint8Array | string, contentType: string): Promise<void> {
-  const { error } = await supabase().storage.from(BUCKET).upload(path, body, { contentType, upsert: true });
+  const { error } = await supabase().storage.from(BUCKET).upload(path, body, { contentType });
   if (error) throw new Error(error.message);
 }
 
@@ -325,7 +327,9 @@ export async function ensureDecks(questionIds: readonly string[]): Promise<boole
       const res = await fetch(publicFileUrl(BUCKET, `${id}/deck.json`));
       if (!res.ok) throw new Error(String(res.status));
       const d = (await res.json()) as TheirDeck;
-      theirs.set(id, { ...d, id });
+      // Only photos from this deck's own folder, whatever the file says. Those are the ones that can be reported and removed.
+      const items = d.items.map((i) => ({ id: String(i.id), label: String(i.label).slice(0, 24), src: publicFileUrl(BUCKET, `${id}/${encodeURIComponent(i.id)}.jpg`) }));
+      theirs.set(id, { id, name: String(d.name).slice(0, 28), by: d.by, items });
       register([theirs.get(id)!]);
     } catch {
       ok = false;

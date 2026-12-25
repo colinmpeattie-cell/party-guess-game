@@ -1,6 +1,7 @@
 // What the host's phone sends when it starts each game that goes by steps.
 import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
+import { chooseTopics } from './blindranking/topics.ts';
 import { choosePairs } from './thisorthat/pairs.ts';
 import { chooseChains, played } from './wordchain/chains.ts';
 
@@ -8,9 +9,13 @@ import { chooseChains, played } from './wordchain/chains.ts';
 export type Setup = (s: RoomState, recent: readonly string[]) => { send: unknown; remember: string[] };
 
 export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
-  thisorthat: (_s, recent) => {
-    const pairs = choosePairs(recent);
+  thisorthat: (s, recent) => {
+    const pairs = choosePairs(recent, s.builtIn);
     return { send: { pairs }, remember: pairs };
+  },
+  blindranking: (s, recent) => {
+    const topics = chooseTopics(recent, s.builtIn);
+    return { send: { topics }, remember: topics.flat() };
   },
   wordchain: (_s, recent) => {
     const chains = chooseChains(recent);

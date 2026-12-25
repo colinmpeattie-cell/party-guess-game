@@ -1,6 +1,6 @@
 -- What every game after the original shares: which game a room plays, and rooms that go from step to
 -- step, where the players a step waits for make one secret move each. Mirrors src/game/play.ts.
--- Run it after schema.sql, then run each file in supabase/games/. All of it is safe to run again,
+-- Run it after schema.sql (or, on the live database, after update_2026_12_25.sql), then run each file in supabase/games/. All of it is safe to run again,
 -- and safe on a live database: it adds things and keeps every room.
 --
 -- Each game is a row in public.games plus three functions named after its id:
@@ -119,6 +119,10 @@ begin
   select * into g from games where id = r.game;
   if g.questions or p_setup is null or octet_length(p_setup::text) > 20000 then raise exception 'That game is not ready yet.'; end if;
   if g.typed and r.built_in then raise exception 'This room plays only our own decks.'; end if;
+  -- The host's phone picks only what suits everyone once it knows someone is under 13. Give it time to hear.
+  if r.built_in and exists (select 1 from players where room_code = r.code and joined_at > now() - interval '3 seconds') then
+    raise exception 'Someone just joined. Try again in a moment.';
+  end if;
   -- Phones that left the lobby without tapping Leave don't get a seat.
   delete from players where room_code = r.code and not is_host and not _active(last_seen);
   select count(*) into v_n from players where room_code = r.code;
@@ -143,12 +147,7 @@ begin
   execute format('select public.%I($1, $2, $3)', '_check_' || r.game) into v_move using r.code, p.id, p_move;
   if v_move is null then raise exception 'Bad choice.'; end if;
   insert into moves values (r.code, p_step, p.id, v_move);
-  -- Move on as soon as everyone it waits for, and who is still here, has moved.
-  if (select count(*) from moves where room_code = r.code and step = p_step) >= r.need or not exists (select 1 from players pl
-                  where pl.room_code = r.code and _active(pl.last_seen) and (r.movers is null or pl.id = any (r.movers))
-                    and not exists (select 1 from moves m where m.room_code = r.code and m.step = p_step and m.player_id = pl.id)) then
-    execute format('select public.%I($1)', '_next_' || r.game) using r.code;
-  end if;
+  perform _move_on(r.code);
 end $$;
 
 -- Tells the phones that someone moved, but not what they did.
@@ -156,6 +155,44 @@ drop trigger if exists room_changed on public.moves;
 create trigger room_changed after insert on public.moves for each row execute function public._room_changed();
 
 -- ── Functions of the original game that now know about the others ─
+
+-- Stops start_game in a room that has just been switched to a game that goes by steps.
+create or replace function public._begin_selection(p_code text, p_round int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (select g.questions from rooms r join games g on g.id = r.game where r.code = p_code) then raise exception 'That game is not ready yet.'; end if;
+  update rooms set round = p_round, q_index = -1 where code = p_code;
+  perform _set_phase(p_code, 'selecting', null, 60000);
+end $$;
+
+-- Goes on as soon as everyone it waits for, and who is still here, is done. Called after a move, and when someone leaves.
+-- This takes the place of the one in schema.sql: run that file, or update_2026_12_25.sql, before this one.
+create or replace function public._move_on(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms;
+begin
+  select * into r from rooms where code = p_code;
+  if r.step is not null then
+    -- A step that waits for nobody runs its full time.
+    if r.movers = '{}' then return; end if;
+    if (select count(*) from moves where room_code = r.code and step = r.step) >= r.need or not exists (select 1 from players pl
+                    where pl.room_code = r.code and _active(pl.last_seen) and (r.movers is null or pl.id = any (r.movers))
+                      and not exists (select 1 from moves m where m.room_code = r.code and m.step = r.step and m.player_id = pl.id)) then
+      execute format('select public.%I($1)', '_next_' || r.game) using r.code;
+    end if;
+  elsif r.status = 'selecting' then
+    if not exists (select 1 from round_questions q join players d on d.id = q.driver_id
+                    where q.room_code = r.code and q.round = r.round and not q.locked and _active(d.last_seen)) then
+      perform _start_round_play(r.code);
+    end if;
+  elsif r.status = 'playing' and r.phase = 'guess' then
+    if not exists (select 1 from players pl join round_questions q on q.room_code = pl.room_code
+                    where pl.room_code = r.code and q.round = r.round and q.idx = r.q_index
+                      and pl.id <> q.driver_id and _active(pl.last_seen) and not pl.id = any (q.guessed_ids)) then
+      perform _reveal_answer(r.code);
+    end if;
+  end if;
+end $$;
 
 -- After a game ends, the host sends everyone back to the lobby with the same group.
 create or replace function public.play_again(p_player uuid, p_token text) returns void
@@ -223,7 +260,7 @@ begin
 end $$;
 
 -- Only what the app calls is open to it.
-revoke execute on function public._set_step(text, text, text, int, jsonb, uuid[], int), public._keep(text, uuid, jsonb), public._hidden(text), public._finish_game(text), public._add_points(text, jsonb), public._count_from_here(text)
+revoke execute on function public._set_step(text, text, text, int, jsonb, uuid[], int), public._keep(text, uuid, jsonb), public._hidden(text), public._finish_game(text), public._add_points(text, jsonb), public._count_from_here(text), public._move_on(text)
   from public, anon, authenticated;
 grant execute on function public.set_game(uuid, text, text), public.start_play(uuid, text, jsonb, boolean),
   public.make_move(uuid, text, text, jsonb), public.play_again(uuid, text), public.room_state(uuid, text), public.tick(text) to anon, authenticated;
