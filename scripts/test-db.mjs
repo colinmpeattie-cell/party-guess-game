@@ -65,6 +65,7 @@ try {
   assert.ok(games.length, `no such game: ${wanted}`);
   for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
   if (games.includes('thisorthat')) leaving();
+  if (games.includes('wordchain')) leavingChain();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -107,6 +108,8 @@ function playBoth(game, n) {
   while (room.state.status === 'playing') {
     assert.ok(++steps < 500, 'the game never ends');
     const { step } = room.state;
+    // Everyone's phone keeps checking in, also while it isn't their turn.
+    psql('update public.players set last_seen = now()');
     const movers = [...(room.state.movers ?? ids)].sort(() => Math.random() - 0.5);
     for (const id of movers) {
       // Now and then someone runs out of time.
@@ -162,4 +165,38 @@ function leaving() {
   assert.equal(room.host_id, second[0]);
   assert.equal(players.find((p) => p.id === second[0]).score, 1000);
   console.log('leaving mid-game: nobody is waited for');
+}
+
+/** In Word Chain a typist who left loses the turn and is passed over, and the game ends once a whole side is gone. */
+function leavingChain() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 3; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...host).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'wordchain');
+  refused('start_play', ...host, { chains: [0, 1, 2, 2], first: 0 }, false);
+  refused('start_play', ...host, { chains: [0, 1, 2, 9999], first: 0 }, false);
+  rpc('start_play', ...host, { chains: [0, 1, 2, 3], first: 0 }, false);
+  skip();
+  // The host and the third are one side: camp, fire, work.
+  rpc('make_move', ...host, '1:turn', json('FIRE'));
+  skip();
+  assert.deepEqual(room().movers, [third[0]]);
+  rpc('leave_room', ...third);
+  assert.deepEqual([room().phase, room().data.last.guess], ['answer', null]);
+  skip();
+  rpc('make_move', ...second, '3:turn', json('WOOD'));
+  skip();
+  assert.deepEqual(room().movers, [host[0]]);
+  rpc('make_move', ...host, '4:turn', json('WORE'));
+  assert.equal(room().data.last.lost, true);
+  rpc('leave_room', ...second);
+  skip();
+  assert.equal(room().status, 'finished');
+  assert.ok(room().data.words.every((w) => !w.includes('OUT')));
+  console.log('leaving Word Chain: the turn passes on, and an empty side ends it');
 }
