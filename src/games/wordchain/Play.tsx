@@ -249,6 +249,8 @@ function Turn({ game, s, d, mine, bar }: { game: GameBackend; s: RoomState; d: D
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 submitBehavior="submit"
+                // The same for the web version, which only knows the older name.
+                blurOnSubmit={false}
                 editable={!guessing || myTurn}
                 pointerEvents={myTurn ? 'auto' : 'none'}
                 accessibilityLabel={t('What goes with {word}?', { word: before })}
