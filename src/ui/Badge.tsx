@@ -21,20 +21,21 @@ const ART = {
 export type Glyph = keyof typeof ART;
 
 /** A small symbol. */
-export function Icon({ name, size = 24, c = C.ink, weight = 2.8 }: { name: Glyph; size?: number; c?: string; weight?: number }) {
+export function Icon({ name, size = 24, c = C.ink, weight = 3.2 }: { name: Glyph; size?: number; c?: string; weight?: number }) {
   const art: { d: string; fill?: boolean } = ART[name];
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={art.d} fill={art.fill ? c : 'none'} fillRule="evenodd" stroke={art.fill ? 'none' : c} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={art.d} fill={art.fill ? c : 'none'} fillRule="evenodd" stroke={art.fill ? 'none' : c} strokeWidth={weight} strokeLinecap="square" strokeLinejoin="miter" />
     </Svg>
   );
 }
 
-/** A symbol on a small round button or marker: the check, the cross, and so on. */
-export function Badge({ name, face, c = '#FFFFFF', size = 26 }: { name: Glyph; face: string; c?: string; size?: number }) {
+/** A symbol on a small square marker. A tick stands out in the accent color; the rest are black. */
+export function Badge({ name, size = 26 }: { name: Glyph; size?: number }) {
+  const good = name === 'tick' || name === 'star';
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: face, borderWidth: Math.max(2, size / 14), borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} size={size * 0.66} c={c} weight={3.6} />
+    <View style={{ width: size, height: size, backgroundColor: good ? C.pop : C.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={name} size={size * 0.7} c={good ? C.ink : C.surface} weight={3.8} />
     </View>
   );
 }

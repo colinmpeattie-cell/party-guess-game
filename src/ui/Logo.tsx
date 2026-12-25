@@ -9,16 +9,16 @@ export function Logo({ size }: { size: number }) {
   return (
     <Svg width={size} height={size * 0.71} viewBox="-53 -21 425 302" accessibilityLabel="4cast">
       <G transform="rotate(9 250 150)">
-        <Rect x={160} y={14} width={190} height={250} rx={34} fill={C.action} />
+        <Rect x={160} y={14} width={190} height={250} rx={26} fill={C.surface} />
         <G transform="translate(64 38) scale(0.74)">
-          <Path d={CEE} fill="none" stroke="#FFFFFF" strokeWidth={50} />
+          <Path d={CEE} fill="none" stroke={C.ink} strokeWidth={50} />
         </G>
       </G>
       <G transform="rotate(-8 90 140)">
-        <Rect x={-30} y={-4} width={206} height={266} rx={42} fill="#FFFFFF" />
-        <Rect x={-22} y={4} width={190} height={250} rx={34} fill={C.yellow} />
+        <Rect x={-30} y={-4} width={206} height={266} rx={34} fill={C.bg} />
+        <Rect x={-22} y={4} width={190} height={250} rx={26} fill={C.ink} />
         <G transform="translate(6 42) scale(0.66)">
-          <Path d={FOUR} fill={C.ink} stroke={C.ink} strokeWidth={10} strokeLinejoin="round" fillRule="evenodd" />
+          <Path d={FOUR} fill={C.surface} stroke={C.surface} strokeWidth={10} strokeLinejoin="round" fillRule="evenodd" />
         </G>
       </G>
     </Svg>

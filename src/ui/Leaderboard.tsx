@@ -63,8 +63,8 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const flames = Math.min(1, h / 78);
   const streak = p.streak >= 2 && !p.away && (
     <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <Icon name="flame" size={h < 54 ? 16 : 18} c={C.heat} />
-      <Txt f="m" size={15} c={C.heatText} lines={1}>
+      <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
+      <Txt f="m" size={15} c={C.ink} lines={1}>
         {h < 54 ? `x${p.streak}` : t('{n} in a row', { n: p.streak })}
       </Txt>
     </Enter>
@@ -79,17 +79,17 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
           </View>
         )}
         <Plate
-          face={lit ? C.heatSoft : C.surface}
-          ring={me ? C.action : undefined}
+          face={p.rank === 1 && placed ? C.pop : C.surface}
+          ring={me ? C.ink : undefined}
           style={{ height: h }}
-          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, overflow: 'hidden', borderRadius: 22 }}
+          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, overflow: 'hidden' }}
         >
           {lit && (
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0.22 }}>
               <Fire size={flames * 0.7} flip={i % 2 === 0} />
             </View>
           )}
-          <Txt f="m" size={22 * big} c={placed && p.rank === 1 ? C.link : C.ink} center style={{ width: 32 * big }}>
+          <Txt f="m" size={22 * big} c={C.ink} center style={{ width: 32 * big }}>
             {placed ? p.rank : first ? '-' : p.prevRank}
           </Txt>
           <Avatar avatar={p.avatar} size={h - 16} />
@@ -106,13 +106,13 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
           <View style={{ flexDirection: h < 54 ? 'row' : 'column-reverse', alignItems: h < 54 ? 'center' : 'flex-end', columnGap: 8, marginHorizontal: 8 }}>
             {animate && moved !== 0 && placed && (
               <Enter y={up ? 14 : -14} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon name={up ? 'up' : 'down'} size={18} c={up ? C.up : C.down} weight={3.6} />
-                <Txt f="m" size={16} c={up ? C.up : C.down}>{Math.abs(moved)}</Txt>
+                <Icon name={up ? 'up' : 'down'} size={18} c={C.ink} weight={3.6} />
+                <Txt f="m" size={16} c={C.ink}>{Math.abs(moved)}</Txt>
               </Enter>
             )}
             {animate && p.lastDelta > 0 && (
               <Enter delay={COUNT_AT} scale={1.9} spring={POP}>
-                <Txt f="m" c={C.up} size={16 * big}>
+                <Txt f="m" c={C.ink} size={16 * big}>
                   +{p.lastDelta.toLocaleString()}
                 </Txt>
               </Enter>
@@ -122,7 +122,7 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
             {score.toLocaleString()}
           </Txt>
         </Plate>
-        {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.soft, C.line, C.dim]} />}
+        {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.surface, C.line, C.dim]} />}
       </Arrive>
     </Animated.View>
   );
@@ -173,7 +173,7 @@ export function Leaderboard({
     <Animated.View style={[{ width: '100%', gap: GAP }, knocked]}>
       {callout && (
         <Enter delay={newsAt} scale={0.6} spring={POP} style={{ marginBottom: 4 }}>
-          <Plate face={C.yellow} inner={{ paddingVertical: 6, paddingHorizontal: 12 }}>
+          <Plate face={C.pop} inner={{ paddingVertical: 6, paddingHorizontal: 12 }}>
             <Txt f="m" size={fitSize(text, Math.min(width, 520) - 60, 1, 20)} center lines={1}>
               {text}
             </Txt>

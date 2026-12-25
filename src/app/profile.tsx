@@ -62,10 +62,10 @@ export default function ProfileScreen() {
       {list.map((l, i) => (
         <Enter key={l.key} delay={i * 20} scale={0.5}>
           <Tap onPress={l.pick} accessibilityRole="button" accessibilityLabel={l.label} accessibilityState={{ selected: l.on }}>
-            <Avatar avatar={{ emoji, color: l.on ? color : C.soft, face: l.face }} size={cell} ring={l.on ? C.action : undefined} />
+            <Avatar avatar={{ emoji, color: l.on ? color : C.surface, face: l.face }} size={cell} ring={l.on ? C.ink : undefined} />
             {l.on && (
               <Enter scale={0.2} spring={POP} style={{ position: 'absolute', right: -2, bottom: -2 }}>
-                <Badge name="tick" face={C.action} size={28} />
+                <Badge name="tick" size={28} />
               </Enter>
             )}
           </Tap>
@@ -82,12 +82,12 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel={`${label} ${i + 1}`}
           accessibilityState={{ selected: i === at }}
-          style={{ width: 52, height: 52, borderRadius: 26, padding: 4, borderWidth: 3, borderColor: i === at ? C.action : 'transparent' }}
+          style={{ width: 52, height: 52, padding: 4, borderWidth: 3, borderColor: i === at ? C.ink : 'transparent' }}
         >
-          <View style={{ flex: 1, borderRadius: 20, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(20,34,74,0.25)', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ flex: 1, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(20,34,74,0.25)', alignItems: 'center', justifyContent: 'center' }}>
             {i === at && (
-              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="tick" size={17} c={C.action} weight={4} />
+              <View style={{ width: 24, height: 24, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="tick" size={17} c={C.ink} weight={4} />
               </View>
             )}
           </View>
@@ -107,7 +107,7 @@ export default function ProfileScreen() {
       right={
         kind === 'people' && (
           <Tap onPress={() => setPerson(randomPerson())} hitSlop={8} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Txt f="m" size={16} c={C.link} lines={1}>
+            <Txt f="m" size={16} c={C.ink} lines={1}>
               {t('Surprise me')}
             </Txt>
           </Tap>

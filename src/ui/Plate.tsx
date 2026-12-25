@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { C, R } from './theme.ts';
+import { C } from './theme.ts';
 
-/** The rounded panel things sit on. */
+/** The panel things sit on. */
 export function Plate({
   children,
   face = C.surface,
@@ -18,7 +18,7 @@ export function Plate({
   inner?: StyleProp<ViewStyle>;
 }) {
   return (
-    <View style={[{ backgroundColor: face, borderRadius: R.card, borderCurve: 'continuous', borderWidth: 3, borderColor: ring ?? face }, style]}>
+    <View style={[{ backgroundColor: face, borderWidth: 4, borderColor: ring ?? face }, style]}>
       <View style={[{ flexGrow: 1 }, inner]}>{children}</View>
     </View>
   );

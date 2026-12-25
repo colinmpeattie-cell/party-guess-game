@@ -55,7 +55,7 @@ export default function Decks() {
                 key={p.id}
                 title={p.name}
                 art={optionArt(p.items[0] ?? '')}
-                slot={i}
+               
                 width={w}
                 onPress={() => router.push({ pathname: '/pack-edit', params: { id: p.id } })}
                 onLongPress={() => removePack(p)}
@@ -85,7 +85,7 @@ export default function Decks() {
       {decks.map((d) => (
         <Tap key={d.id} onPress={() => canMakeCustomDecks(owned) && router.push({ pathname: '/deck-edit', params: { id: d.id } })} onLongPress={() => remove(d)}>
           <Plate inner={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 68, height: 68, flexDirection: 'row', flexWrap: 'wrap', borderRadius: 16, overflow: 'hidden' }}>
+            <View style={{ width: 68, height: 68, flexDirection: 'row', flexWrap: 'wrap', overflow: 'hidden' }}>
               {(thumbs.get(d.id) ?? []).map((uri, i) => (
                 <Image key={i} source={{ uri }} style={{ width: 34, height: 34 }} contentFit="cover" />
               ))}
@@ -99,7 +99,7 @@ export default function Decks() {
               </Txt>
             </View>
             <Tap onPress={() => remove(d)} hitSlop={10} accessibilityLabel={t('Delete "{name}"?', { name: d.name })}>
-              <Badge name="cross" face={C.down} size={30} />
+              <Badge name="cross" size={30} />
             </Tap>
           </Plate>
         </Tap>

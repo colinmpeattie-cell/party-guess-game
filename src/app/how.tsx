@@ -46,12 +46,12 @@ export default function How() {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: size * 2 + 10 }}>
       {FOOD.map((k, n) => (
         <Enter key={k} delay={n * 70} scale={0.5} spring={POP}>
-          <View style={{ width: size, height: size, borderRadius: size * 0.18, overflow: 'hidden', borderWidth: chosen && n === 1 ? 5 : 0, borderColor: C.action, opacity: chosen && n !== 1 ? 0.45 : 1 }}>
-            <Stage art={optionArt(k)} slot={n} />
+          <View style={{ width: size, height: size, overflow: 'hidden', borderWidth: chosen && n === 1 ? 5 : 0, borderColor: C.ink, opacity: chosen && n !== 1 ? 0.45 : 1 }}>
+            <Stage art={optionArt(k)} />
           </View>
           {chosen && n === 1 && (
             <View style={{ position: 'absolute', right: -6, top: -6 }}>
-              <Badge name="tick" face={C.action} size={36} />
+              <Badge name="tick" size={36} />
             </View>
           )}
         </Enter>
@@ -71,7 +71,7 @@ export default function How() {
             <Enter key={a.face} delay={n * 110} x={-120}>
               <Plate inner={{ flexDirection: 'row', alignItems: 'center', padding: 8, gap: 12 }}>
                 <Avatar avatar={a} size={54} />
-                <Txt f="m" c={n < 2 ? C.up : C.dim} style={{ flex: 1, textAlign: 'right', paddingRight: 8 }}>
+                <Txt f="m" c={n < 2 ? C.ink : C.dim} style={{ flex: 1, textAlign: 'right', paddingRight: 8 }}>
                   {pts}
                 </Txt>
               </Plate>
@@ -89,10 +89,10 @@ export default function How() {
             <Avatar avatar={maya} size={84} />
             <Avatar avatar={dev} size={84} />
           </View>
-          <Txt f="l" c={C.up} center>
+          <Txt f="l" c={C.ink} center>
             92%
           </Txt>
-          <Meter value={0.92} color={C.up} height={18} />
+          <Meter value={0.92} color={C.ink} height={18} />
         </Plate>
       ),
     },

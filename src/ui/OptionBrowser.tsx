@@ -47,7 +47,7 @@ export function OptionBrowser({
         {deckKeys(deck).map((k, i) => {
           const art = optionArt(k)!;
           const m = mark(k);
-          return <Cover key={k} title={art.label} art={art} slot={i + Math.floor(i / 3)} width={w} on={m === 'on'} off={m === 'off'} locked={lock} onPress={() => onTap(k)} order={i} />;
+          return <Cover key={k} title={art.label} art={art} width={w} on={m === 'on'} off={m === 'off'} locked={lock} onPress={() => onTap(k)} order={i} />;
         })}
       </View>
       {footer?.(deck)}

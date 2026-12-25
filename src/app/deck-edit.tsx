@@ -96,10 +96,10 @@ export default function DeckEdit() {
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderRadius: 22, overflow: 'hidden' }}>
+              <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, overflow: 'hidden' }}>
                 <Photo uri={p.uri} />
-                <View style={{ position: 'absolute', left: 8, bottom: 8, backgroundColor: C.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 }}>
-                  <Txt f="m" size={15} c={C.link}>
+                <View style={{ position: 'absolute', left: 8, bottom: 8, backgroundColor: C.surface, paddingHorizontal: 12, paddingVertical: 4 }}>
+                  <Txt f="m" size={15} c={C.ink}>
                     {t('Crop')}
                   </Txt>
                 </View>
@@ -110,7 +110,7 @@ export default function DeckEdit() {
                 accessibilityLabel={t('Remove photo')}
                 style={{ position: 'absolute', top: 8, right: 8 }}
               >
-                <Badge name="cross" face={C.down} size={32} />
+                <Badge name="cross" size={32} />
               </Tap>
             </View>
             <Field value={p.label} onChangeText={(v) => setLabel(i, v)} placeholder={t('Label')} maxLength={24} />
@@ -120,7 +120,7 @@ export default function DeckEdit() {
           <Tap
             onPress={add}
             accessibilityLabel={t('Add photo')}
-            style={{ width: tile, height: tile, borderRadius: 22, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+            style={{ width: tile, height: tile, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
             <Icon name="plus" size={36} c={C.dim} />
             <Txt c={C.dim}>{t('Add photo')}</Txt>

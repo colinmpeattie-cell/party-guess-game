@@ -26,15 +26,15 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   // The extra row needs space, so the logo and icons give some up.
   const logo = (knower ? 96 : 128) * u;
   const knows = other && [
-    { label: t('{name} knows {other}', { name: me.name, other: other.name }), pct: knowsPct(s, me.id, other.id) ?? 0, color: C.up },
-    { label: t('{name} knows {other}', { name: other.name, other: me.name }), pct: knowsPct(s, other.id, me.id) ?? 0, color: C.action },
+    { label: t('{name} knows {other}', { name: me.name, other: other.name }), pct: knowsPct(s, me.id, other.id) ?? 0, color: C.ink },
+    { label: t('{name} knows {other}', { name: other.name, other: me.name }), pct: knowsPct(s, other.id, me.id) ?? 0, color: C.ink },
   ];
 
   return (
     <View style={{ width, height: h, backgroundColor: C.bg, padding: 22 * u, justifyContent: 'space-between', overflow: 'hidden' }}>
       <View style={{ alignItems: 'center', gap: 6 * u }}>
         <Logo size={logo} />
-        <Txt f="m" size={19 * u} c={C.link}>
+        <Txt f="m" size={19 * u} c={C.ink}>
           4cast
         </Txt>
         <Txt f="m" size={27 * u} center>
@@ -66,14 +66,14 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
         <View style={{ gap: 8 * u }}>
           {top.map((p, i) => (
             <Plate key={p.id} inner={{ flexDirection: 'row', alignItems: 'center', padding: 8 * u, gap: 10 * u }}>
-              <Txt f="m" size={22 * u} c={p.rank === 1 ? C.link : C.ink} center style={{ width: 26 * u }}>
+              <Txt f="m" size={22 * u} c={C.ink} center style={{ width: 26 * u }}>
                 {p.rank}
               </Txt>
               <Avatar avatar={p.avatar} size={(knower ? 46 : 54) * u} />
               <Txt size={19 * u} lines={1} style={{ flex: 1 }}>
                 {p.name}
               </Txt>
-              <Txt size={18 * u} c={C.link}>
+              <Txt size={18 * u} c={C.ink}>
                 {p.score.toLocaleString()}
               </Txt>
             </Plate>
@@ -84,11 +84,11 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
                 <Txt size={17 * u} lines={1} style={{ flex: 1 }}>
                   {t('{name} knows {other}', { name: knower.player.name, other: me.name })}
                 </Txt>
-                <Txt f="l" size={30 * u} c={C.up}>
+                <Txt f="l" size={30 * u} c={C.ink}>
                   {knower.pct}%
                 </Txt>
               </View>
-              <Meter value={knower.pct / 100} color={C.up} height={16 * u} />
+              <Meter value={knower.pct / 100} color={C.ink} height={16 * u} />
             </View>
           )}
           {me.rank > 3 && (
@@ -101,7 +101,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 * u }}>
         {!!storeUrl && (
-          <View style={{ backgroundColor: C.surface, padding: 8 * u, borderRadius: 12 * u }}>
+          <View style={{ backgroundColor: C.surface, padding: 8 * u }}>
             <QRCode value={storeUrl} size={64 * u} color={C.ink} backgroundColor={C.surface} />
           </View>
         )}
@@ -113,7 +113,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
             {t('Think you know your friends? Play us.')}
           </Txt>
           {!!storeUrl && (
-            <Txt size={14 * u} c={C.link}>
+            <Txt size={14 * u} c={C.ink}>
               {t('Scan to get 4cast')}
             </Txt>
           )}
@@ -150,7 +150,7 @@ export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; o
     <>
       <Button title={t('Share result')} kind="secondary" onPress={() => { setOpen(true); onOpen?.(); }} />
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+        <View style={{ flex: 1, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
           <View ref={ref} collapsable={false}>
             <Card s={s} meId={meId} width={cardW} />
           </View>

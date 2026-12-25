@@ -156,7 +156,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             <Tap onPress={() => router.push('/categories')} accessibilityLabel={t('Categories')} style={{ flexDirection: 'row', gap: 8 }}>
               {playing.map((c, i) => {
                 const own = customDecks().find((d) => d.id === c);
-                return own ? <PackCover key={c} deck={own} slot={i} width={coverW} order={i + 4} /> : <CategoryCover key={c} name={c} slot={i} width={coverW} order={i + 4} />;
+                return own ? <PackCover key={c} deck={own} width={coverW} order={i + 4} /> : <CategoryCover key={c} name={c} width={coverW} order={i + 4} />;
               })}
             </Tap>
           )}
@@ -169,7 +169,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         <Txt f="m" size={20}>
           {t('Players')}
         </Txt>
-        <Txt size={17} c={C.link}>
+        <Txt size={17} c={C.ink}>
           {s.players.length}/{max}
         </Txt>
       </View>
@@ -183,8 +183,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
                 onPress={() => removeAsk(p.id, p.name)}
                 style={{ alignItems: 'center', gap: 3, opacity: p.away ? 0.5 : 1 }}
               >
-                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.action : undefined} />
-                <Txt f="m" size={16} lines={1} c={p.id === game.playerId ? C.link : C.ink} center style={{ maxWidth: '96%' }}>
+                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.ink : undefined} />
+                <Txt f="m" size={16} lines={1} c={C.ink} center style={{ maxWidth: '96%' }}>
                   {p.name}
                 </Txt>
                 {(p.isHost || p.away) && (

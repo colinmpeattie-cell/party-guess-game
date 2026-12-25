@@ -106,7 +106,7 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
           {/* Touches must land on the area itself, so positions are measured from its corner. */}
           <View pointerEvents="none" style={{ flex: 1, justifyContent: 'center' }}>
             {!photo || !w ? (
-              <ActivityIndicator color={C.link} />
+              <ActivityIndicator color={C.ink} />
             ) : (
               <>
                 <Image source={{ uri: photo.uri }} style={{ position: 'absolute', left, top, width: w, height: h }} contentFit="fill" />
@@ -117,7 +117,7 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
                 <View style={{ position: 'absolute', left: x, top: y, width: bw, height: bh, borderWidth: 2, borderColor: '#FFFFFF' }} />
                 {[x, x + bw].map((cx) =>
                   [y, y + bh].map((cy) => (
-                    <View key={`${cx === x}-${cy === y}`} style={{ position: 'absolute', left: cx - KNOB / 2, top: cy - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: '#FFFFFF', borderWidth: 5, borderColor: C.action }} />
+                    <View key={`${cx === x}-${cy === y}`} style={{ position: 'absolute', left: cx - KNOB / 2, top: cy - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: '#FFFFFF', borderWidth: 5, borderColor: C.ink }} />
                   )),
                 )}
               </>

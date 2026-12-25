@@ -12,19 +12,22 @@ import { AgeGate } from '../ui/AgeGate.tsx';
 import { loadAge, useAge } from '../backend/age.ts';
 import { loadLang, useLang } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
+import { loadLook, useLook } from '../ui/look.ts';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
+import { BigShoulders_900Black } from '@expo-google-fonts/big-shoulders/900Black';
+import { HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk/700Bold';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  // Changing language remounts every screen so all text switches at once.
+  // Changing the language or the colors remounts every screen, so everything switches at once.
   const lang = useLang();
+  const look = useLook();
   const age = useAge();
   const known = age !== 'loading' && age !== 'ask';
   useMusic();
-  const [fontsLoaded, fontError] = useFonts({ Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
+  const [fontsLoaded, fontError] = useFonts({ BigShoulders_900Black, HankenGrotesk_700Bold });
   const ready = (fontsLoaded || !!fontError) && age !== 'loading';
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -35,6 +38,7 @@ export default function RootLayout() {
     loadFxSettings().then(refreshMusic, () => {});
     loadOptionsOff();
     loadLang();
+    loadLook();
     loadAge();
   }, []);
   // These can go online, so they wait for the age question.
@@ -51,7 +55,7 @@ export default function RootLayout() {
       {!known ? (
         <AgeGate />
       ) : (
-        <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
+        <Stack key={`${lang}-${look}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
           <Stack.Screen name="room" options={{ gestureEnabled: false }} />
           {/* Not in safe kids mode, not even from a link. */}
           <Stack.Protected guard={age !== 'kid'}>

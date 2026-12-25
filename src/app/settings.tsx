@@ -17,7 +17,11 @@ import { Screen } from '../ui/Screen.tsx';
 import { Chip } from '../ui/Segmented.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { invite, open } from '../ui/links.ts';
-import { C } from '../ui/theme.ts';
+import { C, LOOK_IDS, lookColors, type Look } from '../ui/theme.ts';
+import { setLook, useLook } from '../ui/look.ts';
+import { Tap } from '../ui/Tap.tsx';
+
+const LOOK_NAMES: Record<Look, string> = { orange: 'Orange', blue: 'Baby blue', pink: 'Light pink' };
 
 const FX = [
   ['sound', 'Sound effects'],
@@ -27,6 +31,7 @@ const FX = [
 
 export default function Settings() {
   const lang = useLang();
+  const look = useLook();
   const kid = useAge() === 'kid';
   const [profile, setProfile] = useState<Profile | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -71,6 +76,28 @@ export default function Settings() {
         ))}
         <Row title={t('Answer options')} sub={t('Turn single options on or off')} onPress={() => router.push('/options')} />
         {hiding && <Row title={t('Hidden decks')} sub={t('Show the decks and people you hid')} onPress={unhide} />}
+      </Group>
+
+      <Group title={t('Colors')}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {LOOK_IDS.map((l) => {
+            const c = lookColors(l);
+            const on = l === look;
+            return (
+              // Like the language, this reloads every screen and lands on home.
+              <Tap key={l} onPress={() => !on && setLook(l)} accessibilityRole="button" accessibilityLabel={t(LOOK_NAMES[l])} accessibilityState={{ selected: on }} style={{ flex: 1, gap: 6 }}>
+                <View style={{ height: 84, backgroundColor: c.bg, borderWidth: 5, borderColor: on ? C.ink : C.surface, flexDirection: 'row', alignItems: 'flex-end' }}>
+                  {[c.ink, c.surface, c.pop].map((x) => (
+                    <View key={x} style={{ flex: 1, height: 26, backgroundColor: x }} />
+                  ))}
+                </View>
+                <Txt f="m" size={16} center lines={1}>
+                  {t(LOOK_NAMES[l])}
+                </Txt>
+              </Tap>
+            );
+          })}
+        </View>
       </Group>
 
       <Group title={t('Language')}>

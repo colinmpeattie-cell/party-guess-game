@@ -4,16 +4,16 @@ import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { Player, RoomState } from '../game/types.ts';
+import { getQuestion } from '../game/content.ts';
 import type { GameBackend } from '../backend/types.ts';
-import { bestAtKnowing, knowsPct, standings } from '../game/highlights.ts';
+import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
 import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
-import { Meter } from '../ui/DrainBar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
-import { Plate } from '../ui/Plate.tsx';
+import { Stage } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
@@ -78,6 +78,10 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   useReviewPrompt(landed && !shared && (me.rank === 1 || (knower?.pct ?? 0) >= 75));
   const title = winners.length > 1 ? t('{names} tie!', { names: winners.map((x) => x.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name });
 
+  const winner = winners[0]!;
+  const duoTitle = other && (winners.length > 1 ? t('Tied on points!') : t('{name} knows {other} better', { name: winner.name, other: (winner.id === me.id ? other : me).name }));
+  const headline = small ? 48 : 64;
+
   return (
     <Screen
       scroll
@@ -104,32 +108,28 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     >
       {other ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', marginBottom: 4, zIndex: 1 }}>
-            {landed && <Confetti rx={w * 0.46} ry={80} />}
-            <Enter x={-w / 2} turn={-30}>
-              <Avatar avatar={me.avatar} size={small ? 84 : 116} />
-            </Enter>
-            <Enter x={w / 2} turn={30}>
-              <Avatar avatar={other.avatar} size={small ? 84 : 116} />
+          <View style={{ minHeight: headline * 2.9, justifyContent: 'flex-end', zIndex: 1 }}>
+            {landed && <Confetti rx={w * 0.5} ry={170} />}
+            <Enter delay={WINNER_AT} scale={1.6} spring={POP}>
+              <Txt f="l" size={headline}>
+                {duoTitle}
+              </Txt>
             </Enter>
           </View>
-          <Knows at={THIRD_AT} label={t('You know {name}', { name: other.name })} pct={knowsPct(s, me.id, other.id) ?? 0} color={C.up} />
-          <Knows at={SECOND_AT} label={t('{name} knows you', { name: other.name })} pct={knowsPct(s, other.id, me.id) ?? 0} color={C.action} />
-          <Enter delay={WINNER_AT} scale={2} spring={POP}>
-            <Txt f="l" size={26} center lines={1}>
-              {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0]!.name })}
-            </Txt>
-          </Enter>
-          <Enter delay={WINNER_AT + 450} y={120}>
-            <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
-          </Enter>
+          {/* The one who knows less comes first and the winner last, so the room can guess. */}
+          <View style={{ marginHorizontal: -GUTTER, gap: 6 }}>
+            {ranked.map((p, i) => (
+              <Knows key={p.id} at={i === 0 && winners.length === 1 ? SECOND_AT : THIRD_AT} p={p} other={p.id === me.id ? other : me} s={s} won={landed && p.rank === 1} wide={i === 0} />
+            ))}
+          </View>
+          {landed && <Misses s={s} me={me} other={other} />}
         </>
       ) : (
         <>
           <View style={{ minHeight: 48, justifyContent: 'center', zIndex: 1 }}>
             {landed && <Confetti rx={w * 0.5} ry={170} />}
             <Enter delay={WINNER_AT} scale={2.4} spring={POP}>
-              <Txt f="l" size={fitSize(title, w - 48, 1, 40, 22)} c={C.action} center lines={1}>
+              <Txt f="l" size={fitSize(title, w - 48, 1, 40, 22)} c={C.ink} center lines={1}>
                 {title}
               </Txt>
             </Enter>
@@ -152,9 +152,9 @@ function Podium({ top, height }: { top: Player[]; height: number }) {
   const step = (Math.min(width, MAX_W) - 2 * GUTTER - 16) / 3;
   const won = useAfter(WINNER_AT);
   const places = [
-    { p: top[1], color: C.sky, tall: 0.34 },
-    { p: top[0], color: C.yellow, tall: 0.48 },
-    { p: top[2], color: C.pink, tall: 0.24 },
+    { p: top[1], color: C.surface, tall: 0.34 },
+    { p: top[0], color: C.pop, tall: 0.48 },
+    { p: top[2], color: C.surface, tall: 0.24 },
   ];
   const face = Math.min(step * 0.84, height * 0.32);
   return (
@@ -183,7 +183,7 @@ function Podium({ top, height }: { top: Player[]; height: number }) {
               </Enter>
             )}
             <Enter delay={i * 80} y={height * tall}>
-              <View style={{ height: height * tall, backgroundColor: color, borderTopLeftRadius: 20, borderTopRightRadius: 20, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, alignItems: 'center', paddingTop: 6 }}>
+              <View style={{ height: height * tall, backgroundColor: color, alignItems: 'center', paddingTop: 6 }}>
                 <Txt f="l" size={34}>
                   {p.rank}
                 </Txt>
@@ -201,22 +201,55 @@ function Podium({ top, height }: { top: Player[]; height: number }) {
   );
 }
 
-/** `at`: when the percentage starts to climb. */
-function Knows({ at, label, pct, color }: { at: number; label: string; pct: number; color: string }) {
-  const n = useCountUp(0, pct, at, 850);
+/** One of the two players: how often they knew the other, and their points. `at`: when the points start to climb. */
+function Knows({ at, p, other, s, won, wide }: { at: number; p: Player; other: Player; s: RoomState; won: boolean; wide: boolean }) {
+  const n = useCountUp(0, p.score, at, 850);
+  const { right, total } = knowsCount(s, p.id, other.id);
+  const small = useWindowDimensions().height < 700;
   return (
-    <Enter delay={at - 400} y={60}>
-      <Plate inner={{ paddingHorizontal: 18, paddingVertical: 12, gap: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <Txt f="m" lines={1} style={{ flexShrink: 1 }}>
-            {label}
+    <Enter delay={at - 400} x={-300}>
+      <View style={{ width: wide ? '100%' : '88%', backgroundColor: won ? C.pop : C.surface, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: GUTTER, paddingVertical: small ? 8 : 12 }}>
+        <Avatar avatar={p.avatar} size={small ? 76 : 104} />
+        <View style={{ flex: 1 }}>
+          <Txt f="m" size={24} lines={1}>
+            {p.name}
           </Txt>
-          <Txt f="l" size={34} c={color}>
-            {n}%
+          <Txt f="l" size={small ? 38 : 48} lines={1}>
+            {n.toLocaleString()}
           </Txt>
+          <Txt size={16}>{t('{right} of {total} right', { right, total })}</Txt>
         </View>
-        <Meter value={n / 100} color={color} height={16} />
-      </Plate>
+      </View>
+    </Enter>
+  );
+}
+
+/** The questions the two got wrong about each other, with what was really picked. */
+function Misses({ s, me, other }: { s: RoomState; me: Player; other: Player }) {
+  const rows = s.questions.flatMap((q) => {
+    const [picker, guesser] = q.driverId === me.id ? [me, other] : [other, me];
+    const r = q.dropped ? undefined : q.results?.[guesser.id];
+    const meta = getQuestion(q.questionId);
+    if (!r || r.correct || q.answer === null || q.answer === undefined || !meta) return [];
+    return [{ key: `${q.round}-${q.idx}`, picker, guesser, right: meta.options[q.answer]!, guess: r.choice === null ? null : meta.options[r.choice]! }];
+  });
+  if (!rows.length) return null;
+  return (
+    <Enter delay={450} y={60} style={{ gap: 10, paddingTop: 6 }}>
+      <Txt f="m" size={22}>
+        {t('Where you got it wrong')}
+      </Txt>
+      {rows.map((r) => (
+        <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 74, height: 82 }}>
+            <Stage art={r.right} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt>{t('{name} picked {answer}', { name: r.picker.name, answer: r.right.label })}</Txt>
+            <Txt size={15}>{r.guess ? t('{name} guessed {answer}', { name: r.guesser.name, answer: r.guess.label }) : t('{name} ran out of time', { name: r.guesser.name })}</Txt>
+          </View>
+        </View>
+      ))}
     </Enter>
   );
 }

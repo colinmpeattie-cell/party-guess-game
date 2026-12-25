@@ -26,7 +26,7 @@ const INTRO_MS = 2500;
 function Clock({ endsAt }: { endsAt: number }) {
   const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
   return (
-    <Txt f="m" size={18} c={secs <= 10 ? C.down : C.link} lines={1}>
+    <Txt f="m" size={18} c={C.ink} lines={1}>
       {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
     </Txt>
   );
@@ -82,7 +82,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
           </Txt>
         </Enter>
         <Enter delay={150} scale={2.6} spring={POP}>
-          <Txt f="l" size={120} c={C.action}>
+          <Txt f="l" size={120} c={C.ink}>
             {ROUND_MULTIPLIER[s.round - 1]}x
           </Txt>
         </Enter>
@@ -104,7 +104,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     return (
       <Screen title={t('Round {n}', { n: s.round })} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <Enter scale={2.4} turn={-25} spring={POP}>
-          <Icon name="lock" size={96} c={C.action} />
+          <Icon name="lock" size={96} c={C.ink} />
         </Enter>
         <Enter delay={120} y={24}>
           <Txt f="m" size={26} center>
@@ -144,11 +144,10 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       }
       right={clock}
-      style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 0, gap: 10 }}
+      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 10 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
-         
           onPress={lock}
           busy={busy}
           disabled={page === null}
