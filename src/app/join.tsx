@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { joinOnline } from '../backend/online.ts';
@@ -53,7 +53,16 @@ export default function Join() {
   const startScan = async () => {
     if (!perm?.granted) {
       const r = await requestPerm();
-      if (!r.granted) return;
+      if (!r.granted) {
+        // After a no, only the phone's settings can turn the camera on.
+        if (!r.canAskAgain) {
+          Alert.alert(t('The camera is off for 4cast'), t('Turn it on in Settings, or type the code instead.'), [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Open Settings'), onPress: () => Linking.openSettings() },
+          ]);
+        }
+        return;
+      }
     }
     scanned.current = false;
     setScanning(true);

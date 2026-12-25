@@ -140,6 +140,9 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     try {
       await game.submitGuess(q.round, q.idx, choice);
     } catch (e: any) {
+      if (/Already guessed/.test(e.message)) return;
+      // It never counted, so the cards open up for another try.
+      setGuess(null);
       if (!/closed|Time is up/.test(e.message)) Alert.alert(t('Guess not counted'), t(e.message ?? String(e)));
     }
   };

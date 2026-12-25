@@ -370,4 +370,9 @@ export const UI_PT: Record<string, string> = {
   "You don’t need an account. The free game shows ads from Google. They are only personalized if you are 18 or over and say yes.": "Você não precisa de uma conta. O jogo grátis mostra anúncios do Google. Eles só são personalizados se você tiver 18 anos ou mais e disser que sim.",
   "Ads": "Anúncios",
   "Google shows the ads. For players 18 and over who allow it, Google can use what they do in other apps to choose them. Ads for players under 18 are not personalized, and for under 13s the phone’s advertising ID is not sent. Google gets your age group, a rough location, and the ads you see and tap. Change this any time in Ad choices, in Settings.": "O Google mostra os anúncios. Para jogadores com 18 anos ou mais que permitirem, o Google pode usar o que fazem em outros apps para escolhê-los. Os anúncios para menores de 18 não são personalizados, e para menores de 13 o identificador de publicidade do celular não é enviado. O Google recebe sua faixa etária, uma localização aproximada e os anúncios que você vê e toca. Mude isso quando quiser em Opções de anúncios, nos Ajustes.",
+  "Could not rejoin": "Não foi possível voltar",
+  "The camera is off for 4cast": "A câmera está desativada para o 4cast",
+  "Turn it on in Settings, or type the code instead.": "Ative nos Ajustes ou digite o código.",
+  "Open Settings": "Abrir Ajustes",
+  "The game started without you": "O jogo começou sem você",
 };

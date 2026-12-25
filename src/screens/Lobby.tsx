@@ -76,23 +76,10 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     here.current = s.players.length;
   }, [s.players.length]);
 
-  const removed = !s.players.some((p) => p.id === game.playerId);
-
   const leave = () => {
     setGame(null);
     router.replace('/');
   };
-
-  if (removed) {
-    return (
-      <Screen style={{ justifyContent: 'center', gap: 16 }}>
-        <Txt f="m" size={24} center>
-          {t('The host removed you from this room')}
-        </Txt>
-        <Button title={t('Back to home')} onPress={leave} />
-      </Screen>
-    );
-  }
 
   const max = s.mode === 'duos' ? 2 : 8;
   const note = err ? t(err) : missing > 0 ? t(missing === 1 ? 'Pick 1 more category' : 'Pick {n} more categories', { n: missing }) : '';

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { ActivityIndicator } from 'react-native';
-import { Redirect } from 'expo-router';
-import { useGame } from '../backend/store.ts';
+import { Redirect, router } from 'expo-router';
+import { setGame, useGame } from '../backend/store.ts';
 import { ensureDecks } from '../backend/customDecks.ts';
 import { getDeckVersion, subscribeDecks } from '../game/content.ts';
 import { Lobby } from '../screens/Lobby.tsx';
@@ -10,7 +10,10 @@ import { QuestionView } from '../screens/QuestionView.tsx';
 import { Recap } from '../screens/Recap.tsx';
 import { Final } from '../screens/Final.tsx';
 import { ReportHost } from '../ui/ReportPhotos.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { t } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
 
 export default function Room() {
@@ -34,6 +37,23 @@ function RoomScreen() {
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={C.ink} size="large" />
+      </Screen>
+    );
+  }
+  // Taken out by the host, or by starting the game while this phone was asleep.
+  if (!state.players.some((p) => p.id === game.playerId)) {
+    return (
+      <Screen style={{ justifyContent: 'center', gap: 16 }}>
+        <Txt f="m" size={24} center>
+          {t(state.status === 'lobby' ? 'The host removed you from this room' : 'The game started without you')}
+        </Txt>
+        <Button
+          title={t('Back to home')}
+          onPress={() => {
+            setGame(null);
+            router.replace('/');
+          }}
+        />
       </Screen>
     );
   }

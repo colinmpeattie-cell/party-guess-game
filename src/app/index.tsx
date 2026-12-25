@@ -1,7 +1,7 @@
 import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS } from '../i18n/relations.ts';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { howSeen, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -43,6 +43,8 @@ export default function Home() {
         setGame(g);
         router.replace('/room');
       } else setSeat(null);
+    } catch (e) {
+      Alert.alert(t('Could not rejoin'), t((e as Error).message));
     } finally {
       setRejoining(false);
     }

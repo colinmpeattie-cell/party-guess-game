@@ -40,7 +40,11 @@ export function publicFileUrl(bucket: string, path: string): string {
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await db().rpc(fn, args);
-  if (error) throw new Error(error.message);
+  if (error) {
+    // The server's own refusals carry a code. Without one, the phone never reached it.
+    if (!error.code) throw new Error('Check your internet and try again.');
+    throw Object.assign(new Error(error.message), { refused: true });
+  }
   return data as T;
 }
 
@@ -63,7 +67,7 @@ export async function forgetSeat(): Promise<void> {
   await AsyncStorage.removeItem(SEAT_KEY);
 }
 
-/** Rejoin the saved game if it is still running. Returns null if there is nothing to rejoin. */
+/** Rejoin the saved game if it is still running. Returns null if there is nothing to rejoin, and throws without a connection. */
 export async function resumeOnline(): Promise<GameBackend | null> {
   if (!onlineConfigured) return null;
   const seat = await savedSeat();
@@ -74,7 +78,9 @@ export async function resumeOnline(): Promise<GameBackend | null> {
       await forgetSeat();
       return null;
     }
-  } catch {
+  } catch (e) {
+    // Only the server can say the seat is gone. With no signal it is kept for another try.
+    if (!(e as { refused?: boolean }).refused) throw e;
     await forgetSeat();
     return null;
   }
@@ -281,7 +287,8 @@ async function connect(j: Joined): Promise<GameBackend> {
       clearInterval(beat);
       appState.remove();
       listeners.clear();
-      await forgetSeat();
+      // Joining another room saves that seat before this one is left.
+      if ((await savedSeat())?.player_id === playerId) await forgetSeat();
       sb.removeChannel(channel);
       await rpc('leave_room', auth).catch(() => {});
     },
