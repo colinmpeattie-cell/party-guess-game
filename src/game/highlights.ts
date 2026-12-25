@@ -12,7 +12,9 @@ export type Callout =
 /** Dropping this many places crashes the row down the leaderboard. */
 export const BIG_FALL = 3;
 /** This many right in a row sets a player's row on fire. */
-export const FIRE_STREAK = 3;
+export const FIRE_STREAK = 2;
+/** The callout waits for one more, so it stays news. */
+const CALLOUT_STREAK = 3;
 
 /** One callout per question, in the design doc's priority order. */
 export function calloutFor(players: Player[]): Callout | null {
@@ -36,7 +38,7 @@ export function calloutFor(players: Player[]): Callout | null {
     .sort((a, b) => b.places - a.places);
   if (climbers.length) return { kind: 'climber', ...climbers[0] };
 
-  const hot = players.filter((p) => p.streak >= FIRE_STREAK && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
+  const hot = players.filter((p) => p.streak >= CALLOUT_STREAK && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
   if (hot) return { kind: 'onFire', player: hot };
 
   if (losers.length) return { kind: 'loser', ...losers[0] };

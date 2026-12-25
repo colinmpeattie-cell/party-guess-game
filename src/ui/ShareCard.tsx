@@ -1,8 +1,9 @@
 import { t } from '../i18n/index.ts';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, Modal, Platform, View, useWindowDimensions, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
 import type { RoomState } from '../game/types.ts';
@@ -12,6 +13,8 @@ import { Button } from './Button.tsx';
 import { Meter } from './DrainBar.tsx';
 import { Logo } from './Logo.tsx';
 import { Plate } from './Plate.tsx';
+import { Dim } from './Sheet.tsx';
+import { Tap } from './Tap.tsx';
 import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
 
@@ -123,6 +126,25 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   );
 }
 
+/** Feeds the card out of a slot, a line at a time, like a photo booth. */
+function Printer({ width, children }: { width: number; children: ReactNode }) {
+  const h = (width * 16) / 9;
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.set(withDelay(180, withTiming(1, { duration: 900, easing: Easing.linear })));
+  }, [p]);
+  const feed = useAnimatedStyle(() => ({ transform: [{ translateY: -h * (1 - Math.round(p.get() * LINES) / LINES) }] }));
+  return (
+    <View>
+      <View style={{ height: 10, marginHorizontal: -10, backgroundColor: C.surface }} />
+      <View style={{ width, height: h, overflow: 'hidden' }}>
+        <Animated.View style={feed}>{children}</Animated.View>
+      </View>
+    </View>
+  );
+}
+const LINES = 18;
+
 export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; onOpen?: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -149,14 +171,21 @@ export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; o
   return (
     <>
       <Button title={t('Share result')} kind="secondary" onPress={() => { setOpen(true); onOpen?.(); }} />
-      <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
-          <View ref={ref} collapsable={false}>
-            <Card s={s} meId={meId} width={cardW} />
-          </View>
+      <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+          <Dim close={() => setOpen(false)} by={0.9} />
+          <Printer width={cardW}>
+            <View ref={ref} collapsable={false}>
+              <Card s={s} meId={meId} width={cardW} />
+            </View>
+          </Printer>
           <View style={{ width: cardW, gap: 10 }}>
-            <Button title={t('Share')} onPress={share} busy={busy} />
-            <Button title={t('Close')} kind="ghost" onPress={() => setOpen(false)} />
+            <Button title={t('Share')} kind="secondary" small={false} onPress={share} busy={busy} />
+            <Tap onPress={() => setOpen(false)} accessibilityRole="button" style={{ minHeight: 46, justifyContent: 'center' }}>
+              <Txt f="m" size={18} c={C.surface} center>
+                {t('Close')}
+              </Txt>
+            </Tap>
           </View>
         </View>
       </Modal>

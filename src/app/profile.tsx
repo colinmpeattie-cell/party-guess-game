@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { loadProfile, saveProfile } from '../backend/store.ts';
 import { useAge } from '../backend/age.ts';
 import { KID_NAMES } from '../game/kids.ts';
@@ -51,7 +52,7 @@ export default function ProfileScreen() {
     if (!allClean([name])) return;
     await saveProfile({ name: name.trim(), avatar: { emoji, color, face } });
     if (next) router.replace(next as any);
-    else router.back();
+    else goBack();
   };
 
   const { width, height } = useWindowDimensions();
@@ -143,7 +144,7 @@ export default function ProfileScreen() {
       />
       {kind === 'people' ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
             {PARTS.map((p) => (
               <Chip key={p} label={t(p)} on={p === part} onPress={() => setPart(p)} />
             ))}

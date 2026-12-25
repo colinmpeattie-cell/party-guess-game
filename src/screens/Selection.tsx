@@ -13,7 +13,7 @@ import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
-import { Num } from '../ui/Num.tsx';
+import { Num, Roll } from '../ui/Num.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
@@ -154,9 +154,12 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       left={
-        <Txt size={17} c={C.dim} lines={1}>
-          {t('Pick')} <Txt size={17}>{mine.length - todo.length + 1}/{mine.length}</Txt>
-        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Txt f="m" size={18} c={C.dim} lines={1}>
+            {t('Pick')}
+          </Txt>
+          <Roll n={mine.length - todo.length + 1} of={mine.length} size={18} />
+        </View>
       }
       right={clock}
       style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 12 }}

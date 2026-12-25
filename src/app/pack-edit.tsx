@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { listOwnPacks, saveOwnPack } from '../backend/ownPacks.ts';
 import { canWriteQuestions, ownsPack, useOwnership } from '../backend/purchases.ts';
 import { OWN_PACK_MIN, packOfDeck } from '../game/content.ts';
@@ -12,7 +13,7 @@ import { OptionBrowser, deckKeys } from '../ui/OptionBrowser.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C } from '../ui/theme.ts';
-import { Bump } from '../ui/motion.tsx';
+import { Roll } from '../ui/Num.tsx';
 
 /** Build a pack from our own pictures. Free; pictures from paid packs need that pack, and writing your own questions is a paid extra. */
 export default function PackEdit() {
@@ -47,7 +48,7 @@ export default function PackEdit() {
     if (!allClean([name, ...asks])) return;
     setBusy(true);
     await saveOwnPack(name, items, asks, id);
-    router.back();
+    goBack();
   };
 
   return (
@@ -56,11 +57,7 @@ export default function PackEdit() {
       back
       title={id ? t('Edit pack') : t('Build a pack')}
       right={
-        <Bump on={items.length}>
-          <Txt f="m" size={17} c={C.ink}>
-            {items.length}
-          </Txt>
-        </Bump>
+        <Roll n={items.length} size={17} />
       }
       style={{ gap: 12 }}
       footer={<Button title={t('Save pack')} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />}

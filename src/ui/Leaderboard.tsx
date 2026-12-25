@@ -61,15 +61,19 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const hot = animate && p.streak >= FIRE_STREAK && !p.away;
   // The row catches fire once the points for this answer have landed. An older streak is already burning.
   const lit = useAfter(p.streak === FIRE_STREAK && p.lastDelta > 0 ? LIGHT_AT : 0) && hot;
-  const flames = Math.min(1, h / 78);
-  const streak = p.streak >= 2 && !p.away && (
-    <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <View accessible accessibilityLabel={t('{n} in a row', { n: p.streak })}>
-        <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
+  const flames = Math.min(1, h / 78) * (p.streak > FIRE_STREAK ? 1.4 : 1);
+  const streak = p.streak >= FIRE_STREAK && !p.away && (
+    <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ maxWidth: '100%', marginTop: h < 54 ? 0 : 2 }}>
+      <View
+        accessible
+        accessibilityLabel={t('{n} in a row', { n: p.streak })}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.ink, paddingHorizontal: 6, paddingVertical: 1 }}
+      >
+        <Icon name="flame" size={h < 54 ? 14 : 20} c={C.pop} />
+        <Txt f="m" size={h < 54 ? 14 : 20} c={C.surface} lines={1}>
+          {`x${p.streak}`}
+        </Txt>
       </View>
-      <Txt f="m" size={15} c={C.ink} lines={1}>
-        {`x${p.streak}`}
-      </Txt>
     </Enter>
   );
   return (

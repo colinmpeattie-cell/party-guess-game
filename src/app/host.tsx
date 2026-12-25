@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import type { Mode } from '../game/types.ts';
 import { createOnline } from '../backend/online.ts';
 import { TESTING, createTestRoom } from '../backend/testRoom.ts';
@@ -58,7 +59,7 @@ export default function Host() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  if (known) return <RoomSkeleton left={<BarLink title={t('Cancel')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />} />;
+  if (known) return <RoomSkeleton left={<BarLink title={t('Cancel')} onPress={() => (router.canGoBack() ? goBack() : router.replace('/'))} />} />;
 
   return (
     <Screen
