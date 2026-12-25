@@ -231,7 +231,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
               </Enter>
             ))}
             {phase === 'pick' && (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, alignItems: 'center' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, paddingRight: across * 0.22, alignItems: 'flex-end' }}>
                 <Enter delay={250} scale={0.2} spring={POP}>
                   <View style={{ backgroundColor: C.ink, paddingHorizontal: 12, height: 48, justifyContent: 'center' }}>
                     <Txt f="l" size={26} c={C.surface}>
@@ -365,16 +365,26 @@ function Verdict({ s, r, me, other, arts }: { s: RoomState; r: PairResult; me: P
           ? t('Just one off')
           : said;
   useFeelAt(exact ? 'exact' : points ? 'close' : 'wrong', VERDICT_AT, played);
+  // While the icons run, what the player is hoping for.
+  const wait = other ? t('{name} picked…', { name: other.name }) : said;
+  if (!landed && played)
+    return (
+      <Enter y={-28} style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <Txt f="l" size={fitSize(wait, across, 1, 40)} lines={1}>
+          {wait}
+        </Txt>
+      </Enter>
+    );
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', zIndex: 1 }}>
-      {exact && landed && <Confetti rx={across * 0.5} ry={150} />}
-      <Enter delay={VERDICT_AT} scale={2.4} spring={POP}>
+      {exact && <Confetti rx={across * 0.5} ry={150} />}
+      <Enter scale={2.4} spring={POP}>
         <Txt f="l" size={fitSize(title, across, 1, 56)} lines={1}>
           {title}
         </Txt>
       </Enter>
       {!!sub && (
-        <Enter delay={VERDICT_AT + 160} y={18}>
+        <Enter delay={160} y={18}>
           <Txt f="m" size={fitSize(sub, across, 1, 21)} center lines={1}>
             {sub}
           </Txt>

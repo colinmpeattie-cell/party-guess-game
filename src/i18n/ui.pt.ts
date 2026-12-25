@@ -16,7 +16,8 @@ export const UI_PT: Record<string, string> = {
   "Bad choice.": "Opção inválida.",
   "COLOR": "COR",
   "Cancel": "Cancelar",
-  "Cancel any time in your phone's settings.": "Cancele quando quiser nos ajustes do celular.",
+  "Renews until you cancel. Do that any time in your phone's settings.": "Renova até você cancelar. Faça isso quando quiser nos ajustes do celular.",
+  "Someone just joined. Try again in a moment.": "Alguém acabou de entrar. Tente de novo daqui a pouco.",
   "Clear": "Limpar",
   "Close": "Fechar",
   "Could not change mode": "Não foi possível mudar o modo",
@@ -513,4 +514,5 @@ export const UI_PT: Record<string, string> = {
   "Too late for that one.": "Tarde demais para essa.",
   "It is not your turn.": "Não é a sua vez.",
   "Only the host can change the game.": "Só o anfitrião pode mudar o jogo.",
+  "{name} picked…": "{name} escolheu…",
 };

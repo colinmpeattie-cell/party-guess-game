@@ -67,6 +67,7 @@ try {
   assert.ok(games.length || drops, `no such game: ${wanted}`);
   for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
   if (drops) for (const n of [2, 3, 8]) playQuestions('onehastogo', n, pickDrops([], [], true));
+  if (games.includes('thisorthat')) leaving();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -146,6 +147,8 @@ function playQuestions(game, n, questions) {
   refused('start_play', ...seat[ids[0]], {}, false);
   const room = engine.createRoom(code, ids[0], 'P0', { face: 'cat' }, mode, game);
   for (let i = 1; i < n; i++) engine.joinRoom(room, ids[i], `P${i}`, { face: 'dog' });
+  // A room with someone under 13 waits a moment after the last one joins.
+  psql(`update public.players set joined_at = now() - interval '1 minute' where room_code = '${code}'`);
   let now = 1_000_000;
   engine.startGame(room, ids[0], questions, now);
   rpc('start_game', ...seat[ids[0]], `{${questions.map((q) => `"${q}"`).join(',')}}`, false);
@@ -199,4 +202,32 @@ function playQuestions(game, n, questions) {
   rpc('play_again', ...seat[ids[0]]);
   compare();
   console.log(`${game} with ${n} players: ${steps} steps, same in both`);
+}
+
+/** Someone who leaves is no longer waited for, and a screen that waits for nobody keeps its time. */
+function leaving() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 4; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third, fourth] = seats.map((s) => [s.player_id, s.token]);
+  const phase = () => rpc('room_state', ...second).room.phase;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'thisorthat');
+  rpc('start_play', ...host, SETUPS.thisorthat({}, []).send, false);
+  rpc('leave_room', ...fourth);
+  assert.equal(phase(), 'reveal');
+  skip();
+  for (const p of [host, second]) rpc('make_move', ...p, '0:pick', json(0));
+  assert.equal(phase(), 'pick');
+  rpc('leave_room', ...third);
+  assert.equal(phase(), 'guess');
+  rpc('make_move', ...second, '0:guess', json(2));
+  rpc('leave_room', ...host);
+  assert.equal(phase(), 'answer');
+  const { room, players } = rpc('room_state', ...second);
+  assert.equal(room.host_id, second[0]);
+  assert.equal(players.find((p) => p.id === second[0]).score, 1000);
+  console.log('leaving mid-game: nobody is waited for');
 }
