@@ -58,6 +58,7 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const moved = first ? 0 : p.prevRank - p.rank;
   const up = moved > 0;
   const big = Math.min(1.15, h / 58);
+  const tall = h >= 64;
   const hot = animate && p.streak >= FIRE_STREAK && !p.away;
   // The row catches fire once the points for this answer have landed. An older streak is already burning.
   const lit = useAfter(p.streak === FIRE_STREAK && p.lastDelta > 0 ? LIGHT_AT : 0) && hot;
@@ -109,24 +110,26 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
             </Txt>
             {streak}
           </View>
-          {/* One over the other on tall rows, so a streak and a big score both fit on a narrow phone. */}
-          <View style={{ flexDirection: h < 54 ? 'row' : 'column-reverse', alignItems: h < 54 ? 'center' : 'flex-end', columnGap: 8, marginHorizontal: 8 }}>
-            {animate && moved !== 0 && placed && (
-              <Enter y={up ? 14 : -14} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon name={up ? 'up' : 'down'} size={18} c={C.ink} weight={3.6} />
-                <Txt f="m" size={16} c={C.ink}>{Math.abs(moved)}</Txt>
-              </Enter>
-            )}
-            {animate && p.lastDelta > 0 && (
-              <Enter delay={COUNT_AT} scale={1.9} spring={POP}>
-                <Txt f="m" c={C.ink} size={16 * big}>
-                  +{p.lastDelta.toLocaleString()}
-                </Txt>
-              </Enter>
-            )}
-          </View>
-          <View style={{ minWidth: 54 * big, alignItems: 'flex-end' }}>
-            <Num size={18 * big}>{score.toLocaleString()}</Num>
+          {/* What it gained sits above the score on tall rows, so the name, a streak and a big score all fit on a narrow phone. */}
+          <View style={{ flexDirection: tall ? 'column' : 'row', alignItems: tall ? 'flex-end' : 'center' }}>
+            <View style={{ flexDirection: h < 54 || tall ? 'row' : 'column-reverse', alignItems: h < 54 || tall ? 'center' : 'flex-end', columnGap: 8, marginHorizontal: tall ? 0 : 8 }}>
+              {animate && moved !== 0 && placed && (
+                <Enter y={up ? 14 : -14} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Icon name={up ? 'up' : 'down'} size={18} c={C.ink} weight={3.6} />
+                  <Txt f="m" size={16} c={C.ink}>{Math.abs(moved)}</Txt>
+                </Enter>
+              )}
+              {animate && p.lastDelta > 0 && (
+                <Enter delay={COUNT_AT} scale={1.9} spring={POP}>
+                  <Txt f="m" c={C.ink} size={16 * big}>
+                    +{p.lastDelta.toLocaleString()}
+                  </Txt>
+                </Enter>
+              )}
+            </View>
+            <View style={{ minWidth: 54 * big, alignItems: 'flex-end' }}>
+              <Num size={18 * big}>{score.toLocaleString()}</Num>
+            </View>
           </View>
         </Plate>
         {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.surface, C.line, C.dim]} />}

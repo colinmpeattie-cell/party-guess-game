@@ -78,7 +78,7 @@ function RoundCard({ s }: { s: RoomState }) {
         </Txt>
       </Enter>
       <Enter delay={420} y={30}>
-        <Txt f="m" center>
+        <Txt f="m" center style={{ maxWidth: 270 }}>
           {t(s.mode === 'duos' ? 'Pick one. Then guess if they agree' : 'Pick one. Then guess the split')}
         </Txt>
       </Enter>
@@ -180,6 +180,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
 
   const setting = phase === 'guess' && !other && locked === null;
   const title = phase === 'pick' ? t('Which one are you?') : other ? t('Did {name} pick the same?', { name: other.name }) : t('How did everyone split?');
+  const face = Math.min(36, (across - 8 * (s.players.length - 1)) / s.players.length);
   const doing = s.players.map((p) => ({ p, done: s.done.includes(p.id) || (p.id === me.id && locked !== null) }));
 
   return (
@@ -231,7 +232,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
               </Enter>
             ))}
             {phase === 'pick' && (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, paddingRight: across * 0.22, alignItems: 'flex-end' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h, alignItems: 'center' }}>
                 <Enter delay={250} scale={0.2} spring={POP}>
                   <View style={{ backgroundColor: C.ink, paddingHorizontal: 12, height: 48, justifyContent: 'center' }}>
                     <Txt f="l" size={26} c={C.surface}>
@@ -260,7 +261,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
             {doing.map(({ p, done: ready }) => (
               <View key={p.id} accessible accessibilityLabel={ready ? `${p.name} ✓` : p.name}>
                 <View style={{ opacity: ready ? 1 : 0.4 }}>
-                  <Avatar avatar={p.avatar} size={36} />
+                  <Avatar avatar={p.avatar} size={face} />
                 </View>
                 {ready && (
                   <Enter scale={0.2} spring={POP} style={{ position: 'absolute', right: -5, bottom: -3 }}>
