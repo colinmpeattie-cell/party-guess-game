@@ -1,14 +1,15 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { Alert, Modal, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { t } from '../i18n/index.ts';
 import { hideDeck, reportQuestion, theirDeck, type Reason } from '../backend/customDecks.ts';
 import { isHidden } from '../game/content.ts';
 import { Button } from './Button.tsx';
 import { Row } from './Row.tsx';
 import { Chip } from './Segmented.tsx';
+import { Sheet } from './Sheet.tsx';
 import { Tap } from './Tap.tsx';
 import { Txt } from './Txt.tsx';
-import { C, GUTTER, MAX_W } from './theme.ts';
+import { C } from './theme.ts';
 
 const REASONS: readonly (readonly [Reason, string])[] = [
   ['sexual', 'Sexual or violent'],
@@ -39,12 +40,12 @@ export function ReportHost({ children }: { children: ReactNode }) {
   return (
     <Report.Provider value={setAbout}>
       {children}
-      {about && <Sheet about={about} close={() => setAbout(null)} />}
+      {about && <ReportSheet about={about} close={() => setAbout(null)} />}
     </Report.Provider>
   );
 }
 
-function Sheet({ about, close }: { about: string; close: () => void }) {
+function ReportSheet({ about, close }: { about: string; close: () => void }) {
   const [reason, setReason] = useState<Reason | null>(null);
   const [block, setBlock] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -62,23 +63,19 @@ function Sheet({ about, close }: { about: string; close: () => void }) {
   };
 
   return (
-    <Modal visible animationType="fade" transparent onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: GUTTER, paddingVertical: 60, gap: 14 }}>
-          <Txt f="m" size={26} center>
-            {t(deck?.typed ? 'Report question' : 'Report photos')}
-          </Txt>
-          <Txt center>{t('We hide it on your phone right away. What is wrong with it?')}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
-            {REASONS.map(([id, label]) => (
-              <Chip key={id} label={t(label)} on={reason === id} onPress={() => setReason(id)} />
-            ))}
-          </View>
-          {!!maker && <Row title={t('Block this person')} sub={t('Hides every photo and question they add')} on={block} onPress={() => setBlock(!block)} />}
-          <Button title={t('Send report')} onPress={send} disabled={!reason} busy={busy} />
-          <Button title={t('Cancel')} kind="ghost" onPress={close} />
-        </ScrollView>
+    <Sheet close={close}>
+      <Txt f="m" size={26} center>
+        {t(deck?.typed ? 'Report question' : 'Report photos')}
+      </Txt>
+      <Txt center>{t('We hide it on your phone right away. What is wrong with it?')}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+        {REASONS.map(([id, label]) => (
+          <Chip key={id} label={t(label)} on={reason === id} onPress={() => setReason(id)} />
+        ))}
       </View>
-    </Modal>
+      {!!maker && <Row title={t('Block this person')} sub={t('Hides every photo and question they add')} on={block} onPress={() => setBlock(!block)} />}
+      <Button title={t('Send report')} onPress={send} disabled={!reason} busy={busy} />
+      <Button title={t('Cancel')} kind="ghost" onPress={close} />
+    </Sheet>
   );
 }

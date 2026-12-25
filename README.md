@@ -56,6 +56,16 @@ Every player's phone needs the app running from the same dev server (each scans 
 - `src/game/rules.ts` has every timer and scoring number. If you change one, change `supabase/schema.sql` too.
 - `src/game/content.ts` is the question pack.
 
+## The daily game
+
+Everyone gets the same 10 questions each day. The next day they guess what most people picked, then answer 10 new ones.
+
+- Set it up once by running `supabase/daily.sql` and then `supabase/daily_sets.sql` in the SQL Editor. Until then the game says it isn't ready.
+- After adding categories or questions, run `node --experimental-strip-types scripts/daily-sets.mjs`. It adds new days to `daily_sets.sql` and leaves the old ones alone. Ship the app version that has the new pictures before you run the file, because older versions ask for an update when they get a question they don't have.
+- When every set has been used, the oldest one comes back.
+- `EXPO_PUBLIC_TEST_DAILY=1` makes a practice build that needs no server. Yesterday's answers are made up in it, and it says so.
+- `select * from public.daily_stats;` shows how many people played each day and how many came back the next.
+
 ## Testing online play without phones
 
 The online rules were tested end to end against a local Supabase stack (Supabase CLI + Docker) with three browser players, including a player reloading mid-game, a player's phone dying, and Play again. To do the same: `npx supabase start`, run `supabase/schema.sql` against the local database, put the local URL and anon key in `.env.local`, then `npx expo start --web` and open several browser windows.

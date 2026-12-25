@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View, type ViewStyle } from 'react-native';
-import { router } from 'expo-router';
+import { goBack } from './grow.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n/index.ts';
 import { Icon } from './Badge.tsx';
@@ -44,7 +44,7 @@ function TopBar({ left, title, right }: { left?: ReactNode; title?: string; righ
 
 function BackButton() {
   return (
-    <Tap onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 44, height: 44, marginLeft: -6, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap onPress={() => goBack()} accessibilityRole="button" accessibilityLabel={t('Back')} style={{ width: 44, height: 44, marginLeft: -6, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
       <Icon name="back" size={24} c={C.ink} weight={3.2} />
     </Tap>
   );
@@ -96,7 +96,7 @@ export function Screen({
         )}
         {footer && (
           <View style={{ borderTopWidth: scroll ? 2 : 0, borderTopColor: C.line }}>
-            <View style={{ ...column, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: end, gap: 8 }}>{footer}</View>
+            <View style={{ ...column, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: end, gap: 8 }}>{footer}</View>
           </View>
         )}
       </KeyboardAvoidingView>

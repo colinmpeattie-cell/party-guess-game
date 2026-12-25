@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { loadProfile, saveProfile } from '../backend/store.ts';
 import { useAge } from '../backend/age.ts';
 import { KID_NAMES } from '../game/kids.ts';
@@ -20,7 +21,7 @@ import { Tap } from '../ui/Tap.tsx';
 import { Bump, Enter, POP } from '../ui/motion.tsx';
 
 const PARTS = ['Hair', 'Skin', 'Eyes', 'Shirt', 'Face', 'Background'] as const;
-const GAP = 10;
+const GAP = 12;
 
 /** Your name, and the person or animal that stands for you. */
 export default function ProfileScreen() {
@@ -51,7 +52,7 @@ export default function ProfileScreen() {
     if (!allClean([name])) return;
     await saveProfile({ name: name.trim(), avatar: { emoji, color, face } });
     if (next) router.replace(next as any);
-    else router.back();
+    else goBack();
   };
 
   const { width, height } = useWindowDimensions();
@@ -115,7 +116,7 @@ export default function ProfileScreen() {
           </Tap>
         )
       }
-      style={{ gap: 14 }}
+      style={{ gap: 16 }}
       footer={<Button title={t('Save')} onPress={save} disabled={!name.trim()} />}
     >
       <Bump on={face + color} by={1.05} style={{ alignSelf: 'center' }}>
@@ -145,7 +146,7 @@ export default function ProfileScreen() {
       />
       {kind === 'people' ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
+          <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -GUTTER, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: GUTTER }}>
             {PARTS.map((p) => (
               <Chip key={p} label={t(p)} on={p === part} onPress={() => setPart(p)} />
             ))}

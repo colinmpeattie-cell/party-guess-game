@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { router } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { redeemCreatorCode, savedCreatorCode } from '../backend/creatorCodes.ts';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
@@ -22,7 +22,7 @@ export default function Creator() {
     try {
       const used = await redeemCreatorCode(code);
       Alert.alert(t('Code added'), t('Thanks! {code} gets credit for sending you.', { code: used }));
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert(t('Could not add that code'), t((e as Error).message));
     } finally {
@@ -31,7 +31,7 @@ export default function Creator() {
   };
 
   return (
-    <Screen back title={t('Creator code')} scroll style={{ gap: 14 }} footer={<Button title={t('Save')} onPress={save} disabled={code.trim().length < 3} busy={busy} />}>
+    <Screen back title={t('Creator code')} scroll style={{ gap: 16 }} footer={<Button title={t('Save')} onPress={save} disabled={code.trim().length < 3} busy={busy} />}>
       <Txt center>{t('Found 4cast through a creator? Type their code so they get the credit.')}</Txt>
       <Field value={code} onChangeText={(v) => setCode(v.replace(/[^a-zA-Z0-9]/g, '').toUpperCase())} accessibilityLabel={t('Creator code')} maxLength={16} autoCapitalize="characters" autoCorrect={false} autoFocus big style={{ textAlign: 'center' }} />
       {!!saved && (

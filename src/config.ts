@@ -13,5 +13,10 @@ export const reviewUrl = storeUrl ? `${storeUrl}?action=write-review` : '';
 export const PRIVACY_URL = WEBSITE ? `${WEBSITE}/privacy.html` : '';
 /** Until our own terms are online: Apple's standard license, which covers apps that don't write their own. */
 export const TERMS_URL = WEBSITE ? `${WEBSITE}/terms.html` : 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-/** Turn on when the app shows ads. Until then the shop doesn't sell their removal (Host Unlock, and the 4cast+ perk). */
-export const HAS_ADS: boolean = false;
+/** Whether the app shows ads. While off, the shop doesn't sell their removal (Host Unlock, and the 4cast+ perk). */
+export const HAS_ADS: boolean = true;
+/**
+ * The full-screen ad units from AdMob. While one is empty, Google's test ads show and nothing is earned.
+ * The app IDs in app.json are Google's test ones too: change both together.
+ */
+export const AD_UNITS = { ios: '', android: '' };

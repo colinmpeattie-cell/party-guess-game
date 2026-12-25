@@ -84,9 +84,10 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
     if (heat) tilt.set(withSequence(withTiming(-7, { duration: 50 }), withTiming(7, { duration: 80 }), withTiming(-4, { duration: 70 }), withSpring(0, POP)));
   }, [swell, tilt, secs, heat]);
 
-  // It crackles louder as the flame gets close.
-  useEffect(() => burn(heat ? 0.7 + heat * 0.1 : 0.5), [heat]);
-  useEffect(() => () => burn(0), []);
+  useEffect(() => {
+    burn(true);
+    return () => burn(false);
+  }, []);
 
   // The rope itself never changes. The floor's own color grows over the burnt part, from the far end in.
   const burnt = useAnimatedProps(() => ({ strokeDashoffset: ROPE.length * left.get() }));

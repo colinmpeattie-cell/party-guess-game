@@ -27,9 +27,14 @@ const icon = async (page, file, px, art, fill, back) => {
   await page.screenshot({ path: `assets/${file}.png`, omitBackground: !back });
 };
 
+// The other two colors in Settings (src/ui/theme.ts). Players can switch to these.
+const tinted = (bg) => cards.replaceAll('#FF5400', bg);
+
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await icon(page, 'icon', 1024, cards, 0.84, BACK);
+await icon(page, 'icon-blue', 1024, tinted('#A7D8F0'), 0.84, '#A7D8F0');
+await icon(page, 'icon-pink', 1024, tinted('#FFB3C1'), 0.84, '#FFB3C1');
 await icon(page, 'favicon', 48, cards, 0.96);
 await icon(page, 'android-icon-foreground', 1024, cards, 0.58);
 await icon(page, 'android-icon-monochrome', 1024, mono, 0.58);

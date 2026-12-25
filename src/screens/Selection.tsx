@@ -7,15 +7,19 @@ import type { GameBackend } from '../backend/types.ts';
 import { getQuestion } from '../game/content.ts';
 import { waitingOn } from '../game/highlights.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
+import { showAd } from '../backend/ads.ts';
+import { adFree, useOwnership } from '../backend/purchases.ts';
 import { gameNow, myPicks, useNow } from '../backend/store.ts';
-import { feel } from '../fx/feedback.ts';
+import { feel, type Moment } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
+import { Num, Roll } from '../ui/Num.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
 import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { useCountdown } from '../ui/Tap.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { Enter, Hop, POP, useAfter } from '../ui/motion.tsx';
 import { C } from '../ui/theme.ts';
@@ -26,9 +30,7 @@ const INTRO_MS = 2500;
 function Clock({ endsAt }: { endsAt: number }) {
   const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
   return (
-    <Txt f="m" size={18} c={C.ink} lines={1}>
-      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
-    </Txt>
+    <Num size={18}>{`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}</Num>
   );
 }
 
@@ -36,18 +38,29 @@ function Clock({ endsAt }: { endsAt: number }) {
 export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   // Nothing is chosen until the player taps, so the first picture can't be locked in by accident.
   const [page, setPage] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Locked in on this phone, while the server hears about it.
+  const [sent, setSent] = useState<readonly number[]>([]);
 
   const mine = s.questions.filter((q) => q.round === s.round && q.driverId === game.playerId);
-  const todo = mine.filter((q) => !q.locked);
+  const todo = mine.filter((q) => !q.locked && !sent.includes(q.idx));
   const current = todo[0];
-  const waiting = waitingOn(s);
+  const waiting = waitingOn(s).filter((p) => p.id !== game.playerId);
+
+  // Time is nearly up, and there is still something to pick.
+  useCountdown(s.phaseEndsAt, !!current);
 
   // A short intro card at the start of each round.
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
   const intro = !useAfter(introLeft);
+  const owned = useOwnership();
+  const noAds = s.adFree || adFree(owned);
   useEffect(() => {
-    feel('move');
+    // A phone that comes back in the middle of picking gets the plain one.
+    feel(introLeft > 0 ? (`round${s.round}` as Moment) : 'move');
+    // Between rounds, with the whole minute to pick still ahead. A phone that comes back later skips it.
+    if (s.round > 1 && introLeft > 0 && !noAds) showAd();
+    // Once per round, as it starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pick = (i: number) => {
@@ -57,16 +70,23 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const lock = async () => {
     if (!current || page === null) return;
-    setBusy(true);
+    const { round, idx } = current;
+    const key = `${round}:${idx}`;
+    // The next question comes up right away.
+    setSent((all) => [...all, idx]);
+    setPage(null);
+    myPicks.set(key, page);
+    feel(todo.length === 1 ? 'ready' : 'lock');
     try {
-      await game.lockPick(current.round, current.idx, page);
-      myPicks.set(`${current.round}:${current.idx}`, page);
-      setPage(null);
-      feel('pop');
+      await game.lockPick(round, idx, page);
     } catch (e: any) {
+      // An earlier try got through, only its answer was lost.
+      if (/Already locked/.test(e.message)) return;
+      // It never counted, so the question comes back.
+      myPicks.delete(key);
+      setSent((all) => all.filter((i) => i !== idx));
+      setPage(null);
       Alert.alert(t('Could not lock that in'), t(e.message ?? String(e)));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -75,7 +95,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   if (intro) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
-      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <Enter y={-60}>
           <Txt f="m" size={26}>
             {t('Round {n}', { n: s.round })}
@@ -139,17 +159,21 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       left={
-        <Txt size={17} c={C.dim} lines={1}>
-          {t('Pick')} <Txt size={17}>{mine.length - todo.length + 1}/{mine.length}</Txt>
-        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Txt f="m" size={18} c={C.dim} lines={1}>
+            {t('Pick')}
+          </Txt>
+          <Roll n={mine.length - todo.length + 1} of={mine.length} size={18} />
+        </View>
       }
       right={clock}
-      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 10 }}
+      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 12 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
-          onPress={lock}
-          busy={busy}
+          // Not handed to the button to wait for: the next pick may come before the server answers this one.
+          onPress={() => void lock()}
+          sound={null}
           disabled={page === null}
         />
       }

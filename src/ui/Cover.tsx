@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
+import { MORE } from '../game/moreDecks.ts';
 import { Badge } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
 import { C, F } from './theme.ts';
@@ -30,8 +31,21 @@ const COVERS: Record<string, string> = {
   'Sunday morning': 'sunday/beach',
   Holidays: 'holidays/christmas',
   'Dream house style': 'houses/aframe',
+  ...Object.fromEntries(MORE.map((m) => [m.deck.name, m.cover])),
 };
 const SWATCHES = ['colors/sky', 'colors/hotpink', 'colors/yellow', 'colors/lime'];
+
+/** The cover of Colors. */
+export function Swatches() {
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
+      {SWATCHES.map((k) => {
+        const s = optionArt(k);
+        return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : C.ink }} />;
+      })}
+    </View>
+  );
+}
 
 export const coverArt = (category: string): OptionArt | undefined => optionArt(COVERS[category] ?? '');
 
@@ -72,6 +86,7 @@ export function Cover({
   const card = (
     <Tap
       onPress={onPress}
+      sound={locked || on === undefined ? 'tap' : on ? 'off' : 'on'}
       onLongPress={onLongPress}
       disabled={!onPress}
       accessibilityRole="button"
@@ -83,12 +98,7 @@ export function Cover({
         {art ? (
           <Stage art={art} />
         ) : (
-          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
-            {SWATCHES.map((k) => {
-              const s = optionArt(k);
-              return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : C.ink }} />;
-            })}
-          </View>
+          <Swatches />
         )}
         {on && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 6, borderColor: C.pop }} />}
       </View>
@@ -122,9 +132,13 @@ export function CategoryCover({ name, ...rest }: Omit<Parameters<typeof Cover>[0
   return <Cover title={deckLabel(name)} art={coverArt(name)} {...rest} />;
 }
 
-/** The cover of a player's own pack or photo deck: its first picture. */
-export function PackCover({ deck, ...rest }: Omit<Parameters<typeof Cover>[0], 'title' | 'art'> & { deck: Deck }) {
+/** The first picture of a player's own pack or photo deck. */
+export function packArt(deck: Deck): OptionArt | undefined {
   const first = deck.items[0];
-  const art: OptionArt | undefined = first && (deck.look === 'mix' ? optionArt(first[0]) : { kind: 'image', key: '', label: first[1], uri: first[2] });
-  return <Cover title={deck.name} art={art} {...rest} />;
+  return first && (deck.look === 'mix' ? optionArt(first[0]) : { kind: 'image', key: '', label: first[1], uri: first[2] });
+}
+
+/** The cover of a player's own pack or photo deck. */
+export function PackCover({ deck, ...rest }: Omit<Parameters<typeof Cover>[0], 'title' | 'art'> & { deck: Deck }) {
+  return <Cover title={deck.name} art={packArt(deck)} {...rest} />;
 }

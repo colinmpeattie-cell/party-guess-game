@@ -8,13 +8,18 @@ import { getQuestion } from '../game/content.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
+import { countGame } from '../backend/rewards.ts';
+import { count } from '../backend/stats.ts';
 import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
+import { Num } from '../ui/Num.tsx';
+import { PlusCard } from '../ui/PlusCard.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { RewardCard } from '../ui/RewardCard.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -70,6 +75,15 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     playEnding(true);
     return () => playEnding(false);
   }, []);
+  const gameId = `${s.code} ${s.questions.map((q) => q.questionId).join(' ')}`;
+  const real = game.kind === 'online';
+  const others = s.players.filter((p) => p.id !== me.id).map((p) => p.name).join('\n');
+  useEffect(() => {
+    if (!real) return;
+    countGame(gameId, others.split('\n')).then((isNew) => {
+      if (isNew) count('finished');
+    });
+  }, [real, gameId, others]);
   const knower = bestAtKnowing(s, me.id);
   // Someone who ran out of time on all their picks was never guessed about.
   const asked = s.questions.some((q) => q.driverId === me.id && !q.dropped && q.results);
@@ -92,7 +106,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     <Screen
       scroll
       title={t('Results')}
-      style={{ gap: 12, paddingTop: 10 }}
+      style={{ gap: 12, paddingTop: 12 }}
       footer={
         <>
           {!small && tease}
@@ -122,7 +136,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             </Enter>
           </View>
           {/* The one who knows less comes first and the winner last, so the room can guess. */}
-          <View style={{ marginHorizontal: -GUTTER, gap: 6 }}>
+          <View style={{ marginHorizontal: -GUTTER, gap: 8 }}>
             {ranked.map((p, i) => (
               <Knows key={p.id} at={i === 0 && winners.length === 1 ? SECOND_AT : THIRD_AT} p={p} other={p.id === me.id ? other : me} s={s} won={landed && p.rank === 1} wide={i === 0} />
             ))}
@@ -147,6 +161,12 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             </Enter>
           )}
         </>
+      )}
+      {landed && (
+        <Enter delay={900} y={60} style={{ gap: 12 }}>
+          <RewardCard />
+          <PlusCard />
+        </Enter>
       )}
     </Screen>
   );
@@ -176,7 +196,7 @@ function Podium({ top, height }: { top: Player[]; height: number }) {
               </Enter>
             )}
             {(i !== 1 || won) && (
-              <Enter delay={i === 1 ? 0 : at} scale={0.2} y={40} spring={POP} style={{ alignItems: 'center', gap: 2, marginBottom: 6 }}>
+              <Enter delay={i === 1 ? 0 : at} scale={0.2} y={40} spring={POP} style={{ alignItems: 'center', gap: 2, marginBottom: 8 }}>
                 <Avatar avatar={p.avatar} size={i === 1 ? face * 1.12 : face} />
                 {i === 1 && (
                   <View style={{ position: 'absolute', right: -4, top: face * 0.6 }}>
@@ -189,7 +209,7 @@ function Podium({ top, height }: { top: Player[]; height: number }) {
               </Enter>
             )}
             <Enter delay={i * 80} y={height * tall}>
-              <View style={{ height: height * tall, backgroundColor: color, alignItems: 'center', paddingTop: 6 }}>
+              <View style={{ height: height * tall, backgroundColor: color, alignItems: 'center', paddingTop: 8 }}>
                 <Txt f="l" size={34}>
                   {p.rank}
                 </Txt>
@@ -220,9 +240,7 @@ function Knows({ at, p, other, s, won, wide }: { at: number; p: Player; other: P
           <Txt f="m" size={24} lines={1}>
             {p.name}
           </Txt>
-          <Txt f="l" size={small ? 38 : 48} lines={1}>
-            {n.toLocaleString()}
-          </Txt>
+          <Num f="l" size={small ? 38 : 48}>{n.toLocaleString()}</Num>
           <Txt size={16}>{t('{right} of {total} right', { right, total })}</Txt>
         </View>
       </View>
@@ -241,12 +259,12 @@ function Misses({ s, me, other }: { s: RoomState; me: Player; other: Player }) {
   });
   if (!rows.length) return null;
   return (
-    <Enter delay={450} y={60} style={{ gap: 10, paddingTop: 6 }}>
+    <Enter delay={450} y={60} style={{ gap: 12, paddingTop: 8 }}>
       <Txt f="m" size={22}>
         {t('Where you got it wrong')}
       </Txt>
       {rows.map((r) => (
-        <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <View style={{ width: 74, height: 82 }}>
             <Stage art={r.right} />
           </View>

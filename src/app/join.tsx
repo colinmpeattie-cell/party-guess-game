@@ -1,10 +1,12 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { joinOnline } from '../backend/online.ts';
+import { DEMO_CODE, createTestRoom } from '../backend/testRoom.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
+import { feel } from '../fx/feedback.ts';
 import { Button } from '../ui/Button.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
@@ -31,11 +33,12 @@ export default function Join() {
     if (!profile) return router.replace({ pathname: '/profile', params: { next: `/join?code=${c}` } });
     setBusy(true);
     try {
-      const game = await joinOnline(c, profile.name, profile.avatar);
+      const game = c === DEMO_CODE ? createTestRoom(profile.name, profile.avatar, 'party', 3) : await joinOnline(c, profile.name, profile.avatar);
       setGame(game);
       router.replace('/room');
     } catch (e: any) {
       scanned.current = false;
+      feel('nope');
       Alert.alert(t('Could not join'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
@@ -53,7 +56,16 @@ export default function Join() {
   const startScan = async () => {
     if (!perm?.granted) {
       const r = await requestPerm();
-      if (!r.granted) return;
+      if (!r.granted) {
+        // After a no, only the phone's settings can turn the camera on.
+        if (!r.canAskAgain) {
+          Alert.alert(t('The camera is off for 4cast'), t('Turn it on in Settings, or type the code instead.'), [
+            { text: t('Cancel'), style: 'cancel' },
+            { text: t('Open Settings'), onPress: () => Linking.openSettings() },
+          ]);
+        }
+        return;
+      }
     }
     scanned.current = false;
     setScanning(true);
@@ -61,7 +73,7 @@ export default function Join() {
 
   if (scanning) {
     return (
-      <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 14 }}>
+      <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 16 }}>
         <Txt f="m" size={24} center>
           {t('Scan the host’s QR code')}
         </Txt>
@@ -86,8 +98,8 @@ export default function Join() {
   }
 
   return (
-    <Screen back style={{ gap: 18 }}>
-      <Txt f="l" size={30} center style={{ marginTop: 14 }}>
+    <Screen back style={{ gap: 16 }}>
+      <Txt f="l" size={30} center style={{ marginTop: 16 }}>
         {t('Enter the code')}
       </Txt>
       {/* Four boxes show the code; the real text field sits invisibly on top of them. */}
@@ -116,7 +128,11 @@ export default function Join() {
         <TextInput
           ref={field}
           value={code}
-          onChangeText={(v) => setCode(v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
+          onChangeText={(v) => {
+            const next = v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4);
+            if (next.length > code.length) feel(next.length === 4 ? 'lock' : 'pop');
+            setCode(next);
+          }}
           accessibilityLabel={t('Enter the code')}
           autoFocus={!params.code}
           autoCapitalize="characters"
@@ -126,7 +142,7 @@ export default function Join() {
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.01, color: 'transparent', fontSize: 40 }}
         />
       </Pressable>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         <Button title={t('Join')} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
         <Button title={t('Scan QR code')} kind="secondary" onPress={startScan} />
       </View>

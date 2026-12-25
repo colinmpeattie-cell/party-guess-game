@@ -51,21 +51,30 @@ export function useNow(everyMs = 100): number {
 
 const PROFILE_KEY = 'profile.v1';
 
+let profile: Profile | null = null;
+
 export async function loadProfile(): Promise<Profile | null> {
   const raw = await AsyncStorage.getItem(PROFILE_KEY);
-  const p = raw ? (JSON.parse(raw) as Profile) : null;
+  profile = raw ? (JSON.parse(raw) as Profile) : null;
+  return knownProfile();
+}
+
+/** The profile as last read, for drawing a screen right away. The app reads it before its first screen. */
+export function knownProfile(): Profile | null {
+  const p = profile;
   // In safe kids mode a name someone typed is never used.
   return p && isKid() && !(KID_NAMES as readonly string[]).includes(p.name) ? null : p;
 }
 
 export async function saveProfile(p: Profile): Promise<void> {
+  profile = p;
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(p));
 }
 
 // Recently used questions and the host's category choice, so new games feel fresh.
 const RECENT_KEY = 'recentQuestions.v1';
 const CATS_KEY = 'categories.v1';
-const RECENT_MAX = 120;
+const RECENT_MAX = 400;
 
 export async function loadRecent(): Promise<string[]> {
   const raw = await AsyncStorage.getItem(RECENT_KEY);
@@ -85,6 +94,19 @@ export async function loadCategories(): Promise<string[] | null> {
 
 export async function saveCategories(c: string[]): Promise<void> {
   await AsyncStorage.setItem(CATS_KEY, JSON.stringify(c));
+}
+
+const PLAYED_KEY = 'playedCategories.v1';
+
+/** The categories this phone hosted last, newest first. */
+export async function loadPlayed(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(PLAYED_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+export async function rememberPlayed(categories: readonly string[]): Promise<void> {
+  const next = [...new Set([...categories, ...(await loadPlayed())])].slice(0, 6);
+  await AsyncStorage.setItem(PLAYED_KEY, JSON.stringify(next));
 }
 
 // Options switched off in settings, as picture keys like "dogs/pug".

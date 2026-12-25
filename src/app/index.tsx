@@ -1,9 +1,9 @@
 import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS, shuffled, wordsFor } from '../i18n/relations.ts';
-import { useMemo, useCallback, useEffect, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import { howSeen, loadProfile, setGame } from '../backend/store.ts';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Text, View } from 'react-native';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { howSeen, knownProfile, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useAge } from '../backend/age.ts';
@@ -12,21 +12,30 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
+import { openGames } from '../games/list.ts';
+import { DailyCard } from '../ui/DailyCard.tsx';
+import { GameTile, PhotoStrip } from '../ui/GameTile.tsx';
+import { PlusTeaser } from '../ui/PlusTeaser.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
-import { Txt } from '../ui/Txt.tsx';
+import { Txt, widthOf } from '../ui/Txt.tsx';
 import { C, F } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import { Enter, POP } from '../ui/motion.tsx';
 
+/** 4cast's own four, on the big card. */
+const PICS = ['datenight/bowling', 'travel/kyoto', 'fastfood/ramen', 'dogs/corgi'];
+
 export default function Home() {
   const owned = useOwnership();
   const kid = useAge() === 'kid';
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
+  const [profile, setProfile] = useState<Profile | null>(knownProfile);
+  const going = useRef(false);
   const [seat, setSeat] = useState<string | null>(null);
   const [rejoining, setRejoining] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
+      going.current = false;
       loadProfile().then(setProfile);
       savedSeat().then((s) => setSeat(s?.code ?? null));
     }, []),
@@ -40,52 +49,71 @@ export default function Home() {
         setGame(g);
         router.replace('/room');
       } else setSeat(null);
+    } catch (e) {
+      Alert.alert(t('Could not rejoin'), t((e as Error).message));
     } finally {
       setRejoining(false);
     }
   };
 
-  const go = async (path: '/host?mode=duos' | '/host?mode=party' | '/join') => {
+  const go = async (path: string) => {
+    // A quick double tap would open two rooms.
+    if (going.current) return;
+    going.current = true;
     // The first time, a quick look at the rules comes before the name and icon.
     if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
     else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
-    else router.push(path);
+    else router.push(path as Href);
   };
 
+  const games = openGames();
   const rejoinable = !!seat && onlineConfigured;
 
   return (
-    <Screen bar={false} style={{ paddingTop: 4 }}>
+    <Screen bar={false} scroll style={{ paddingTop: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: 8 }}>
         <Enter turn={-20} scale={0.6} spring={POP} style={{ flex: 1 }}>
           <Logo size={78} />
         </Enter>
+        {onlineConfigured && (
+          <Tap onPress={() => go('/join')} accessibilityRole="button" accessibilityLabel={t('Join a game')} style={{ minHeight: 44, flexShrink: 1, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: C.surface }}>
+            <Txt f="m" size={17} lines={1}>
+              {t('Join')}
+            </Txt>
+          </Tap>
+        )}
         <Tap onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="gear" size={30} c={C.ink} />
         </Tap>
-        <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={profile ? `${profile.name}. ${t('Your name and character')}` : t('Make your player')}>
-          {profile ? (
+        {profile && (
+          <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${profile.name}. ${t('Your name and character')}`}>
             <Avatar avatar={profile.avatar} size={48} />
-          ) : (
-            <View style={{ height: 48, justifyContent: 'center' }}>
-              <Txt f="m" size={18}>
-                {t('Make your player')}
-              </Txt>
-            </View>
-          )}
-        </Tap>
+          </Tap>
+        )}
       </View>
 
       <RelationTagline kid={kid} />
 
-      <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 14 }}>
+      <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 16 }}>
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
-        <Button title={t('Play as two')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} />
-        <Button title={t('Play with a group')} kind="secondary" onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
-        <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 22, flexWrap: 'wrap' }}>
-          {onlineConfigured && <BarLink title={t('Join a game')} onPress={() => go('/join')} />}
+        <View style={{ backgroundColor: C.surface, padding: 6 }}>
+          <PhotoStrip pics={PICS} height={96} />
+          <Button title={t('Play as two')} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} style={{ marginTop: 6 }} />
+          <Button title={t('Play with a group')} kind="ghost" small={false} onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
+        </View>
+        <DailyCard />
+        {games.length > 0 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {games.map((g) => (
+              <GameTile key={g.id} game={g} onPress={() => g.open && go(g.open)} />
+            ))}
+          </View>
+        )}
+        {!kid && !owned.plus && <PlusTeaser />}
+        <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 24, flexWrap: 'wrap' }}>
+          {!profile && <BarLink title={t('Make your player')} onPress={() => router.push('/profile')} />}
           {!kid && <BarLink title={t('Your packs')} onPress={() => router.push('/decks')} />}
-          {!kid && <BarLink title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} onPress={() => router.push('/shop')} />}
+          {!kid && owned.plus && <BarLink title={t('4cast+ member')} onPress={() => router.push('/shop')} />}
         </View>
         {!onlineConfigured && (
           <Txt size={15} c={C.dim} center>
@@ -122,7 +150,7 @@ function RelationTagline({ kid }: { kid: boolean }) {
   const wordSize = Math.min(size, (box.w - 16) / widthOf(word));
   const text = { fontFamily: F.l, textTransform: 'uppercase', color: C.ink } as const;
   return (
-    <View style={{ flex: 1, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View style={{ flex: 1, minHeight: 200, paddingTop: 8, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {box.w > 0 && (
         <Enter y={40}>
           <Text maxFontSizeMultiplier={1} style={{ ...text, fontSize: size, lineHeight: size * LINE }}>
@@ -143,14 +171,6 @@ function RelationTagline({ kid }: { kid: boolean }) {
 
 /** The space between lines, as a share of the letters' size. */
 const LINE = 0.86;
-/** How wide Big Shoulders Black draws each capital, as a share of its size. */
-const WIDE: Record<string, number> = { ' ': 0.22, E: 0.44, F: 0.43, I: 0.25, J: 0.48, L: 0.41, M: 0.84, N: 0.61, T: 0.44, W: 0.86, X: 0.48, Y: 0.46, Z: 0.43, "'": 0.22, '’': 0.22 };
-
-function widthOf(text: string): number {
-  const caps = text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return [...caps].reduce((sum, ch) => sum + (WIDE[ch] ?? 0.53), 0);
-}
-
 /** The largest size, and its lines, at which `text` and one more line below it fit in the box. */
 function posterFit(text: string, w: number, h: number): { size: number; lines: string[] } {
   for (let size = 88; ; size -= 2) {

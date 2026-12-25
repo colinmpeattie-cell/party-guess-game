@@ -16,6 +16,8 @@ export interface Ownership {
   /** Write your own questions for packs built from our pictures. */
   questions: boolean;
   packs: string[];
+  /** The pack earned by playing (see rewards.ts). */
+  gift?: string;
 }
 
 /** Product ids, created with the same ids in App Store Connect, Google Play and RevenueCat. */
@@ -54,10 +56,17 @@ const STORAGE_KEY = 'ownership.v1';
 const NOTHING: Ownership = { plus: false, hostUnlock: false, questions: false, packs: [] };
 let owned = NOTHING;
 const listeners = new Set<() => void>();
+let gift: string | undefined;
 const emit = (next: Ownership) => {
-  owned = next;
+  owned = { ...next, gift };
   listeners.forEach((l) => l());
 };
+
+/** Adds the pack earned by playing to what the store says. */
+export function setGift(packId: string | undefined): void {
+  gift = packId;
+  emit(owned);
+}
 
 // Loaded lazily so Expo Go, web and tests never touch the native module unless keys are set.
 let rc: typeof import('react-native-purchases').default | null = null;
@@ -104,7 +113,7 @@ export function useOwnership(): Ownership {
 }
 
 export const adFree = (o: Ownership) => o.plus || o.hostUnlock;
-export const ownsPack = (o: Ownership, packId: string) => o.plus || o.packs.includes(packId);
+export const ownsPack = (o: Ownership, packId: string) => o.plus || o.gift === packId || o.packs.includes(packId);
 export const canMakeCustomDecks = (o: Ownership) => o.plus;
 /** Photo decks don't need this: writing questions is part of them. */
 export const canWriteQuestions = (o: Ownership) => o.plus || o.questions;
@@ -165,10 +174,11 @@ export async function buy(productId: string): Promise<boolean> {
   }
 }
 
-export async function restore(): Promise<void> {
+/** Brings back what this store account bought before. Resolves false if there was nothing. */
+export async function restore(): Promise<boolean> {
   await initPurchases();
-  if (!rc) return;
-  emit(fromCustomerInfo(await rc.restorePurchases()));
+  if (rc) emit(fromCustomerInfo(await rc.restorePurchases()));
+  return owned.plus || owned.hostUnlock || owned.questions || owned.packs.length > 0;
 }
 
 /** Test mode only: clears simulated purchases. */

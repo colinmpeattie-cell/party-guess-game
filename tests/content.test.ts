@@ -1,18 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DECKS } from '../src/game/decks.ts';
-import { CATEGORIES, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
+import { DECKS, PACKS } from '../src/game/decks.ts';
+import { MORE } from '../src/game/moreDecks.ts';
+import { DECK_TEXT } from '../src/i18n/decks.ts';
+import { CATEGORIES, MOODS, freeThisWeek, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, packOf, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
 
-test('there are 22 categories of well formed decks', () => {
-  assert.equal(CATEGORIES.length, 22);
+const short = new Set(MORE.map((m) => m.deck.id));
+
+test('there are 121 categories of well formed decks', () => {
+  assert.equal(CATEGORIES.length, 121);
   assert.equal(DECKS.filter((d) => d.group === 'Pets').length, 5);
   const deckIds = new Set<string>();
   for (const d of DECKS) {
     assert.ok(!deckIds.has(d.id), `duplicate deck ${d.id}`);
     deckIds.add(d.id);
     assert.ok(!d.id.includes('.') && !d.id.includes(':'), d.id);
-    assert.ok(d.items.length >= 15, `${d.id} needs 15+ options`);
+    assert.ok(d.items.length >= (short.has(d.id) ? 12 : 15), `${d.id} needs more options`);
     const items = new Set(d.items.map((i) => i[0]));
     assert.equal(items.size, d.items.length, `${d.id} has duplicate items`);
     for (const [id] of d.items) assert.ok(!/[.,:]/.test(id), `${d.id}/${id}`);
@@ -49,7 +53,7 @@ test('a game is 8 questions per round, easiest first, 4 different options each',
 test('chosen decks come first and recent prompts are avoided', () => {
   const two = pickGameQuestions(['Shoes', 'Desserts']);
   const round1 = two.slice(0, 8).map((id) => getQuestion(id).category);
-  assert.equal(round1.filter((c) => c === 'Shoes' || c === 'Desserts').length, 4, 'both decks fully used before topping up');
+  assert.equal(round1.filter((c) => c === 'Shoes' || c === 'Desserts').length, 8, 'two decks are enough for a whole round');
   // Pets is a group: choosing it alone fills a whole game from its sub-decks,
   // and each question only mixes options from one sub-deck.
   const petNames = new Set(DECKS.filter((d) => d.group === 'Pets').map((d) => d.name));
@@ -60,7 +64,7 @@ test('chosen decks come first and recent prompts are avoided', () => {
   const seen = new Set(first.map(promptKey));
   assert.equal(second.filter((id) => seen.has(promptKey(id))).length, 0, 'enough prompts for two fresh games');
   assert.ok(questionsAvailable(['Pets']) >= 8);
-  assert.ok(questionsAvailable(['Shoes']) < 8);
+  assert.ok(questionsAvailable(['Shoes']) >= 8);
   assert.ok(questionsAvailable(CATEGORIES) >= 8);
 });
 
@@ -121,7 +125,7 @@ test('options switched off never come up, and a deck keeps at least 4', () => {
 test('every category has a cover picture we ship', () => {
   const covers = readFileSync(new URL('../src/ui/Cover.tsx', import.meta.url), 'utf8');
   for (const c of CATEGORIES.filter((x) => x !== 'Colors')) {
-    const key = covers.match(new RegExp(`^  '?${c}'?: '([a-z]+/[A-Za-z0-9]+)'`, 'm'))?.[1];
+    const key = MORE.find((m) => m.deck.name === c)?.cover ?? covers.match(new RegExp(`^  '?${c}'?: '([a-z]+/[A-Za-z0-9]+)'`, 'm'))?.[1];
     assert.ok(key && optionArt(key), `cover for ${c}`);
   }
 });
@@ -141,11 +145,11 @@ test('every deck, option and prompt is translated', async () => {
   }
 });
 
-test('a host picks 4 categories that cover the whole game, 14 of them free', async () => {
+test('a host picks 4 categories that cover the whole game, 40 of them free', async () => {
   const { FREE_CATEGORIES, packOf } = await import('../src/game/content.ts');
   const { GAME_CATEGORIES } = await import('../src/game/decks.ts');
   assert.equal(GAME_CATEGORIES, 4);
-  assert.equal(FREE_CATEGORIES.length, 14, '3 games of fully different free categories, plus Dogs and Cats on their own');
+  assert.equal(FREE_CATEGORIES.length, 40);
   assert.ok(CATEGORIES.filter((c) => !FREE_CATEGORIES.includes(c)).every((c) => packOf(c)));
   for (const four of [['Pets', 'Desserts', 'Travel destination', 'Superpower'], FREE_CATEGORIES.slice(0, 4), FREE_CATEGORIES.slice(8, 12)]) {
     const ids = pickGameQuestions(four);
@@ -219,4 +223,67 @@ test('a photo deck asks the questions its owner wrote', () => {
   assert.equal(q?.category, 'Our Friends');
   assert.ok(q?.options.every((o) => o.kind === 'image' && o.uri?.startsWith('https://x.test/')));
   unregisterDeck('c-ask');
+});
+
+test('the picker rows hold every category once', () => {
+  assert.deepEqual(MOODS.flatMap((m) => m.categories).sort(), [...CATEGORIES].sort());
+});
+
+test('a paid category is free each week, and Holidays around New Year', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const day = new Date(2027, 0, 4 + i);
+    const c = freeThisWeek(day);
+    assert.ok(packOf(c), c);
+    // From Monday to Sunday nothing changes, unless a holiday starts or ends.
+    if (day.getDay() !== 1 && ![11, 0, 1].includes(day.getMonth())) assert.equal(c, freeThisWeek(new Date(2027, 0, 3 + i)));
+    seen.add(c);
+  }
+  assert.ok(seen.size > 50, 'a year without repeats');
+  assert.equal(freeThisWeek(new Date(2026, 11, 25)), 'Holidays');
+  assert.equal(freeThisWeek(new Date(2027, 1, 14)), 'Flowers');
+});
+
+test('one game never asks nearly the same question twice, and one category can fill it', () => {
+  for (let i = 0; i < 60; i++) {
+    const topics = pickGameQuestions().map((id) => promptKey(id).replace(/2$/, ''));
+    assert.equal(new Set(topics).size, 24);
+  }
+  // The newer ones have half as many questions and top up from their row.
+  for (const c of CATEGORIES.filter((x) => !MORE.some((m) => m.deck.name === x))) {
+    const own = pickGameQuestions([c]);
+    const decks = new Set(DECKS.filter((d) => d.name === c || d.group === c).map((d) => d.name));
+    assert.ok(own.every((id) => decks.has(getQuestion(id).category)), c);
+  }
+});
+
+test('every question is translated and keeps the name', () => {
+  for (const [lang, decks] of Object.entries(DECK_TEXT)) {
+    for (const d of DECKS) {
+      for (const p of d.prompts) {
+        const [pick, guess] = decks[d.id]?.prompts[p.id] ?? [];
+        assert.ok(pick && guess?.includes('{name}'), `${lang} ${d.id}.${p.id}`);
+      }
+    }
+  }
+});
+
+test('options have different names in every language', () => {
+  for (const [lang, decks] of Object.entries(DECK_TEXT)) {
+    for (const { deck } of MORE) {
+      const names = Object.values(decks[deck.id]!.items);
+      assert.equal(new Set(names).size, deck.items.length, `${lang} ${deck.id}`);
+    }
+  }
+});
+
+test('every row and pack name is translated', () => {
+  for (const lang of ['es', 'pt', 'fr', 'de']) {
+    const ui = readFileSync(new URL(`../src/i18n/ui.${lang}.ts`, import.meta.url), 'utf8');
+    for (const name of [...MOODS.map((m) => m.name), ...PACKS.map((p) => p.name)]) assert.ok(ui.includes(`"${name}":`), `${lang} ${name}`);
+  }
+});
+
+test('every deck is in one row of the picker', () => {
+  for (const d of DECKS) assert.equal(MOODS.filter((m) => m.categories.includes(d.name) || (!!d.group && m.categories.includes(d.group))).length > 0, true, d.id);
 });

@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { checkPhoto } from '../backend/photoCheck.ts';
 import { customDecks } from '../game/content.ts';
@@ -14,6 +15,7 @@ import { Field } from '../ui/Field.tsx';
 import { Photo } from '../ui/OptionCard.tsx';
 import { Rules, useOwnContent } from '../ui/Rules.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { UndoBar } from '../ui/UndoBar.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
@@ -25,6 +27,7 @@ export default function DeckEdit() {
   const tile = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 12) / 2);
   const [name, setName] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
+  const [dropped, setDropped] = useState<{ photo: DraftPhoto; at: number } | null>(null);
   const [asks, setAsks] = useState<string[]>([]);
   const [cropping, setCropping] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,7 +56,14 @@ export default function DeckEdit() {
     }
   };
   const setLabel = (i: number, label: string) => setPhotos((p) => p.map((x, j) => (j === i ? { ...x, label } : x)));
-  const drop = (i: number) => setPhotos((p) => p.filter((_, j) => j !== i));
+  const drop = (i: number) => {
+    setDropped({ photo: photos[i]!, at: i });
+    setPhotos((p) => p.filter((_, j) => j !== i));
+  };
+  const undo = () => {
+    if (dropped) setPhotos((p) => [...p.slice(0, dropped.at), dropped.photo, ...p.slice(dropped.at)]);
+    setDropped(null);
+  };
 
   const save = async () => {
     if (!allClean([name, ...photos.map((p) => p.label), ...asks])) return;
@@ -61,7 +71,7 @@ export default function DeckEdit() {
     try {
       const d = await saveCustomDeck(name, photos, asks, id);
       if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so you can’t play it yet. Save it again when you are online.'));
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert(t('Could not save'), t((e as Error).message));
     } finally {
@@ -84,7 +94,12 @@ export default function DeckEdit() {
       title={id ? t('Edit deck') : t('New deck')}
       right={`${photos.length}/${MAX_PHOTOS}`}
       style={{ gap: 12 }}
-      footer={<Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />}
+      footer={
+        <>
+          {dropped && photos.length < MAX_PHOTOS && <UndoBar key={`${dropped.photo.uri}-${dropped.at}`} text={t('Photo removed')} onUndo={undo} onGone={() => setDropped(null)} />}
+          <Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />
+        </>
+      }
     >
       <Field value={name} onChangeText={setName} placeholder={t('Deck name')} maxLength={28} big />
       <AskEditor asks={asks} onChange={setAsks} />
@@ -94,7 +109,7 @@ export default function DeckEdit() {
       <Txt c={C.dim}>{t('{n} picked · at least {min}', { n: photos.length, min: MIN_PHOTOS })}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {photos.map((p, i) => (
-          <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
+          <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 8 }}>
             <View>
               <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, overflow: 'hidden' }}>
                 <Photo uri={p.uri} />
@@ -120,7 +135,7 @@ export default function DeckEdit() {
           <Tap
             onPress={add}
             accessibilityLabel={t('Add photo')}
-            style={{ width: tile, height: tile, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+            style={{ width: tile, height: tile, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             <Icon name="plus" size={36} c={C.dim} />
             <Txt c={C.dim}>{t('Add photo')}</Txt>

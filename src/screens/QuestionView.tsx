@@ -7,7 +7,7 @@ import type { GameBackend } from '../backend/types.ts';
 import { getQuestion, guessText, type Question } from '../game/content.ts';
 import { currentQuestion } from '../game/highlights.ts';
 import { STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
-import { gameNow, myPicks } from '../backend/store.ts';
+import { myPicks } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Icon, type Glyph } from '../ui/Badge.tsx';
@@ -15,12 +15,14 @@ import { BLAST_MS, Blast, BombTimer, Heat, bombHeight } from '../ui/Bomb.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
 import { DrainBar } from '../ui/DrainBar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
+import { Num } from '../ui/Num.tsx';
 import { OptionCard } from '../ui/OptionCard.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question as QuestionFrame } from '../ui/Question.tsx';
 import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Enter, Flip, FLIP_MS, POP, useAfter, useCountUp } from '../ui/motion.tsx';
+import { useCountdown } from '../ui/Tap.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
@@ -65,28 +67,33 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   // Sounds and haptics, once per phase.
   const fired = useRef('');
+  const later = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Leaving in the middle of a result takes its sounds along.
+  useEffect(() => () => later.current.forEach(clearTimeout), []);
   useEffect(() => {
     const tag = `${key}:${s.phase}:${outcome ? 1 : 0}`;
     if (fired.current === tag) return;
-    if (s.phase === 'reveal') feel('move');
+    // The question's own cards landing are the sound of the reveal.
+    if (s.phase === 'leaderboard') feel('move');
     if (s.phase === 'answer' && outcome) {
       if (outcome.kind === 'missed') feel('blast');
       const { kind } = outcome;
-      setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS);
-      if (kind !== 'some' && kind !== 'missed') setTimeout(() => feel(kind), landsAt(outcome));
+      later.current = [setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS)];
+      // Running out of time has had its bang.
+      if (kind !== 'missed') later.current.push(setTimeout(() => feel(kind), landsAt(outcome)));
     }
     fired.current = tag;
   }, [key, s.phase, outcome]);
 
-  // 3, 2, 1 on the bomb.
+  useCountdown(s.phaseEndsAt, s.phase === 'guess');
+
+  // A soft blip for each of the others who has answered.
+  const others = q.guessedIds.filter((id) => id !== me).length;
+  const heard = useRef({ key, n: others });
   useEffect(() => {
-    if (s.phase !== 'guess') return;
-    const ids = (['count1', 'count2', 'count3'] as const)
-      .map((m, i) => ({ m, ms: s.phaseEndsAt - (i + 1) * 1000 - gameNow() }))
-      .filter(({ ms }) => ms > 0)
-      .map(({ m, ms }) => setTimeout(() => feel(m), ms));
-    return () => ids.forEach(clearTimeout);
-  }, [s.phase, s.phaseEndsAt]);
+    if (s.phase === 'guess' && heard.current.key === key && others > heard.current.n) feel('answered');
+    heard.current = { key, n: others };
+  }, [s.phase, key, others]);
 
   const played = s.questions.filter((x) => x.round === s.round && !x.dropped);
   const position = played.findIndex((x) => x.idx === q.idx) + 1;
@@ -113,7 +120,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   if (s.phase === 'leaderboard') {
     return (
-      <Screen {...bar} style={{ paddingHorizontal: 14, paddingTop: 4 }}>
+      <Screen {...bar} style={{ paddingHorizontal: 16, paddingTop: 4 }}>
         <Enter y={-30}>
           <Txt f="l" size={32} center lines={1} style={{ marginBottom: 8 }}>
             {t('Leaderboard')}
@@ -134,10 +141,13 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const submit = async (choice: number) => {
     if (s.phase !== 'guess' || isDriver || myGuess !== null) return;
     setGuess({ key, choice });
-    feel('tap');
+    feel('lock');
     try {
       await game.submitGuess(q.round, q.idx, choice);
     } catch (e: any) {
+      if (/Already guessed/.test(e.message)) return;
+      // It never counted, so the cards open up for another try.
+      setGuess(null);
       if (!/closed|Time is up/.test(e.message)) Alert.alert(t('Guess not counted'), t(e.message ?? String(e)));
     }
   };
@@ -202,9 +212,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 function Points({ from, to, delay }: { from: number; to: number; delay: number }) {
   const n = useCountUp(from, to, delay);
   return (
-    <Txt f="m" size={18} lines={1}>
-      {t('{n} pts', { n: n.toLocaleString() })}
-    </Txt>
+    <Num size={18}>{t('{n} pts', { n: n.toLocaleString() })}</Num>
   );
 }
 
@@ -286,7 +294,7 @@ function AnswerScreen({
   // A wrong guess stands beside the right answer, so both pictures are there to compare.
   const mine = outcome.kind === 'wrong' ? (q.results?.[me]?.choice ?? null) : null;
   const tall = height * (streak ? 0.4 : 0.46);
-  const cardW = mine === null ? Math.min(tall * 0.82, column * 0.8) : (column - 28 - 12) * 0.56;
+  const cardW = mine === null ? Math.min(tall * 0.82, column * 0.8) : (column - 32 - 12) * 0.56;
   const cardH = Math.min(tall, cardW * (mine === null ? 1.22 : 1.35));
   const small = 0.44 / 0.56;
   const caption = (text: string) => (
@@ -295,7 +303,7 @@ function AnswerScreen({
     </Txt>
   );
   return (
-    <Screen {...bar} style={{ paddingHorizontal: 14 }} over={missed && <Blast />}>
+    <Screen {...bar} style={{ paddingHorizontal: 16 }} over={missed && <Blast />}>
       <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly' }, knocked]}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Enter delay={lands + 60} scale={2.4} spring={POP}>
@@ -341,7 +349,7 @@ function AnswerScreen({
         </View>
         {streak && (
           <Enter delay={lands + 450} scale={0.3} spring={POP} style={{ alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon name="flame" size={26} c={C.ink} />
               <Txt f="m" c={C.ink}>
                 {t('{n} in a row', { n: myStreak })}
@@ -350,7 +358,7 @@ function AnswerScreen({
             <Txt size={16}>{t('Next one is worth {x}x', { x: Math.pow(STREAK_BONUS, Math.min(myStreak, STREAK_CAP)).toFixed(2) })}</Txt>
           </Enter>
         )}
-        <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
           {guessers.map((p, i) => {
             const r = q.results?.[p.id];
             const late = !r || r.choice === null;

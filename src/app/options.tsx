@@ -26,7 +26,7 @@ export default function Options() {
     save(next);
   };
   return (
-    <Screen scroll back title={t('Answer options')} style={{ gap: 14 }}>
+    <Screen scroll back title={t('Answer options')} style={{ gap: 16 }}>
       <Txt c={C.dim}>{t('Tap an option to turn it off. It stays out of every game you host, except packs you built yourself.')}</Txt>
       <OptionBrowser
         mark={(k) => (off.has(k) ? 'off' : undefined)}

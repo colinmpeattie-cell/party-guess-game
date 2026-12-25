@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { KID_NAMES, isBirthYear, under13 } from '../src/game/kids.ts';
 import { KID_DECKS, ownPackDeck, pickGameQuestions, registerDecks, unregisterDeck } from '../src/game/content.ts';
 import { DECKS } from '../src/game/decks.ts';
@@ -30,15 +31,18 @@ test('kids never see alcohol', () => {
     assert.ok(d.items.length >= 4);
     for (const [id, label, subject] of d.items) assert.doesNotMatch(`${id} ${label} ${subject}`.replace(/root beer/gi, ''), alcohol);
     for (const p of d.prompts) assert.doesNotMatch(`${p.id} ${p.pick} ${p.guess}`, alcohol);
+    for (const p of d.prompts) assert.doesNotMatch(`${p.pick} ${p.guess}`, /\b(dating|first date|ex|crush|breakup|bar|three drinks)\b/i);
+    for (const t of [1, 2, 3]) assert.ok(d.prompts.filter((p) => p.tier === t).length >= 2, `${d.id} tier ${t}`);
   }
 });
 
 test('rooms with a kid get only our own questions, in the form the server checks', () => {
   registerDecks([ownPackDeck('m-kidtest1', 'Mine', ['dogs/pug', 'dogs/husky', 'dogs/corgi', 'dogs/beagle'], ['Who snores?'])]);
+  const server = readFileSync('supabase/schema.sql', 'utf8').match(/q !~ '(.*?)'/)![1]!;
   for (const d of DECKS) for (const x of [...d.items.map((i) => i[0]), ...d.prompts.map((q) => q.id)]) assert.match(x, /^[a-zA-Z0-9]+$/);
   for (let i = 0; i < 40; i++) {
     for (const id of pickGameQuestions(['m-kidtest1', 'Date night', 'Drinks', 'Holidays'], [], 8, true, true)) {
-      assert.match(id, /^[a-z0-9]+\.\w+:\w+(,\w+){3}$/);
+      assert.match(id, new RegExp(server));
       assert.doesNotMatch(id, /\b(beer|wine|oktoberfest|hangover|hungover)\b/);
       assert.ok(!id.startsWith('datenight'));
     }
