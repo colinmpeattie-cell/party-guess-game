@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Icon } from './Badge.tsx';
 import { Plate } from './Plate.tsx';
 import { Tap } from './Tap.tsx';
@@ -20,9 +21,14 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 
 /** The iPhone-style switch. */
 function Toggle({ on }: { on: boolean }) {
+  const x = useSharedValue(on ? 22 : 0);
+  useEffect(() => {
+    x.set(withTiming(on ? 22 : 0, { duration: 160 }));
+  }, [x, on]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
-    <View style={{ width: 54, height: 32, padding: 4, backgroundColor: on ? C.ink : C.line, alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 24, height: 24, backgroundColor: on ? C.pop : C.surface }} />
+    <View style={{ width: 54, height: 32, padding: 4, backgroundColor: on ? C.ink : C.line }}>
+      <Animated.View style={[{ width: 24, height: 24, backgroundColor: on ? C.pop : C.surface }, slide]} />
     </View>
   );
 }

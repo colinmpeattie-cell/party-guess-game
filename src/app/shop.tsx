@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import {
   FALLBACK_PRICES,
   PRODUCTS,
@@ -18,6 +19,7 @@ import { HAS_ADS, TERMS_URL } from '../config.ts';
 import { open } from '../ui/links.ts';
 import { DECKS, PACKS } from '../game/decks.ts';
 import { optionArt, type OptionArt } from '../game/content.ts';
+import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Cover, coverArt } from '../ui/Cover.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
@@ -26,6 +28,7 @@ import { Plate } from '../ui/Plate.tsx';
 import { RewardCard } from '../ui/RewardCard.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
+import { Tap } from '../ui/Tap.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', ...(HAS_ADS ? ['No ads for anyone in your room'] : [])];
@@ -50,10 +53,56 @@ function Item({ art, title, sub, owned, price, busy, onBuy }: { art?: OptionArt;
   );
 }
 
+/** One of the two ways to pay. The chosen one has a frame and a tick. */
+function Plan({ on, title, sub, tag, onPress }: { on: boolean; title: string; sub: string; tag?: string; onPress: () => void }) {
+  return (
+    <Tap onPress={onPress} squeeze={0.98} accessibilityRole="radio" accessibilityLabel={[title, sub, tag].filter(Boolean).join('. ')} accessibilityState={{ selected: on, checked: on }}>
+      <View style={{ minHeight: 64, borderWidth: 4, borderColor: on ? C.ink : C.line, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <View style={{ width: 26, height: 26, backgroundColor: on ? C.ink : C.line, alignItems: 'center', justifyContent: 'center' }}>{on && <Icon name="tick" size={18} c={C.surface} weight={4} />}</View>
+        <View style={{ flex: 1 }}>
+          {/* Two lines if it must, so a price is never cut off. */}
+          <Txt f="m" size={18} lines={2}>
+            {title}
+          </Txt>
+          <Txt size={15} c={C.dim}>
+            {sub}
+          </Txt>
+        </View>
+        {!!tag && (
+          <View style={{ backgroundColor: C.pop, paddingHorizontal: 8, paddingVertical: 4 }}>
+            <Txt f="m" size={14}>
+              {tag}
+            </Txt>
+          </View>
+        )}
+      </View>
+    </Tap>
+  );
+}
+
+/** A moment of the free trial, joined by a line to the next one. */
+function Moment({ name, what, next }: { name: string; what: string; next?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 26, alignItems: 'center' }}>
+        <View style={{ width: 14, height: 14, marginTop: 5, backgroundColor: C.ink }} />
+        {next && <View style={{ width: 4, flex: 1, marginBottom: -5, backgroundColor: C.ink }} />}
+      </View>
+      <View style={{ flex: 1, paddingBottom: next ? 12 : 0 }}>
+        <Txt f="m" size={17}>
+          {name}
+        </Txt>
+        <Txt size={15}>{what}</Txt>
+      </View>
+    </View>
+  );
+}
+
 export default function Shop() {
   const owned = useOwnership();
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(0);
+  const [yearly, setYearly] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,35 +131,50 @@ export default function Shop() {
     }
   };
 
-  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER - 40 - 24) / 3);
+  const { width, height } = useWindowDimensions();
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 40 - 24) / 3);
 
   return (
-    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} title="4cast+" style={{ gap: 12 }}>
+    <Screen scroll left={<BarLink title={t('Close')} onPress={() => goBack()} />} title="4cast+" style={{ gap: 12 }}>
       <Plate inner={{ padding: 16, gap: 12 }}>
         <Txt f="m" size={26} center>
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
         </Txt>
-        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
-          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} width={w} order={0} />
-          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} width={w} order={3} />
-          <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} width={w} order={6} />
-        </View>
-        <View>
+        {/* Left out on a small phone, so the button to start is in sight. */}
+        {height >= 700 && (
+          <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
+            <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} width={w} order={0} />
+            <Cover title={t('Photos')} art={optionArt('dogs/corgi')} width={w} order={3} />
+            <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} width={w} order={6} />
+          </View>
+        )}
+        <View style={{ gap: 6 }}>
           {PERKS.map((p) => (
-            <Txt key={p} center>
-              {t(p)}
-            </Txt>
+            <View key={p} style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ marginTop: 3 }}>
+                <Icon name="tick" size={16} weight={4} />
+              </View>
+              <Txt size={16} style={{ flex: 1 }}>
+                {t(p)}
+              </Txt>
+            </View>
           ))}
         </View>
         {!owned.plus && (
           <View style={{ gap: 8 }}>
-            <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
-            {saving > 0 && (
-              <Txt c={C.ink} center>
-                {t('Yearly costs {n}% less than paying monthly', { n: saving })}
-              </Txt>
+            <Plan on={yearly} onPress={() => setYearly(true)} title={t('{price}/year', { price: price(PRODUCTS.plusYearly) })} sub={t('3 days free first')} tag={saving > 0 ? t('Save {n}%', { n: saving }) : undefined} />
+            <Plan on={!yearly} onPress={() => setYearly(false)} title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} sub={t('Starts today')} />
+            {yearly && (
+              <View style={{ paddingVertical: 8 }}>
+                <Moment name={t('Today')} what={t('Everything opens. You pay nothing.')} next />
+                <Moment name={t('In 3 days')} what={t('You pay {price} for the year, unless you cancel before.', { price: price(PRODUCTS.plusYearly) })} />
+              </View>
             )}
-            <Button title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} kind="secondary" small onPress={() => purchase(PRODUCTS.plusMonthly)} busy={busy === PRODUCTS.plusMonthly} />
+            <Button
+              title={yearly ? t('Try 3 days free') : t('Get 4cast+')}
+              onPress={() => purchase(yearly ? PRODUCTS.plusYearly : PRODUCTS.plusMonthly)}
+              busy={busy === PRODUCTS.plusYearly || busy === PRODUCTS.plusMonthly}
+            />
             <Txt size={15} c={C.dim} center>
               {t("Cancel any time in your phone's settings.")}
             </Txt>

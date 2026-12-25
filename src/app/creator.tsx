@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { router } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { redeemCreatorCode, savedCreatorCode } from '../backend/creatorCodes.ts';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
@@ -22,7 +22,7 @@ export default function Creator() {
     try {
       const used = await redeemCreatorCode(code);
       Alert.alert(t('Code added'), t('Thanks! {code} gets credit for sending you.', { code: used }));
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert(t('Could not add that code'), t((e as Error).message));
     } finally {

@@ -14,6 +14,7 @@ import { AgeGate } from '../ui/AgeGate.tsx';
 import { loadAge, useAge } from '../backend/age.ts';
 import { loadLang, useLang } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
+import { Grow } from '../ui/grow.tsx';
 import { loadLook, useLook } from '../ui/look.ts';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -62,7 +63,11 @@ export default function RootLayout() {
       ) : outdated ? (
         <UpdateScreen />
       ) : (
-        <Stack key={`${lang}-${look}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
+        <Stack
+          key={`${lang}-${look}`}
+          screenLayout={({ children }) => <Grow>{children}</Grow>}
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade', animationDuration: 200 }}
+        >
           <Stack.Screen name="room" options={{ gestureEnabled: false }} />
           {/* Not in safe kids mode, not even from a link. */}
           <Stack.Protected guard={age !== 'kid'}>

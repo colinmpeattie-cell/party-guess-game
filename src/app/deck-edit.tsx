@@ -1,7 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { MAX_PHOTOS, MIN_PHOTOS, listCustomDecks, pickPhoto, saveCustomDeck, type DraftPhoto } from '../backend/customDecks.ts';
 import { checkPhoto } from '../backend/photoCheck.ts';
 import { customDecks } from '../game/content.ts';
@@ -70,7 +71,7 @@ export default function DeckEdit() {
     try {
       const d = await saveCustomDeck(name, photos, asks, id);
       if (!d.shared) Alert.alert(t('Saved on this phone'), t('We could not upload it, so you can’t play it yet. Save it again when you are online.'));
-      router.back();
+      goBack();
     } catch (e) {
       Alert.alert(t('Could not save'), t((e as Error).message));
     } finally {

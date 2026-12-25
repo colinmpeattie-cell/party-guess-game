@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { rememberTap } from './grow.tsx';
 import { feel, type Moment } from '../fx/feedback.ts';
 import { POP } from './motion.tsx';
 
@@ -13,6 +14,9 @@ export function Tap({ onPress, onPressIn, onPressOut, style, squeeze = 0.94, ...
   const press = onPress
     ? (e: GestureResponderEvent) => {
         feel('tap');
+        const box = (e.currentTarget as unknown as Partial<Element> | null)?.getBoundingClientRect?.();
+        if (box?.width) rememberTap(box.left + box.width / 2, box.top + box.height / 2, box.width);
+        else rememberTap(e.nativeEvent.pageX, e.nativeEvent.pageY, 0);
         onPress(e);
       }
     : undefined;

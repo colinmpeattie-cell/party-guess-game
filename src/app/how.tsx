@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../ui/grow.tsx';
 import { loadProfile, markHowSeen, useGame } from '../backend/store.ts';
 import { optionArt } from '../game/content.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
@@ -12,6 +13,7 @@ import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Meter } from '../ui/DrainBar.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
+import { Steps } from '../ui/Steps.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
@@ -39,7 +41,7 @@ export default function How() {
 
   const done = async () => {
     await markHowSeen();
-    if (!next) return router.canGoBack() ? router.back() : router.replace('/');
+    if (!next) return router.canGoBack() ? goBack() : router.replace('/');
     if (await loadProfile()) router.replace(next as any);
     else router.replace({ pathname: '/profile', params: { next } });
   };
@@ -108,7 +110,7 @@ export default function How() {
     <Screen
       scroll
       left={i > 0 ? <BarLink title={t('Back')} onPress={() => setI(i - 1)} /> : <BarLink title={next ? t('Skip') : t('Close')} onPress={done} />}
-      right={`${i + 1}/${cards.length}`}
+      right={<Steps at={i + 1} of={cards.length} />}
       style={{ gap: 24, justifyContent: 'center' }}
       footer={<Button title={last ? (next ? t('Let’s play') : t('Got it')) : t('Next')} onPress={last ? done : () => setI(i + 1)} />}
     >

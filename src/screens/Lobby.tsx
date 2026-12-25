@@ -18,6 +18,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
+import { Roll } from '../ui/Num.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
@@ -106,9 +107,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         <Txt f="m" size={20}>
           {t('Players')}
         </Txt>
-        <Txt size={17} c={C.ink}>
-          {s.players.length}/{max}
-        </Txt>
+        <Roll n={s.players.length} of={max} size={17} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
         {s.players.map((p, i) => (

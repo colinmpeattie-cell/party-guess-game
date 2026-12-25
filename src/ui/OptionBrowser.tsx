@@ -37,7 +37,7 @@ export function OptionBrowser({
   const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 3);
   return (
     <View style={{ gap: 16 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
+      <ScrollView horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
         {decks.map((d) => {
           const n = count?.(d);
           return <Chip key={d.id} label={deckName(d) + (n ? ` · ${n}` : '')} on={d.id === deckId} faded={locked?.(d.id)} onPress={() => setDeckId(d.id)} />;
