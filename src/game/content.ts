@@ -3,6 +3,7 @@
 // so every phone and the server agree on what was shown without storing it.
 // A question a player wrote rides along at the end ("m-1.q0:...:Who%20snores%3F").
 
+import { MORE, isShared } from './moreDecks.ts';
 import { DECKS, PACKS, type Deck, type Prompt } from './decks.ts';
 import { getLang, t } from '../i18n/core.ts';
 import { DECK_TEXT } from '../i18n/decks.ts';
@@ -41,12 +42,19 @@ export function packOf(category: string): string | undefined {
 export const FREE_CATEGORIES: readonly string[] = CATEGORIES.filter((c) => !packOf(c));
 
 /** The category picker's rows. */
-export const MOODS: readonly { name: string; categories: readonly string[] }[] = [
-  { name: 'Get to know each other', categories: ['Date night', 'Travel destination', 'Dream house style', 'Superpower', 'Sunday morning', 'Holidays'] },
-  { name: 'Food and drinks', categories: ['Fast food orders', 'Desserts', 'Drinks', 'Pizza toppings', 'Breakfast', 'Coffee order'] },
-  { name: 'Your taste', categories: ['Music genre', 'Movie genre', 'Shoes', 'Dream car', 'Colors', 'Flowers'] },
-  { name: 'Quick and easy', categories: ['Pets', 'Dogs', 'Cats', 'Sports'] },
-];
+export const MOODS: readonly { name: string; categories: readonly string[] }[] = (
+  [
+    ['Get to know each other', 'know', 'Date night', 'Superpower', 'Travel destination', 'Holidays', 'Sunday morning'],
+    ['Food and drinks', 'food', 'Fast food orders', 'Drinks', 'Pizza toppings', 'Breakfast', 'Coffee order'],
+    ['Sweets and snacks', 'sweets', 'Desserts'],
+    ['Your taste', '', 'Music genre', 'Movie genre', 'Colors', 'Sports', 'Dream car'],
+    ['Animals and nature', 'wild', 'Pets', 'Dogs', 'Cats', 'Flowers'],
+    ['Going out', 'out'],
+    ['Me time', 'chill'],
+    ['Style', 'style', 'Shoes'],
+    ['Home', 'home', 'Dream house style'],
+  ] as const
+).map(([name, row, ...first]) => ({ name, categories: [...first, ...MORE.filter((m) => m.row === row).map((m) => m.deck.name)] }));
 
 /** The paid category everyone can play this week. It changes on Mondays, except around a holiday it fits. */
 export function freeThisWeek(now = new Date()): string {
@@ -324,32 +332,38 @@ function questionId({ deck, prompt }: Slot): string {
 }
 
 /** Categories that rooms with someone under 13 don't offer. */
-export const GROWN_UP: readonly string[] = ['Date night'];
+export const GROWN_UP: readonly string[] = ['Date night', 'First date', 'Night out', 'Cocktails', 'Wine'];
 
-/** Alcohol, as picture keys and as "deck.prompt". Players 13 and up see it, unless someone in the room is under 13. */
-const ALCOHOL = new Set([
+/** Alcohol, gambling and dating, as picture keys and as "deck.prompt". Players 13 and up see it, unless someone in the room is under 13. */
+const GROWN_UP_ONLY = new Set([
   ...['margarita', 'beer', 'wine', 'mojito', 'pinacolada', 'espmartini', 'oldfashioned', 'maitai', 'sangria', 'spritz', 'seltzer', 'whiskey', 'champagne'].map((i) => `drinks/${i}`),
   'holidays/oktoberfest',
+  'pasta/vodka',
+  'weddings/vineyard',
+  'getaways/winecountry',
+  'partythemes/casinonight',
+  'tvshows/dating',
+  'guilty/stalking',
   'breakfast.hangover',
   'sunday.hungover',
 ]);
 
 /** Dating, bars and wild nights: questions left out for players under 13. Checked against the English text. */
 const MATURE =
-  /\b(date|dates|dating|ex|exes|crush|love life|partner|romance|breakup|break up|heartbroken|dumped|get over someone|someone new|flirts|dealbreaker|morning after|get left for|leave you for|bar|barista|drinks|night out|wild saturday|bad decision|regretting|stranger|get kicked off|police|arrested)\b/i;
+  /\b(date|dates|dating|ex|exes|crush|love life|partner|romance|breakup|break up|heartbroken|dumped|get over someone|someone new|flirts|dealbreaker|morning after|get left for|leave you for|bar|barista|drinks|night out|wild saturday|bad decision|regretting|stranger|get kicked off|police|arrested|relationship|honeymoon|attractive|vegas|bet|pawn|love life|propose|for love|win someone back)\b/i;
 const kidSafe = (p: Prompt) => !MATURE.test(`${p.pick} ${p.guess}`.replaceAll('running partner', ''));
 
 /** Our decks as someone under 13 sees them. */
 export const KID_DECKS: readonly Deck[] = DECKS.filter((d) => !GROWN_UP.includes(d.name)).map((d) => ({
   ...d,
-  items: d.items.filter((i) => !ALCOHOL.has(`${d.id}/${i[0]}`)),
-  prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`) && kidSafe(p)),
+  items: d.items.filter((i) => !GROWN_UP_ONLY.has(`${d.id}/${i[0]}`)),
+  prompts: d.prompts.filter((p) => !GROWN_UP_ONLY.has(`${d.id}.${p.id}`) && kidSafe(p)),
 }));
 
 /**
  * 8 questions per round, round 1 easiest. Questions the player wrote come first. Then it prefers the host's decks and prompts
  * nobody has seen lately, spreads each round across as many decks as it can,
- * and tops up from other decks when the chosen ones run short. A question whose id ends in 2 ("cold2") asks nearly
+ * and tops up from other decks when the chosen ones run short, first from the same rows of the picker. A question whose id ends in 2 ("cold2") asks nearly
  * the same as the one without it ("cold"), so a game uses both only when the chosen decks have nothing else left.
  */
 export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true, builtIn = false): string[] {
@@ -357,7 +371,8 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
   const pool = builtIn ? KID_DECKS : [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
   const topics = new Set<string>();
-  const topic = (s: Slot) => `${s.deck.id}.${s.prompt.ask ? s.prompt.id : s.prompt.id.replace(/2$/, '')}`;
+  const rows = MOODS.filter((m) => m.categories.some((c) => chosen.has(c)));
+  const topic = (s: Slot) => isShared(s.prompt.id) ? s.prompt.id : `${s.deck.id}.${s.prompt.ask ? s.prompt.id : s.prompt.id.replace(/2$/, '')}`;
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {
     const all: Slot[] = pool.flatMap((deck) => promptsOf(deck, mixAsks).filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
@@ -389,7 +404,9 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
       }
     };
     const mineRanked = ranked.filter(mine);
-    const otherRanked = ranked.filter((s) => !mine(s));
+    const near = (s: Slot) => rows.some((r) => r.categories.includes(catOf(s.deck)));
+    const others = ranked.filter((s) => !mine(s));
+    const otherRanked = [...others.filter(near), ...others.filter((s) => !near(s))];
     const mineCats = new Set(mineRanked.map(cat)).size || 1;
     // Use the host's categories first, spread evenly, then top up from others.
     take(mineRanked, 1);
