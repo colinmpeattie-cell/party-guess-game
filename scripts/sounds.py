@@ -123,4 +123,4 @@ fuse[:n] = fuse[:n] * blend + fuse[-n:] * blend[::-1]
 fuse = fuse[:-n]
 with wave.open(f'{OUT}/fuse.wav', 'wb') as w:                       # no fade: the end has to meet the start
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
-    w.writeframes((fuse / np.abs(fuse).max() * .5 * 32767).astype('<i2').tobytes())
+    w.writeframes((fuse / np.abs(fuse).max() * .13 * 32767).astype('<i2').tobytes())

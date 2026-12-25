@@ -18,6 +18,8 @@ const TIMED: Record<number, number> = {
 };
 const TIMED_LEVEL = 0.35;
 
+let keepPlace = false;
+
 const STEP_MS = 50;
 const FADE_MS = 500;
 const players = new Map<Track, AudioPlayer>();
@@ -26,10 +28,14 @@ let duck = 1;
 let held = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 
-/** Which track plays, and how loud: 1 is normal, lower makes room for a big moment. */
-export function setMusic(next: Track | null, loudness = 1) {
+/**
+ * Which track plays, and how loud: 1 is normal, lower makes room for a big moment.
+ * `resume` lets the track pick up where it stopped the next time, instead of from the top.
+ */
+export function setMusic(next: Track | null, loudness = 1, resume = false) {
   track = next;
   duck = loudness;
+  keepPlace = resume;
   refreshMusic();
 }
 
@@ -66,10 +72,9 @@ function step() {
     try {
       if (goal > 0 && !p.playing) p.play();
       if (v !== p.volume) p.volume = v;
-      // Each visit starts the track from the top.
       if (goal === 0 && v === 0 && p.playing) {
         p.pause();
-        p.seekTo(0).catch(() => {});
+        if (!keepPlace) p.seekTo(0).catch(() => {});
       }
     } catch {}
     if (Math.abs(goal - v) > 0.001) moving = true;
