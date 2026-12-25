@@ -73,6 +73,8 @@ export default function ProfileScreen() {
       ))}
     </View>
   );
+  // Six across on every phone.
+  const swatch = Math.min(52, Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 5 * GAP) / 6));
   const swatches = (label: string, list: string[], at: number, pick: (i: number) => void) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
       {list.map((c, i) => (
@@ -82,7 +84,7 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel={`${label} ${i + 1}`}
           accessibilityState={{ selected: i === at }}
-          style={{ width: 52, height: 52, padding: 4, borderWidth: 3, borderColor: i === at ? C.ink : 'transparent' }}
+          style={{ width: swatch, height: swatch, padding: 3, borderWidth: 3, borderColor: i === at ? C.ink : 'transparent' }}
         >
           <View style={{ flex: 1, backgroundColor: c, borderWidth: 1, borderColor: 'rgba(20,34,74,0.25)', alignItems: 'center', justifyContent: 'center' }}>
             {i === at && (

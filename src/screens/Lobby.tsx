@@ -33,7 +33,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const { playing } = useCategories(s.builtIn);
   const owned = useOwnership();
   const canWrite = canWriteQuestions(owned);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const coverW = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 4);
   const missing = GAME_CATEGORIES - playing.length;
   const short = questionsAvailable(playing, canWrite) < 8;
@@ -90,6 +90,50 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const max = s.mode === 'duos' ? 2 : 8;
   const note = err ? t(err) : missing > 0 ? t(missing === 1 ? 'Pick 1 more category' : 'Pick {n} more categories', { n: missing }) : '';
 
+  // Who is in matters most, so on a short phone the players go above the settings instead of below the edge.
+  const low = height < 740;
+  const players = (
+    <>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Txt f="m" size={20}>
+          {t('Players')}
+        </Txt>
+        <Txt size={17} c={C.ink}>
+          {s.players.length}/{max}
+        </Txt>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
+        {s.players.map((p, i) => (
+          <Animated.View key={p.id} layout={LinearTransition.duration(220)} style={{ width: '25%' }}>
+            <Enter delay={i * 60} scale={0.2} spring={POP}>
+              <Tap
+                disabled={!isHost || p.isHost}
+                onLongPress={() => removeAsk(p.id, p.name)}
+                onPress={() => removeAsk(p.id, p.name)}
+                style={{ alignItems: 'center', gap: 3, opacity: p.away ? 0.5 : 1 }}
+              >
+                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.ink : undefined} />
+                <Txt f="m" size={16} lines={1} c={C.ink} center style={{ maxWidth: '96%' }}>
+                  {p.name}
+                </Txt>
+                {(p.isHost || p.away) && (
+                  <Txt size={15} c={C.dim}>
+                    {p.away ? t('AWAY') : t('HOST')}
+                  </Txt>
+                )}
+              </Tap>
+            </Enter>
+          </Animated.View>
+        ))}
+      </View>
+      {isHost && s.players.length > 1 && (
+        <Txt size={15} c={C.dim} center>
+          {t('Tap someone to remove them')}
+        </Txt>
+      )}
+    </>
+  );
+
   return (
     <Screen
       scroll
@@ -134,6 +178,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </View>
       </Enter>
 
+      {low && players}
+
       <Segmented
         value={s.mode}
         disabled={!isHost}
@@ -165,43 +211,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </View>
       )}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Txt f="m" size={20}>
-          {t('Players')}
-        </Txt>
-        <Txt size={17} c={C.ink}>
-          {s.players.length}/{max}
-        </Txt>
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>
-        {s.players.map((p, i) => (
-          <Animated.View key={p.id} layout={LinearTransition.duration(220)} style={{ width: '25%' }}>
-            <Enter delay={i * 60} scale={0.2} spring={POP}>
-              <Tap
-                disabled={!isHost || p.isHost}
-                onLongPress={() => removeAsk(p.id, p.name)}
-                onPress={() => removeAsk(p.id, p.name)}
-                style={{ alignItems: 'center', gap: 3, opacity: p.away ? 0.5 : 1 }}
-              >
-                <Avatar avatar={p.avatar} size={64} ring={p.id === game.playerId ? C.ink : undefined} />
-                <Txt f="m" size={16} lines={1} c={C.ink} center style={{ maxWidth: '96%' }}>
-                  {p.name}
-                </Txt>
-                {(p.isHost || p.away) && (
-                  <Txt size={15} c={C.dim}>
-                    {p.away ? t('AWAY') : t('HOST')}
-                  </Txt>
-                )}
-              </Tap>
-            </Enter>
-          </Animated.View>
-        ))}
-      </View>
-      {isHost && s.players.length > 1 && (
-        <Txt size={15} c={C.dim} center>
-          {t('Tap someone to remove them')}
-        </Txt>
-      )}
+      {!low && players}
     </Screen>
   );
 }
