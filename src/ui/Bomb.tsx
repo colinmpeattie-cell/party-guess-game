@@ -142,7 +142,7 @@ export function Heat({ endsAt }: { endsAt: number }) {
     if (secs <= 3) glow.set(withSequence(withTiming(1, { duration: 120 }), withTiming(0.45, { duration: 780 })));
   }, [glow, secs]);
   const style = useAnimatedStyle(() => ({ opacity: glow.get() }));
-  return <Animated.View pointerEvents="none" style={[fill, { boxShadow: `inset 0 0 70px 10px ${C.pop}` }, style]} />;
+  return <Animated.View pointerEvents="none" style={[fill, { boxShadow: `inset 0 0 44px 4px ${C.pop}` }, style]} />;
 }
 
 /** Whole seconds left on the game clock, at least 1. Re-renders once a second, right on the change. */

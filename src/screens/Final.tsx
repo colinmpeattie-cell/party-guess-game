@@ -89,7 +89,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
       style={{ gap: 12, paddingTop: 10 }}
       footer={
         <>
-          {asked && (
+          {asked && !other && (
             <Txt size={16} center>
               {knower ? t('{name} got you right {pct}% of the time. Can anyone beat that?', { name: knower.player.name, pct: knower.pct }) : t('Nobody has figured you out yet. Who will?')}
             </Txt>

@@ -29,14 +29,14 @@ import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 const PERKS = ['Every deck pack, including new ones', 'Make custom decks with your own photos', 'Write your own questions', ...(HAS_ADS ? ['No ads for anyone in your room'] : [])];
 
 /** One thing to buy: a picture, what it is, and its price. */
-function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
+function Item({ art, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
   return (
     <Plate inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ width: 60, height: 60, overflow: 'hidden' }}>
         {art ? <Stage art={art} /> : <Logo size={60} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt f="m" size={18} lines={1}>
+        <Txt f="m" size={18} lines={2}>
           {title}
         </Txt>
         <Txt size={15} c={C.dim}>

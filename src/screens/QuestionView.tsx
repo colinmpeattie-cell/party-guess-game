@@ -252,6 +252,8 @@ function AnswerScreen({
     if (landed && outcome.kind === 'wrong') jolt.set(withSequence(...[-9, 9, -6, 6, -3, 0].map((x) => withTiming(x, { duration: 60 }))));
   }, [jolt, landed, outcome.kind]);
   const knocked = useAnimatedStyle(() => ({ transform: [{ translateX: jolt.get() }, { translateY: -jolt.get() / 2 }] }));
+  // With two playing, name the one who guessed.
+  const only = players.length === 2 ? players.find((p) => p.id !== q.driverId) : undefined;
   let icon: Glyph = 'star';
   let title = '';
   let sub = '';
@@ -266,12 +268,12 @@ function AnswerScreen({
       title = missed ? t('Too slow') : t('Nope');
     }
   } else if (outcome.kind === 'allRight') {
-    title = t('They know you!');
-    sub = t('Everyone guessed it');
+    title = only ? t('{name} knows you!', { name: only.name }) : t('They know you!');
+    sub = only ? t('Your pick') : t('Everyone guessed it');
   } else if (outcome.kind === 'noneRight') {
     icon = 'eye';
-    title = t('Mystery person');
-    sub = t('Nobody guessed it');
+    title = only ? t('{name} missed it', { name: only.name }) : t('Mystery person');
+    sub = only ? t('Your pick') : t('Nobody guessed it');
   } else {
     title = t('{right} of {total} got you', { right: outcome.right, total: outcome.total });
     sub = t('Your pick');

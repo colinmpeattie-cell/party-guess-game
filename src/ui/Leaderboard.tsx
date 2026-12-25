@@ -63,9 +63,11 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const flames = Math.min(1, h / 78);
   const streak = p.streak >= 2 && !p.away && (
     <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
+      <View accessible accessibilityLabel={t('{n} in a row', { n: p.streak })}>
+        <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
+      </View>
       <Txt f="m" size={15} c={C.ink} lines={1}>
-        {h < 54 ? `x${p.streak}` : t('{n} in a row', { n: p.streak })}
+        {`x${p.streak}`}
       </Txt>
     </Enter>
   );
@@ -152,7 +154,7 @@ export function Leaderboard({
   useFeelAt('points', COUNT_AT + 150, animate && players.some((p) => p.lastDelta > 0));
   // Eight players have to fit without scrolling, on the smallest phone too. During a game, fewer get taller rows.
   const small = height < 700;
-  const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);
+  const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : players.length < 4 ? 116 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);
   const now = standings(players);
   const before = [...now].sort((a, b) => b.score - b.lastDelta - (a.score - a.lastDelta));
   const first = now.every((p) => p.score === p.lastDelta);

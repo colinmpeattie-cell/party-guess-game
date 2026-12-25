@@ -32,6 +32,9 @@ export function Button({
 }) {
   const [w, setW] = useState(0);
   const size = small ? 18 : 25;
+  const fit = w ? fitSize(title, w - 34, 1, size, 14) : size;
+  // Words too long even at the smallest size take two lines, so a price is never cut off.
+  const lines = fit <= 14 ? 2 : 1;
   const face = LOOK[kind][0] && C[LOOK[kind][0]];
   const words = C[LOOK[kind][1]];
   return (
@@ -62,7 +65,7 @@ export function Button({
           {busy ? (
             <ActivityIndicator color={words} />
           ) : (
-            <Txt f="m" size={w ? fitSize(title, w - 34, 1, size, 14) : size} c={words} center lines={1}>
+            <Txt f="m" size={fit} c={words} center lines={lines}>
               {title}
             </Txt>
           )}
