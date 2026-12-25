@@ -73,7 +73,8 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   useEffect(() => {
     const tag = `${key}:${s.phase}:${outcome ? 1 : 0}`;
     if (fired.current === tag) return;
-    if (s.phase === 'reveal' || s.phase === 'leaderboard') feel('move');
+    // The question's own cards landing are the sound of the reveal.
+    if (s.phase === 'leaderboard') feel('move');
     if (s.phase === 'answer' && outcome) {
       if (outcome.kind === 'missed') feel('blast');
       const { kind } = outcome;

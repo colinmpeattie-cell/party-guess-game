@@ -167,11 +167,14 @@ export function Leaderboard({
   const callout = showCallout ? calloutFor(players) : null;
   const text = callout ? calloutText(callout) : '';
   const newsAt = crash ? HIT_AT + 250 : NEWS_AT;
-  useFeelAt('climb', SLIDE_AT + 90, animate && !first && before.some((p, i) => now.indexOf(p) < i));
-  useFeelAt('crash', DROP_AT, crash);
+  const newLeader = animate && callout?.kind === 'newLeader';
   // Only when a row catches fire, or yours burns on: with a full room, someone is always on a streak.
-  useFeelAt('streak', LIGHT_AT - 300, animate && players.some((p) => p.lastDelta > 0 && !p.away && (p.streak === FIRE_STREAK || (p.id === meId && p.streak > FIRE_STREAK))));
-  useFeelAt('leader', newsAt, animate && callout?.kind === 'newLeader');
+  const lit = animate && players.some((p) => p.lastDelta > 0 && !p.away && (p.streak === FIRE_STREAK || (p.id === meId && p.streak > FIRE_STREAK)));
+  // It all happens within a second, so only the biggest news is heard after the points. A fall can still make a new leader.
+  useFeelAt('climb', SLIDE_AT + 90, animate && !first && !crash && !newLeader && !lit && before.some((p, i) => now.indexOf(p) < i));
+  useFeelAt('crash', DROP_AT, crash);
+  useFeelAt('streak', LIGHT_AT - 300, lit && !crash && !newLeader);
+  useFeelAt('leader', newsAt, newLeader);
   // The whole board shakes when someone hits the ground.
   const jolt = useSharedValue(0);
   useEffect(() => {
