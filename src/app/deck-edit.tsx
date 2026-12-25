@@ -88,7 +88,10 @@ export default function DeckEdit() {
     >
       <Field value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} maxLength={28} big />
       <AskEditor asks={asks} onChange={setAsks} />
-      <Txt c={C.dim}>{t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}</Txt>
+      <Txt f="m" size={20}>
+        {t('Photos')}
+      </Txt>
+      <Txt c={C.dim}>{t('{n} picked · at least {min}', { n: photos.length, min: MIN_PHOTOS })}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
