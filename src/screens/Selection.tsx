@@ -7,6 +7,8 @@ import type { GameBackend } from '../backend/types.ts';
 import { getQuestion } from '../game/content.ts';
 import { waitingOn } from '../game/highlights.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
+import { showAd } from '../backend/ads.ts';
+import { adFree, useOwnership } from '../backend/purchases.ts';
 import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -46,8 +48,14 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   // A short intro card at the start of each round.
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
   const intro = !useAfter(introLeft);
+  const owned = useOwnership();
+  const noAds = s.adFree || adFree(owned);
   useEffect(() => {
     feel('move');
+    // Between rounds, with the whole minute to pick still ahead. A phone that comes back later skips it.
+    if (s.round > 1 && introLeft > 0 && !noAds) showAd();
+    // Once per round, as it starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pick = (i: number) => {

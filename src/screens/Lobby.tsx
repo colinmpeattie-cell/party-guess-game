@@ -12,6 +12,7 @@ import { GAME_CATEGORIES } from '../game/decks.ts';
 import { QUESTIONS_PER_ROUND } from '../game/rules.ts';
 import { useCategories } from '../backend/categories.ts';
 import { adFree, canWriteQuestions, useOwnership } from '../backend/purchases.ts';
+import { startAds } from '../backend/ads.ts';
 import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
@@ -61,6 +62,12 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       { text: t('Remove'), style: 'destructive', onPress: doIt },
     ]);
   };
+
+  // The ad questions come here, before a game, never during one.
+  const noAds = adFree(owned);
+  useEffect(() => {
+    if (!noAds) startAds();
+  }, [noAds]);
 
   // A pop for each player who walks in.
   const here = useRef(s.players.length);

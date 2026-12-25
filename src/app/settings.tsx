@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { LANGS, setLang, t, useLang } from '../i18n/index.ts';
 import { loadHidden, showHidden } from '../backend/customDecks.ts';
 import { useAge } from '../backend/age.ts';
+import { ADS_HERE, changeConsent, loadAdChoices, setPersonalAds, useAdChoices } from '../backend/ads.ts';
 import { savedCreatorCode } from '../backend/creatorCodes.ts';
 import { loadProfile } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -27,7 +28,9 @@ const FX = [
 
 export default function Settings() {
   const lang = useLang();
-  const kid = useAge() === 'kid';
+  const age = useAge();
+  const kid = age === 'kid';
+  const ads = useAdChoices();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [hiding, setHiding] = useState(false);
@@ -42,6 +45,7 @@ export default function Settings() {
   );
   useEffect(() => {
     loadFxSettings().then(setFx);
+    loadAdChoices().catch((e) => console.warn('no ad choices', e));
   }, []);
 
   const toggle = (k: keyof typeof fxSettings) => {
@@ -49,6 +53,8 @@ export default function Settings() {
     setFx(next);
     saveFxSettings(next).then(() => (k === 'music' ? refreshMusic() : next[k] && feel('correct')));
   };
+
+  const adsFailed = () => Alert.alert(t('Could not change that'), t('Check your internet and try again.'));
 
   const unhide = () =>
     Alert.alert(t('Show hidden decks again?'), t('This brings back every deck and person you hid.'), [
@@ -87,6 +93,13 @@ export default function Settings() {
         {!kid && <Row title={t('Creator code')} sub={code ? t('Using {code}', { code }) : t('Did a creator send you? Add their code.')} onPress={() => router.push('/creator')} />}
         {!!reviewUrl && <Row title={t('Rate 4cast')} onPress={() => open(reviewUrl)} />}
       </Group>
+
+      {ADS_HERE && (age === 'adult' || ads.consentForm) && (
+        <Group title={t('Ad choices')}>
+          {age === 'adult' && <Row title={t('Personalized ads')} sub={t('Google picks ads you may care about more')} on={ads.personal} onPress={() => setPersonalAds(!ads.personal).catch(adsFailed)} />}
+          {ads.consentForm && <Row title={t('Consent choices')} onPress={() => changeConsent().catch(adsFailed)} />}
+        </Group>
+      )}
 
       <Group title={t('Help')}>
         <Row title={t('How to play')} onPress={() => router.push('/how')} />

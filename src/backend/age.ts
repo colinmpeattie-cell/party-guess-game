@@ -3,6 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { under13, under18 } from '../game/kids.ts';
 
@@ -20,7 +21,8 @@ function set(next: Age): void {
 
 /** The top of the age range Apple gives, or undefined. Asked only where a law requires it. */
 async function appleUpperAge(): Promise<number | undefined> {
-  if (Platform.OS !== 'ios') return undefined;
+  // Expo Go doesn't have this module, and importing the package there crashes.
+  if (Platform.OS !== 'ios' || !requireOptionalNativeModule('ExpoAgeRange')) return undefined;
   try {
     const range = await import('expo-age-range');
     if ((await range.isEligibleForAgeFeaturesAsync()) !== true) return undefined;

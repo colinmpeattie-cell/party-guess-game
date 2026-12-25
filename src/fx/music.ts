@@ -23,6 +23,7 @@ const FADE_MS = 500;
 const players = new Map<Track, AudioPlayer>();
 let track: Track | null = null;
 let duck = 1;
+let held = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 
 /** Which track plays, and how loud: 1 is normal, lower makes room for a big moment. */
@@ -32,9 +33,16 @@ export function setMusic(next: Track | null, loudness = 1) {
   refreshMusic();
 }
 
+/** Silences the music while something else makes sound, such as an ad. */
+export function holdMusic(on: boolean) {
+  held = on;
+  if (on) stopTimed();
+  refreshMusic();
+}
+
 /** Moves the players toward what should be heard now. Call it after the setting changes. */
 export function refreshMusic() {
-  const want = fxSettings.music ? track : null;
+  const want = fxSettings.music && !held ? track : null;
   if (want && !players.has(want)) {
     try {
       const p = createAudioPlayer(TRACKS[want].src);
@@ -52,7 +60,7 @@ function step() {
   let moving = false;
   for (const [name, p] of players) {
     const { level } = TRACKS[name];
-    const goal = fxSettings.music && name === track ? level * duck : 0;
+    const goal = fxSettings.music && !held && name === track ? level * duck : 0;
     const by = (level * STEP_MS) / FADE_MS;
     const v = p.volume + Math.max(-by, Math.min(by, goal - p.volume));
     try {
@@ -78,7 +86,7 @@ let timed: AudioPlayer | null = null;
 export function startTimed(seconds: number, into: number) {
   stopTimed();
   const src = TIMED[seconds];
-  if (!src || !fxSettings.music) return;
+  if (!src || !fxSettings.music || held) return;
   try {
     timed = createAudioPlayer(src);
     timed.volume = TIMED_LEVEL;
