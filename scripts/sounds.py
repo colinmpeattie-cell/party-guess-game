@@ -31,7 +31,12 @@ def mix(*parts):
     return out
 
 
+# The rest of assets/sounds, and the music, was made for the clean look and is not drawn here.
+USED = {'boom', 'tap', 'pop', 'climb', 'crash', 'fuse', 'count1', 'count2', 'count3'}
+
+
 def save(name, x, peak, seconds, fade=.08):
+    if name not in USED: return
     x = x[:int(seconds * SR)].copy()
     n = min(len(x), int(fade * SR)); x[-n:] *= np.linspace(1, 0, n) ** 2
     x[:44] *= np.linspace(0, 1, 44)

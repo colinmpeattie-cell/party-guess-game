@@ -10,13 +10,13 @@ import { isKid } from './age.ts';
 import type { GameBackend } from './types.ts';
 
 const PLAYERS: { name: string; avatar: Avatar }[] = [
-  { name: 'Rita', avatar: { emoji: 'R', face: 'cat', color: '#63F03C' } },
+  { name: 'Rita', avatar: { emoji: 'R', face: 'p:w:wavy:3:0:0:1:0', color: '#FF86B4' } },
   { name: 'Bobby', avatar: { emoji: 'B', face: 'robot', color: '#4FC3FF' } },
-  { name: 'Chip', avatar: { emoji: 'C', face: 'skeleton', color: '#FF4F93' } },
-  { name: 'Pixel', avatar: { emoji: 'P', face: 'alien', color: '#FF8A4C' } },
-  { name: 'Sparky', avatar: { emoji: 'S', face: 'dragon', color: '#FFE05A' } },
-  { name: 'Nova', avatar: { emoji: 'N', face: 'astronaut', color: '#1FC79A' } },
-  { name: 'Gizmo', avatar: { emoji: 'G', face: 'fox', color: '#FFB020' } },
+  { name: 'Marcus', avatar: { emoji: 'M', face: 'p:m:fade:5:0:0:2:1', color: '#FFCF26' } },
+  { name: 'June', avatar: { emoji: 'J', face: 'bunny', color: '#9BDD45' } },
+  { name: 'Theo', avatar: { emoji: 'T', face: 'trex', color: '#FF9A4D' } },
+  { name: 'Nova', avatar: { emoji: 'N', face: 'p:w:bun:1:5:1:3:0', color: '#35C9B5' } },
+  { name: 'Gizmo', avatar: { emoji: 'G', face: 'fox', color: '#4FC3FF' } },
 ];
 
 /** How often they guess right. */
@@ -83,8 +83,9 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
     const now = Date.now();
     let changed = false;
     try {
-      changed = runPlayers(now) || changed;
+      // The clock first: after a pause, time may already be up for a guess.
       changed = engine.tick(room, now) || changed;
+      changed = runPlayers(now) || changed;
     } catch (e) {
       console.warn('test room loop', e);
     }

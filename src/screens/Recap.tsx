@@ -19,7 +19,7 @@ function Highlight({ i, label, player, detail, color, size }: { i: number; label
   useFeelAt('pop', delay + 280);
   return (
     <Enter delay={delay} x={i % 2 ? 380 : -380}>
-      <Plate cut={['tl', 'br']} inner={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 16 }}>
+      <Plate inner={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 16 }}>
         <Enter delay={delay + 120} scale={0.4} turn={i % 2 ? 40 : -40} spring={POP}>
           <Avatar avatar={player.avatar} size={size} />
         </Enter>
@@ -27,11 +27,11 @@ function Highlight({ i, label, player, detail, color, size }: { i: number; label
           <Txt c={C.dim} lines={1}>
             {label}
           </Txt>
-          <Txt f="m" size={36} lines={1}>
+          <Txt f="m" size={26} lines={1}>
             {player.name}
           </Txt>
           <Enter delay={delay + 280} scale={2.2} spring={POP} style={{ alignSelf: 'flex-start' }}>
-            <Txt f="m" size={28} c={color} lines={1}>
+            <Txt f="m" size={22} c={color} lines={1}>
               {detail}
             </Txt>
           </Enter>
@@ -48,21 +48,21 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
   const size = height < 700 ? 84 : Math.min(144, Math.round(height * 0.155));
   const mine = s.players.find((p) => p.id === game.playerId)?.score ?? 0;
   return (
-    <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={t('{n} pts', { n: mine.toLocaleString() })} style={{ paddingHorizontal: 14, gap: 8 }}>
+    <Screen left={t('Round {n}', { n: s.round })} right={t('{n} pts', { n: mine.toLocaleString() })} style={{ gap: 10 }}>
       <Enter y={-40}>
-        <Txt f="l" size={40} center lines={1}>
+        <Txt f="l" size={32} center lines={1}>
           {t('Round recap')}
         </Txt>
       </Enter>
       {r.bestGuesser && (
-        <Highlight i={0} size={size} label={t('Best guesser')} player={r.bestGuesser.player} color={C.lime} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
+        <Highlight i={0} size={size} label={t('Best guesser')} player={r.bestGuesser.player} color={C.up} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
       )}
-      {r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.sky} detail={`${r.bestKnown.pct}%`} />}
-      {r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.pinkText} detail={`${r.mystery.pct}%`} />}
+      {r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.link} detail={`${r.bestKnown.pct}%`} />}
+      {r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.down} detail={`${r.mystery.pct}%`} />}
       <View style={{ flex: 1 }} />
       {!last && (
         <Enter delay={2300} scale={1.8} spring={POP}>
-          <Txt f="m" size={30} c={C.gold} center lines={1}>
+          <Txt f="m" size={24} c={C.link} center lines={1}>
             {t('Round {n} is worth {x}x', { n: s.round + 1, x: ROUND_MULTIPLIER[s.round]! })}
           </Txt>
         </Enter>

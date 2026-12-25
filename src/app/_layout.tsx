@@ -14,9 +14,7 @@ import { loadLang, useLang } from '../i18n/index.ts';
 import { C } from '../ui/theme.ts';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { Jersey10_400Regular } from '@expo-google-fonts/jersey-10';
-import { Jersey15_400Regular } from '@expo-google-fonts/jersey-15';
-import { Jersey25_400Regular } from '@expo-google-fonts/jersey-25';
+import { Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,7 +24,7 @@ export default function RootLayout() {
   const age = useAge();
   const known = age !== 'loading' && age !== 'ask';
   useMusic();
-  const [fontsLoaded, fontError] = useFonts({ Jersey10_400Regular, Jersey15_400Regular, Jersey25_400Regular });
+  const [fontsLoaded, fontError] = useFonts({ Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   const ready = (fontsLoaded || !!fontError) && age !== 'loading';
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
@@ -49,8 +47,7 @@ export default function RootLayout() {
   if (!ready) return null;
   return (
     <>
-      {/* Hidden, so the top bar can use the space beside the camera. */}
-      <StatusBar style="light" hidden />
+      <StatusBar style="dark" />
       {!known ? (
         <AgeGate />
       ) : (

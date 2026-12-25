@@ -25,14 +25,14 @@ export function useOwnContent(wanted = true): [Access, () => void] {
 export function Rules({ access, onAgree }: { access: Access; onAgree: () => void }) {
   if (access !== 'ask') return null;
   return (
-    <Plate cut={['tl', 'br']} inner={{ padding: 14, gap: 12 }}>
-      <Txt size={25} shadow>
+    <Plate inner={{ padding: 14, gap: 12 }}>
+      <Txt f="m" size={20}>
         {t('Before you add your own')}
       </Txt>
-      <Txt style={{ lineHeight: 26 }}>
+      <Txt>
         {t('Only add photos and questions you have the right to use, and only show people who said yes. Nothing sexual, hateful, cruel or private. We remove what breaks the rules.')}
       </Txt>
-      <Button title={t('Read the terms')} kind="ghost" small onPress={() => open(TERMS_URL)} />
+      <Button title={t('Read the terms')} kind="secondary" small onPress={() => open(TERMS_URL)} />
       <Button title={t('I agree')} onPress={onAgree} />
     </Plate>
   );

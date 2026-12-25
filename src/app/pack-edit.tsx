@@ -54,22 +54,20 @@ export default function PackEdit() {
     <Screen
       scroll
       back
+      title={id ? t('Edit pack') : t('Build a pack')}
       right={
         <Bump on={items.length}>
-          <Txt size={24} c={items.length >= OWN_PACK_MIN ? C.lime : C.gold}>
-            {t('{n} picked', { n: items.length })}
+          <Txt f="m" size={17} c={items.length >= OWN_PACK_MIN ? C.up : C.link}>
+            {items.length}
           </Txt>
         </Bump>
       }
       style={{ gap: 12 }}
-      footer={<Button title={t('Save pack')} cut={['bl', 'br']} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />}
+      footer={<Button title={t('Save pack')} onPress={save} busy={busy} disabled={items.length < OWN_PACK_MIN || !name.trim()} />}
     >
-      <Txt f="m" size={34} center>
-        {id ? t('Edit pack') : t('Build a pack')}
-      </Txt>
       <Field value={name} onChangeText={setName} placeholder={t('Pack name')} maxLength={28} big />
       <AskEditor asks={asks} onChange={setAsks} locked={!canWriteQuestions(owned)} />
-      <Txt size={25} shadow>
+      <Txt f="m" size={20}>
         {t('Pictures')}
       </Txt>
       <Txt c={C.dim}>{t('{n} picked · at least {min}', { n: items.length, min: OWN_PACK_MIN })}</Txt>

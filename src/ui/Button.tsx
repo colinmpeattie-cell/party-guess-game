@@ -1,35 +1,38 @@
+import { useState } from 'react';
 import { ActivityIndicator, type ViewStyle } from 'react-native';
-import { Plate, type Corner } from './Plate.tsx';
 import { Txt, fitSize } from './Txt.tsx';
 import { Bump } from './motion.tsx';
-import { useState } from 'react';
 import { C } from './theme.ts';
 import { Tap } from './Tap.tsx';
 
-const FACE = { primary: C.pink, secondary: C.sky, amber: C.amber, go: C.lime, ghost: C.plate };
+const LOOK = {
+  /** The one thing to do on a screen. */
+  primary: { face: C.action, words: '#FFFFFF' },
+  secondary: { face: C.soft, words: C.link },
+  /** Just the words. */
+  ghost: { face: undefined, words: C.link },
+};
 
 export function Button({
   title,
   onPress,
   kind = 'primary',
   small = kind === 'ghost',
-  cut,
   disabled,
   busy,
   style,
 }: {
   title: string;
   onPress: () => void;
-  kind?: keyof typeof FACE;
+  kind?: keyof typeof LOOK;
   small?: boolean;
-  /** Which corners are sliced off. Stacked buttons slice only their outer ones. */
-  cut?: readonly Corner[];
   disabled?: boolean;
   busy?: boolean;
   style?: ViewStyle;
 }) {
   const [w, setW] = useState(0);
-  const size = small ? 22 : 30;
+  const size = small ? 17 : 20;
+  const { face, words } = LOOK[kind];
   return (
     <Tap
       onPress={onPress}
@@ -42,16 +45,27 @@ export function Button({
     >
       {({ pressed }) => (
         // Bounces when it becomes pressable, such as Start once everyone is in.
-        <Bump on={!disabled} by={1.04} style={{ opacity: disabled ? 0.4 : 1, top: pressed ? 3 : 0 }}>
-          <Plate face={FACE[kind]} cut={cut} depth={pressed ? 4 : 7} inner={{ minHeight: small ? 40 : 56, marginBottom: 7, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}>
-            {busy ? (
-              <ActivityIndicator color={kind === 'ghost' ? C.text : C.ink} />
-            ) : (
-              <Txt f={small ? 's' : 'm'} size={w ? fitSize(title, w - 28, 1, size, 14) : size} c={kind === 'ghost' ? C.text : C.ink} shadow={false} center lines={1}>
-                {title}
-              </Txt>
-            )}
-          </Plate>
+        <Bump
+          on={!disabled}
+          by={1.04}
+          style={{
+            opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+            backgroundColor: face,
+            borderRadius: 29,
+            minHeight: small ? 46 : 58,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {busy ? (
+            <ActivityIndicator color={words} />
+          ) : (
+            <Txt f="m" size={w ? fitSize(title, w - 34, 1, size, 14) : size} c={words} center lines={1}>
+              {title}
+            </Txt>
+          )}
         </Bump>
       )}
     </Tap>

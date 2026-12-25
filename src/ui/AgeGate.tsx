@@ -20,7 +20,7 @@ export function AgeGate() {
   };
   return (
     <Screen style={{ justifyContent: 'center', gap: 16 }}>
-      <Txt f="m" size={34} center>
+      <Txt f="m" size={26} center>
         {t('What year were you born?')}
       </Txt>
       <Field
@@ -35,7 +35,7 @@ export function AgeGate() {
         style={{ textAlign: 'center' }}
       />
       <Button title={t('Continue')} onPress={next} disabled={!ok} busy={busy} />
-      <Txt size={18} c={C.dim} center>
+      <Txt size={15} c={C.dim} center>
         {t('Your answer stays on this phone.')}
       </Txt>
     </Screen>

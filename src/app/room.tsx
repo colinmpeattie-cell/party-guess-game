@@ -33,7 +33,7 @@ function RoomScreen() {
   if (!state) {
     return (
       <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={C.text} size="large" />
+        <ActivityIndicator color={C.ink} size="large" />
       </Screen>
     );
   }

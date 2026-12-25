@@ -6,7 +6,7 @@ import { CATEGORIES, GROWN_UP } from '../game/content.ts';
 import { useAge } from '../backend/age.ts';
 import { useCategories } from '../backend/categories.ts';
 import { useGame } from '../backend/store.ts';
-import { Pix } from '../ui/Badge.tsx';
+import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -31,22 +31,20 @@ export default function Categories() {
     <Screen
       scroll
       back
+      title={t('Pick 4 categories')}
       right={
         <Bump on={playing.length}>
-          <Txt size={24} c={playing.length === GAME_CATEGORIES ? C.lime : C.gold}>
+          <Txt f="m" size={17} c={playing.length === GAME_CATEGORIES ? C.up : C.link}>
             {playing.length}/{GAME_CATEGORIES}
           </Txt>
         </Bump>
       }
       style={{ gap: 12 }}
-      footer={<Button title={t('Done')} kind="go" cut={['bl', 'br']} onPress={() => router.back()} />}
+      footer={<Button title={t('Done')} onPress={() => router.back()} />}
     >
-      <Txt f="m" size={34} center>
-        {t('Pick 4 categories')}
-      </Txt>
       {!builtIn && (
         <>
-          <Txt size={25} shadow>
+          <Txt f="m" size={20}>
             {t('Your packs')}
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -56,9 +54,9 @@ export default function Categories() {
             <Tap
               onPress={() => router.push('/decks')}
               accessibilityRole="button"
-              style={{ width: w, minHeight: w * 1.2, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
+              style={{ width: w, height: w, borderRadius: Math.min(20, w * 0.18), borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
             >
-              <Pix name="plus" px={3} c={C.dim} />
+              <Icon name="plus" size={27} c={C.dim} />
               <Txt c={C.dim} center>
                 {t('Build a pack')}
               </Txt>
@@ -67,7 +65,7 @@ export default function Categories() {
         </>
       )}
 
-      <Txt size={25} shadow>
+      <Txt f="m" size={20} style={{ marginTop: 6 }}>
         {t('Categories')}
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

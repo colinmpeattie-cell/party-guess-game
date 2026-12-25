@@ -7,7 +7,7 @@ import { checkPhoto } from '../backend/photoCheck.ts';
 import { customDecks } from '../game/content.ts';
 import { allClean } from '../ui/clean.ts';
 import { AskEditor } from '../ui/AskEditor.tsx';
-import { Badge, Pix } from '../ui/Badge.tsx';
+import { Badge, Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Cropper } from '../ui/Cropper.tsx';
 import { Field } from '../ui/Field.tsx';
@@ -81,13 +81,11 @@ export default function DeckEdit() {
     <Screen
       scroll
       back
+      title={id ? t('Edit deck') : t('New deck')}
       right={`${photos.length}/${MAX_PHOTOS}`}
       style={{ gap: 12 }}
-      footer={<Button title={busy ? t('Saving...') : t('Save deck')} cut={['bl', 'br']} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />}
+      footer={<Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />}
     >
-      <Txt f="m" size={34} center>
-        {id ? t('Edit deck') : t('New deck')}
-      </Txt>
       <Field value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} maxLength={28} big />
       <AskEditor asks={asks} onChange={setAsks} />
       <Txt c={C.dim}>{t('PHOTOS · {n} of {max} · at least {min}', { n: photos.length, max: MAX_PHOTOS, min: MIN_PHOTOS })}</Txt>
@@ -95,10 +93,12 @@ export default function DeckEdit() {
         {photos.map((p, i) => (
           <View key={`${p.uri}-${i}`} style={{ width: tile, gap: 6 }}>
             <View>
-              <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderWidth: 4, borderColor: C.text }}>
+              <Tap onPress={() => setCropping(i)} accessibilityRole="button" accessibilityLabel={t('Crop photo')} style={{ width: tile, height: tile, borderRadius: 22, overflow: 'hidden' }}>
                 <Photo uri={p.uri} />
-                <View style={{ position: 'absolute', left: 4, bottom: 4, backgroundColor: C.amber, borderWidth: 2, borderColor: C.ink, borderRadius: 3, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Txt c={C.ink}>{t('Crop')}</Txt>
+                <View style={{ position: 'absolute', left: 8, bottom: 8, backgroundColor: C.surface, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 4 }}>
+                  <Txt f="m" size={15} c={C.link}>
+                    {t('Crop')}
+                  </Txt>
                 </View>
               </Tap>
               <Tap
@@ -107,7 +107,7 @@ export default function DeckEdit() {
                 accessibilityLabel={t('Remove photo')}
                 style={{ position: 'absolute', top: 8, right: 8 }}
               >
-                <Badge name="cross" face={C.pink} size={30} />
+                <Badge name="cross" face={C.down} size={32} />
               </Tap>
             </View>
             <Field value={p.label} onChangeText={(v) => setLabel(i, v)} placeholder={t('Label')} maxLength={24} />
@@ -117,9 +117,9 @@ export default function DeckEdit() {
           <Tap
             onPress={add}
             accessibilityLabel={t('Add photo')}
-            style={{ width: tile, height: tile, borderRadius: 3, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
+            style={{ width: tile, height: tile, borderRadius: 22, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
-            <Pix name="plus" px={4} c={C.dim} />
+            <Icon name="plus" size={36} c={C.dim} />
             <Txt c={C.dim}>{t('Add photo')}</Txt>
           </Tap>
         )}

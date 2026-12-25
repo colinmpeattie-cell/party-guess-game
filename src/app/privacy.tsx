@@ -21,11 +21,11 @@ const PARTS = [
 
 export default function Privacy() {
   return (
-    <Screen scroll back right={t('Privacy')} style={{ gap: 18 }}>
+    <Screen scroll back title={t('Privacy')} style={{ gap: 18 }}>
       {PARTS.map(([title, body]) => (
         <View key={title} style={{ gap: 6 }}>
           <Txt f="m">{t(title)}</Txt>
-          <Txt style={{ lineHeight: 26 }}>{t(body)}</Txt>
+          <Txt style={{ lineHeight: 25 }}>{t(body)}</Txt>
         </View>
       ))}
       {!!CONTACT_EMAIL && (
@@ -40,7 +40,7 @@ export default function Privacy() {
           <Row title={t('Terms of use')} onPress={() => open(TERMS_URL)} />
         </View>
       )}
-      <Txt size={18} c={C.dim}>
+      <Txt size={15} c={C.dim}>
         {t('Last updated {date}', { date: '2026-12-24' })}
       </Txt>
     </Screen>

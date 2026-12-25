@@ -1,5 +1,5 @@
 """The Blender stage the app's 3D pieces are rendered on: see-through background, soft studio light.
-Shared by logo3d.py and trophy3d.py, so everything is lit the same way."""
+Used by trophy3d.py."""
 import bpy
 from mathutils import Vector
 

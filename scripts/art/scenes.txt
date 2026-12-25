@@ -1,4 +1,4 @@
-# Pictures shown as a whole view that fills the card. See scenes() in pixelate.py.
+# Pictures shown as a whole view that fills the card. See scenes() in cutout.py.
 datenight
 holidays
 houses
