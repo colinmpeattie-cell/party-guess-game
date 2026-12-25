@@ -493,4 +493,5 @@ export const UI_FR: Record<string, string> = {
   "Too late for that one.": "Trop tard pour celle-là.",
   "It is not your turn.": "Ce n’est pas ton tour.",
   "Only the host can change the game.": "Seul l’hôte peut changer de jeu.",
+  "{name} picked…": "{name} a choisi…",
 };
