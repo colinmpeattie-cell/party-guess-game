@@ -140,7 +140,7 @@ function RelationTagline() {
 }
 
 /** The block capitals' average width, and the space between lines, as a share of their size. */
-const EM = 0.5;
+const EM = 0.49;
 const LINE = 0.86;
 
 /** The largest size at which `text`, wrapped, and one more line below it fit in the box. */
@@ -151,11 +151,11 @@ function posterSize(text: string, w: number, h: number): number {
     for (const word of text.split(' ')) {
       const long = word.length * EM * size;
       if (long > w) lines = 99;
-      if (at > 0 && at + long > w) {
+      if (at > 0 && at + long > w + 2) {
         lines++;
         at = 0;
       }
-      at += long + 0.22 * size;
+      at += long + 0.2 * size;
     }
     if (lines * size * LINE + size * 1.1 <= h) return size;
   }

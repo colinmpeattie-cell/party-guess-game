@@ -152,7 +152,7 @@ export function Leaderboard({
   useFeelAt('points', COUNT_AT + 150, animate && players.some((p) => p.lastDelta > 0));
   // Eight players have to fit without scrolling, on the smallest phone too. During a game, fewer get taller rows.
   const small = height < 700;
-  const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);
+  const h = Math.min(!animate ? (small ? 46 : 58) : small ? 68 : players.length < 4 ? 116 : 90, ((small ? 51 : 63) * 8) / Math.max(1, players.length) - GAP);
   const now = standings(players);
   const before = [...now].sort((a, b) => b.score - b.lastDelta - (a.score - a.lastDelta));
   const first = now.every((p) => p.score === p.lastDelta);
