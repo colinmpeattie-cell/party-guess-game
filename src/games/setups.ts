@@ -11,4 +11,6 @@ export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
     const pairs = choosePairs(recent);
     return { send: { pairs }, remember: pairs };
   },
+  // Who starts with whom.
+  sameword: () => ({ send: { turn: Math.floor(Math.random() * 1000) }, remember: [] }),
 };

@@ -38,7 +38,7 @@ const rpc = (fn, ...args) => {
 };
 const refused = (fn, ...args) => assert.throws(() => rpc(fn, ...args), `${fn} should be refused`);
 
-pg('initdb', ['-D', `${dir}/data`, '-U', 'postgres', '-A', 'trust']);
+pg('initdb', ['-D', `${dir}/data`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8']);
 pg('pg_ctl', ['-D', `${dir}/data`, '-o', `-k ${dir} -c listen_addresses='' -c fsync=off`, '-l', `${dir}/log`, '-w', 'start']);
 try {
   // Stand-ins for what Supabase brings along.
@@ -47,7 +47,7 @@ try {
     create table storage.objects (bucket_id text, name text);
     create function realtime.send(jsonb, text, text, boolean) returns void language sql as 'select null::void';`);
   const file = (f) => psql(readFileSync(root + f, 'utf8'));
-  const added = ['supabase/games.sql', ...readdirSync(`${root}supabase/games`).map((f) => `supabase/games/${f}`)];
+  const added = ['supabase/photo_decks.sql', 'supabase/games.sql', ...readdirSync(`${root}supabase/games`).map((f) => `supabase/games/${f}`)];
   file('supabase/schema.sql');
   added.forEach(file);
   // A room that is open while the update runs again must survive it.

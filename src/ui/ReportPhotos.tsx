@@ -11,7 +11,7 @@ import { Tap } from './Tap.tsx';
 import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
 
-const REASONS: readonly (readonly [Reason, string])[] = [
+export const REASONS: readonly (readonly [Reason, string])[] = [
   ['sexual', 'Sexual or violent'],
   ['hateful', 'Bullying or hateful'],
   ['private', 'Someone’s private information'],

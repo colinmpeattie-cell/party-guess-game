@@ -14,6 +14,13 @@ export function tuneOf(s: RoomState | null): number {
   return TUNES[s.game]?.[s.phase] ?? 0;
 }
 
+/** Phases with a long timer, where the calm music plays. */
+const THINKING: Partial<Record<RoomGameId, readonly Phase[]>> = {
+  sameword: ['type', 'show'],
+};
+
+export const thinking = (s: RoomState | null) => s?.status === 'playing' && !!s.phase && !!THINKING[s.game]?.includes(s.phase);
+
 /** Games that stay quiet for the whole answer, because news lands until just before the next timer. */
 const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat'];
 
