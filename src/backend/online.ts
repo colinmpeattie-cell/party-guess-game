@@ -109,7 +109,16 @@ export async function resumeOnline(): Promise<GameBackend | null> {
 export async function createOnline(name: string, avatar: Avatar, mode: Mode, game: RoomGameId = '4cast'): Promise<GameBackend> {
   const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode, p_built_in: isKid() });
   await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
-  if (game !== '4cast') await rpc('set_game', { p_player: j.player_id, p_token: j.token, p_game: game });
+  if (game !== '4cast') {
+    try {
+      await rpc('set_game', { p_player: j.player_id, p_token: j.token, p_game: game });
+    } catch (e) {
+      // Without its game the room is no use, so home doesn't offer to go back to it.
+      await AsyncStorage.removeItem(SEAT_KEY);
+      rpc('leave_room', { p_player: j.player_id, p_token: j.token }).catch(() => {});
+      throw e;
+    }
+  }
   return connect(j);
 }
 
@@ -296,6 +305,10 @@ async function connect(j: Joined): Promise<GameBackend> {
     },
     async move(step, move) {
       await rpc('make_move', { ...auth, p_step: step, p_move: move });
+      refresh();
+    },
+    async takeHost() {
+      await rpc('take_host', auth);
       refresh();
     },
     async removePlayer(target) {

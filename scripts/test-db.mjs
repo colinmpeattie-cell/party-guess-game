@@ -143,6 +143,8 @@ function leaving() {
     rpc('tick', seats[0].code);
   };
   rpc('set_game', ...host, 'thisorthat');
+  // A phone that hasn't heard of the switch yet would start the original.
+  assert.throws(() => psql(`set role anon; select public.start_game('${host[0]}', '${host[1]}', array_fill('q'::text, array[24]))`), /not ready/);
   rpc('start_play', ...host, SETUPS.thisorthat({}, []).send, false);
   rpc('leave_room', ...fourth);
   assert.equal(phase(), 'reveal');
