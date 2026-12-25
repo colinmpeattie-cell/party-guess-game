@@ -3,6 +3,7 @@ import { Alert, View } from 'react-native';
 import { useAge } from '../backend/age.ts';
 import { ownsPack, useOwnership } from '../backend/purchases.ts';
 import { STEPS, claimPack, stepsDone, useRewards } from '../backend/rewards.ts';
+import { feel } from '../fx/feedback.ts';
 import { PACKS } from '../game/decks.ts';
 import { Button } from './Button.tsx';
 import { Plate } from './Plate.tsx';
@@ -21,7 +22,7 @@ export function RewardCard() {
   const claim = (id: string, name: string) =>
     Alert.alert(t('Take {name}?', { name }), t('It’s yours to keep. You can pick one free pack.'), [
       { text: t('Cancel'), style: 'cancel' },
-      { text: t('Take it'), onPress: () => claimPack(id) },
+      { text: t('Take it'), onPress: () => claimPack(id).then(() => feel('unlock')) },
     ]);
   return (
     <Plate inner={{ padding: 16, gap: 12 }}>

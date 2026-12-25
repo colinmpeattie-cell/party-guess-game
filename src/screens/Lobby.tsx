@@ -64,6 +64,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       rememberQuestions(ids);
       rememberPlayed(playing);
     } catch (e: any) {
+      feel('nope');
       Alert.alert(t('Could not start'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);
@@ -84,10 +85,11 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     if (!noAds) startAds();
   }, [noAds]);
 
-  // A pop for each player who walks in.
+  // A pop for each player who walks in, and a falling one for each who leaves.
   const were = useRef(s.players.length);
   useEffect(() => {
     if (s.players.length > were.current) feel('pop');
+    if (s.players.length < were.current) feel('left');
     were.current = s.players.length;
   }, [s.players.length]);
 

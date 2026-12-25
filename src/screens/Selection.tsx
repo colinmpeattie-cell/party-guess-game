@@ -10,7 +10,7 @@ import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
 import { showAd } from '../backend/ads.ts';
 import { adFree, useOwnership } from '../backend/purchases.ts';
 import { gameNow, myPicks, useNow } from '../backend/store.ts';
-import { feel } from '../fx/feedback.ts';
+import { feel, type Moment } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
 import { Num, Roll } from '../ui/Num.tsx';
@@ -19,6 +19,7 @@ import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
 import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { useCountdown } from '../ui/Tap.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { Enter, Hop, POP, useAfter } from '../ui/motion.tsx';
 import { C } from '../ui/theme.ts';
@@ -45,13 +46,17 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const current = todo[0];
   const waiting = waitingOn(s).filter((p) => p.id !== game.playerId);
 
+  // Time is nearly up, and there is still something to pick.
+  useCountdown(s.phaseEndsAt, !!current);
+
   // A short intro card at the start of each round.
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
   const intro = !useAfter(introLeft);
   const owned = useOwnership();
   const noAds = s.adFree || adFree(owned);
   useEffect(() => {
-    feel('move');
+    // A phone that comes back in the middle of picking gets the plain one.
+    feel(introLeft > 0 ? (`round${s.round}` as Moment) : 'move');
     // Between rounds, with the whole minute to pick still ahead. A phone that comes back later skips it.
     if (s.round > 1 && introLeft > 0 && !noAds) showAd();
     // Once per round, as it starts.
@@ -71,7 +76,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     setSent((all) => [...all, idx]);
     setPage(null);
     myPicks.set(key, page);
-    feel('pop');
+    feel(todo.length === 1 ? 'ready' : 'lock');
     try {
       await game.lockPick(round, idx, page);
     } catch (e: any) {
@@ -168,6 +173,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
           // Not handed to the button to wait for: the next pick may come before the server answers this one.
           onPress={() => void lock()}
+          sound={null}
           disabled={page === null}
         />
       }

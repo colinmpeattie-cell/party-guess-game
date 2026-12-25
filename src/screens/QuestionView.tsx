@@ -7,7 +7,7 @@ import type { GameBackend } from '../backend/types.ts';
 import { getQuestion, guessText, type Question } from '../game/content.ts';
 import { currentQuestion } from '../game/highlights.ts';
 import { STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
-import { gameNow, myPicks } from '../backend/store.ts';
+import { myPicks } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Icon, type Glyph } from '../ui/Badge.tsx';
@@ -22,6 +22,7 @@ import { Question as QuestionFrame } from '../ui/Question.tsx';
 import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Enter, Flip, FLIP_MS, POP, useAfter, useCountUp } from '../ui/motion.tsx';
+import { useCountdown } from '../ui/Tap.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
@@ -66,28 +67,32 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   // Sounds and haptics, once per phase.
   const fired = useRef('');
+  const later = useRef<ReturnType<typeof setTimeout>[]>([]);
+  // Leaving in the middle of a result takes its sounds along.
+  useEffect(() => () => later.current.forEach(clearTimeout), []);
   useEffect(() => {
     const tag = `${key}:${s.phase}:${outcome ? 1 : 0}`;
     if (fired.current === tag) return;
-    if (s.phase === 'reveal') feel('move');
+    if (s.phase === 'reveal' || s.phase === 'leaderboard') feel('move');
     if (s.phase === 'answer' && outcome) {
       if (outcome.kind === 'missed') feel('blast');
       const { kind } = outcome;
-      setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS);
-      if (kind !== 'some' && kind !== 'missed') setTimeout(() => feel(kind), landsAt(outcome));
+      later.current = [setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS)];
+      // Running out of time has had its bang.
+      if (kind !== 'missed') later.current.push(setTimeout(() => feel(kind), landsAt(outcome)));
     }
     fired.current = tag;
   }, [key, s.phase, outcome]);
 
-  // 3, 2, 1 on the bomb.
+  useCountdown(s.phaseEndsAt, s.phase === 'guess');
+
+  // A soft blip for each of the others who has answered.
+  const others = q.guessedIds.filter((id) => id !== me).length;
+  const heard = useRef({ key, n: others });
   useEffect(() => {
-    if (s.phase !== 'guess') return;
-    const ids = (['count1', 'count2', 'count3'] as const)
-      .map((m, i) => ({ m, ms: s.phaseEndsAt - (i + 1) * 1000 - gameNow() }))
-      .filter(({ ms }) => ms > 0)
-      .map(({ m, ms }) => setTimeout(() => feel(m), ms));
-    return () => ids.forEach(clearTimeout);
-  }, [s.phase, s.phaseEndsAt]);
+    if (s.phase === 'guess' && heard.current.key === key && others > heard.current.n) feel('answered');
+    heard.current = { key, n: others };
+  }, [s.phase, key, others]);
 
   const played = s.questions.filter((x) => x.round === s.round && !x.dropped);
   const position = played.findIndex((x) => x.idx === q.idx) + 1;
@@ -135,7 +140,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const submit = async (choice: number) => {
     if (s.phase !== 'guess' || isDriver || myGuess !== null) return;
     setGuess({ key, choice });
-    feel('tap');
+    feel('lock');
     try {
       await game.submitGuess(q.round, q.idx, choice);
     } catch (e: any) {

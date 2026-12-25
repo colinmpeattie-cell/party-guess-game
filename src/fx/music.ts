@@ -4,9 +4,9 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { fxSettings } from './feedback.ts';
 
-// `level` keeps the music under the sound effects.
+// The files are already as quiet as they should be, see scripts/moments.py.
 const TRACKS = {
-  home: { src: require('../../assets/music/home.wav'), level: 0.4 },
+  home: require('../../assets/music/home.wav'),
 };
 export type Track = keyof typeof TRACKS;
 
@@ -16,13 +16,14 @@ const TIMED: Record<number, number> = {
   7: require('../../assets/music/q7.wav'),
   5: require('../../assets/music/q5.wav'),
 };
-const TIMED_LEVEL = 0.35;
 
 let keepPlace = false;
 
 const STEP_MS = 50;
 const FADE_MS = 500;
 const players = new Map<Track, AudioPlayer>();
+/** Kept here, since an iPhone browser always says a player's volume is 1 and the fade would never end. */
+const volumes = new Map<Track, number>();
 let track: Track | null = null;
 let duck = 1;
 let held = false;
@@ -51,10 +52,11 @@ export function refreshMusic() {
   const want = fxSettings.music && !held ? track : null;
   if (want && !players.has(want)) {
     try {
-      const p = createAudioPlayer(TRACKS[want].src);
+      const p = createAudioPlayer(TRACKS[want]);
       p.loop = true;
       p.volume = 0;
       players.set(want, p);
+      volumes.set(want, 0);
     } catch (e) {
       console.warn('music load failed', want, e);
     }
@@ -65,13 +67,15 @@ export function refreshMusic() {
 function step() {
   let moving = false;
   for (const [name, p] of players) {
-    const { level } = TRACKS[name];
-    const goal = fxSettings.music && !held && name === track ? level * duck : 0;
-    const by = (level * STEP_MS) / FADE_MS;
-    const v = p.volume + Math.max(-by, Math.min(by, goal - p.volume));
+    const goal = fxSettings.music && !held && name === track ? duck : 0;
+    const by = STEP_MS / FADE_MS;
+    const was = volumes.get(name) ?? 0;
+    // The last step lands exactly on the goal, so silence is a real 0.
+    const v = Math.abs(goal - was) < by * 1.5 ? goal : was + Math.sign(goal - was) * by;
+    volumes.set(name, v);
     try {
       if (goal > 0 && !p.playing) p.play();
-      if (v !== p.volume) p.volume = v;
+      if (v !== was) p.volume = v;
       if (goal === 0 && v === 0 && p.playing) {
         p.pause();
         if (!keepPlace) p.seekTo(0).catch(() => {});
@@ -85,27 +89,37 @@ function step() {
   }
 }
 
-let timed: AudioPlayer | null = null;
+const timed = new Map<number, AudioPlayer>();
+let running: AudioPlayer | null = null;
+
+/** Gets the tunes ready before the first question, so each starts right with its timer. */
+export function loadTimed() {
+  for (const [seconds, src] of Object.entries(TIMED)) {
+    if (timed.has(+seconds)) continue;
+    try {
+      timed.set(+seconds, createAudioPlayer(src));
+    } catch (e) {
+      console.warn('music load failed', seconds, e);
+    }
+  }
+}
 
 /** Plays the tune for a timer of `seconds`, starting `into` seconds in for a phone that joins late. */
 export function startTimed(seconds: number, into: number) {
   stopTimed();
-  const src = TIMED[seconds];
-  if (!src || !fxSettings.music || held) return;
+  if (!fxSettings.music || held) return;
+  loadTimed();
+  running = timed.get(seconds) ?? null;
   try {
-    timed = createAudioPlayer(src);
-    timed.volume = TIMED_LEVEL;
-    if (into > 0.15) timed.seekTo(into).catch(() => {});
-    timed.play();
-  } catch (e) {
-    console.warn('music load failed', seconds, e);
-  }
+    running?.seekTo(into > 0.15 ? into : 0).catch(() => {});
+    running?.play();
+  } catch {}
 }
 
 /** Cuts the tune off at once, such as when everyone has answered. */
 export function stopTimed() {
   try {
-    timed?.remove();
+    running?.pause();
   } catch {}
-  timed = null;
+  running = null;
 }

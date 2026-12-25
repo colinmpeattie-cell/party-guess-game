@@ -169,6 +169,8 @@ export function Leaderboard({
   const newsAt = crash ? HIT_AT + 250 : NEWS_AT;
   useFeelAt('climb', SLIDE_AT + 90, animate && !first && before.some((p, i) => now.indexOf(p) < i));
   useFeelAt('crash', DROP_AT, crash);
+  // Only when a row catches fire, or yours burns on: with a full room, someone is always on a streak.
+  useFeelAt('streak', LIGHT_AT - 300, animate && players.some((p) => p.lastDelta > 0 && !p.away && (p.streak === FIRE_STREAK || (p.id === meId && p.streak > FIRE_STREAK))));
   useFeelAt('leader', newsAt, animate && callout?.kind === 'newLeader');
   // The whole board shakes when someone hits the ground.
   const jolt = useSharedValue(0);
