@@ -159,24 +159,43 @@ def home(name, s):
     save(f'{name}-home', y, .17, 0)
 
 
-def question(name, s, seconds, bpm, up):
-    """Four bars that get busier, then stop dead on the boom. The front is cut to fit the timer."""
-    beat, k = 60 / bpm, s['key'] + up; total = 16 * beat; cut = total - seconds; m = Mix(total)
+def think(name, s):
+    """Calm music for writing and long timers: the tune's chords and a few of its notes, with no claps. It loops."""
+    bpm, bars = 112, 16; beat, k = 60 / bpm, s['key']; m = Mix(bars * 4 * beat)
+    at = lambda b, h: (b * 4 + h / 2) * beat
+    for b in range(bars):
+        root, ch = s['chords' if b % 8 < 4 else 'turn'][b % 4]; part = b // 4
+        for h, n in ((0, root), (3, root + 12), (6, root + 7)): m.put(at(b, h), bass(n + k - (12 if root + k > 52 else 0), beat * .5), .34, 0, .03)
+        m.put(at(b, 0), kick(), .4, 0, .02)
+        for h in range(8): m.put(at(b, h), tick(91 if h % 2 else 86), .1, .4 if h % 2 else -.4, .15)
+        for h, i in ((0, 0), (1, 1), (2, 2), (4, 1), (5, 2), (7, 0)): m.put(at(b, h), mute(ch[i] + k + 12), .26, -.3 + .3 * i, .2)
+        # One short phrase every other bar, and the second half answers it higher.
+        if b % 2 == 0:
+            for h, n in zip((0, 3, 6), ch): m.put(at(b, h), marimba(n + k + (12 if part in (1, 3) else 0)), .34, .1, .3)
+        elif part >= 2:
+            m.put(at(b, 2), bell(ch[1] + k + 12), .2, .3, .4); m.put(at(b, 5), bell(ch[2] + k + 12), .16, .4, .4)
+    x = m.room(); n = round(bars * 4 * beat * SR); y = x[:n].copy(); tail = x[n:n * 2]; y[:len(tail)] += tail
+    save(f'{name}-think', y, .15, 0)
+
+
+def question(name, s, seconds, bpm, up, bars=4):
+    """A few bars that get busier, then stop dead on the boom. The front is cut to fit the timer."""
+    beat, k = 60 / bpm, s['key'] + up; total = bars * 4 * beat; cut = total - seconds; m = Mix(total)
     k -= 12 if k > 7 else 0
     lead = s['lead'] if s['lead'] is not whistle else marimba
     chords = [Am, Am, F, G]; at = lambda b, h: (b * 4 + h / 2) * beat
     hook = s['hook']
-    for b in range(4):
-        root, ch = chords[b]; busy = .75 + b * .1
+    for b in range(bars):
+        root, ch = chords[b % 4]; busy = .75 + .3 * b / (bars - 1)
         for h in range(8):
             t = at(b, h); left = (total - t)
             m.put(t, bass(root + k + (12 if h % 4 == 3 else 0), beat * .3), .36 * busy, 0, .03)
             m.put(t, tick(91 if h % 2 else 86), .2, .4 if h % 2 else -.4, .15)
             if h % 2 == 0: m.put(t, kick(), .5 * busy, 0, .02)
             if b >= 1 and h in (2, 6): m.put(t, clap(), .22 * busy, .1, .2)
-            if b >= 2 or up: m.put(t + beat / 4, hat(), .12, .3, .05)
+            if b >= bars - 2 or up: m.put(t + beat / 4, hat(), .12, .3, .05)
         # The hook, asked as a question: low, then higher, then only its climb.
-        if b < 3:
+        if b < bars - 1:
             for i, n in enumerate(hook):
                 fit = min((c + 12 * o for c in ch for o in (0, 1, 2)), key=lambda c: abs(c - n))
                 m.put(at(b, (0, 2, 3, 5)[i]), lead(fit + k), .42 * busy, .08, .15)
@@ -255,6 +274,6 @@ def ending(name, s):
 if __name__ == '__main__':
     only = sys.argv[2:] or list(TUNES)
     for name in only:
-        s = TUNES[name]; home(name, s)
-        for q in ((8, 120, 0), (7, 120, 2), (5, 180, 4)): question(name, s, *q)
+        s = TUNES[name]; home(name, s); think(name, s)
+        for q in ((15, 128, 0, 8), (10, 96, 0), (8, 120, 0), (7, 120, 2), (5, 180, 4)): question(name, s, *q)
         moments(name, s); ending(name, s); print(name, 'done')
