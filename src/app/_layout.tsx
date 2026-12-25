@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { initFeedback, loadFxSettings } from '../fx/feedback.ts';
 import { refreshMusic } from '../fx/music.ts';
 import { useMusic } from '../fx/useMusic.ts';
+import { loadDaily } from '../backend/daily.ts';
 import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
 import { loadOwnPacks } from '../backend/ownPacks.ts';
@@ -44,7 +45,7 @@ export default function RootLayout() {
     // Music may be switched off in the saved settings.
     loadFxSettings().then(refreshMusic, () => {});
     loadOptionsOff();
-    Promise.allSettled([loadLang(), loadLook(), loadProfile()]).then(() => setSaved(true));
+    Promise.allSettled([loadLang(), loadLook(), loadProfile(), loadDaily()]).then(() => setSaved(true));
     loadAge();
   }, []);
   // These can go online, so they wait for the age question.
@@ -73,6 +74,7 @@ export default function RootLayout() {
           <Stack.Screen name="room" options={{ gestureEnabled: false }} />
           {/* Not in safe kids mode, not even from a link. */}
           <Stack.Protected guard={age !== 'kid'}>
+            <Stack.Screen name="daily" />
             <Stack.Screen name="shop" />
             <Stack.Screen name="creator" />
             <Stack.Screen name="decks" />

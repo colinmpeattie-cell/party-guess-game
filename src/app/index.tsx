@@ -13,6 +13,7 @@ import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
 import { gameIn, openGames } from '../games/list.ts';
+import { DailyCard } from '../ui/DailyCard.tsx';
 import { GameTile, PhotoStrip } from '../ui/GameTile.tsx';
 import { PlusTeaser } from '../ui/PlusTeaser.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
@@ -100,6 +101,7 @@ export default function Home() {
           <Button title={t('Play as two')} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} style={{ marginTop: 6 }} />
           <Button title={t('Play with a group')} kind="ghost" small={false} onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
         </View>
+        <DailyCard />
         {games.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {games.map((g) => (
