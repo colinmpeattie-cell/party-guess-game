@@ -109,6 +109,8 @@ export const UI_PT: Record<string, string> = {
   "The game is still going.": "O jogo ainda está rolando.",
   "The host removed you from this room": "O anfitrião removeu você desta sala",
   "They can join again with the code.": "Dá para entrar de novo com o código.",
+  "{name} knows you!": "{name} te conhece!",
+  "{name} missed it": "{name} errou",
   "They know you!": "Eles te conhecem!",
   "Think you know your friends? Play us.": "Acha que conhece seus amigos? Jogue 4cast.",
   "This removes the deck from this phone.": "Isso apaga o baralho deste celular.",

@@ -114,17 +114,17 @@ function RelationTagline() {
     return () => clearInterval(id);
   }, [words, fade]);
 
-  const size = posterSize(lead, box.w, box.h);
+  const { size, lines } = posterFit(lead, box.w, box.h);
   const word = words[i % words.length]! + end;
   // One word that is wider than the screen shrinks on its own; the rest stay as big as the question.
-  const wordSize = Math.min(size, (box.w - 16) / (word.length * EM));
+  const wordSize = Math.min(size, (box.w - 16) / widthOf(word));
   const text = { fontFamily: F.l, textTransform: 'uppercase', color: C.ink } as const;
   return (
     <View style={{ flex: 1, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {box.w > 0 && (
         <Enter y={40}>
           <Text maxFontSizeMultiplier={1} style={{ ...text, fontSize: size, lineHeight: size * LINE }}>
-            {lead}
+            {lines.join('\n')}
           </Text>
           <View style={{ height: size * 1.04, marginTop: size * 0.06, alignItems: 'flex-start', justifyContent: 'center' }}>
             <Animated.View style={{ backgroundColor: C.surface, paddingHorizontal: 8, marginLeft: -4, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
@@ -139,25 +139,26 @@ function RelationTagline() {
   );
 }
 
-/** The block capitals' average width, and the space between lines, as a share of their size. */
-const EM = 0.49;
+/** The space between lines, as a share of the letters' size. */
 const LINE = 0.86;
+/** How wide Big Shoulders Black draws each capital, as a share of its size. */
+const WIDE: Record<string, number> = { ' ': 0.22, E: 0.44, F: 0.43, I: 0.25, J: 0.48, L: 0.41, M: 0.84, N: 0.61, T: 0.44, W: 0.86, X: 0.48, Y: 0.46, Z: 0.43, "'": 0.22, '’': 0.22 };
 
-/** The largest size at which `text`, wrapped, and one more line below it fit in the box. */
-function posterSize(text: string, w: number, h: number): number {
-  for (let size = 88; size > 34; size -= 2) {
-    let lines = 1;
-    let at = 0;
+function widthOf(text: string): number {
+  const caps = text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return [...caps].reduce((sum, ch) => sum + (WIDE[ch] ?? 0.53), 0);
+}
+
+/** The largest size, and its lines, at which `text` and one more line below it fit in the box. */
+function posterFit(text: string, w: number, h: number): { size: number; lines: string[] } {
+  for (let size = 88; ; size -= 2) {
+    const lines: string[] = [];
     for (const word of text.split(' ')) {
-      const long = word.length * EM * size;
-      if (long > w) lines = 99;
-      if (at > 0 && at + long > w + 2) {
-        lines++;
-        at = 0;
-      }
-      at += long + 0.2 * size;
+      const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+      if (lines.length && widthOf(longer) * size <= w) lines[lines.length - 1] = longer;
+      else lines.push(word);
     }
-    if (lines * size * LINE + size * 1.1 <= h) return size;
+    const fits = lines.every((l) => widthOf(l) * size <= w) && lines.length * size * LINE + size * 1.1 <= h;
+    if (fits || size <= 28) return { size, lines };
   }
-  return 34;
 }

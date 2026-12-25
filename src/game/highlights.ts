@@ -99,6 +99,17 @@ export function roundRecap(s: RoomState, round: number): RoundRecap {
   return { bestGuesser, bestKnown, mystery: mystery && mystery.pct < (bestKnown?.pct ?? 0) ? mystery : null };
 }
 
+/** Duos: what each player earned in a round and how many they got right, lowest first. */
+export function duoRecap(s: RoomState, round: number): { player: Player; points: number; right: number; total: number }[] {
+  const qs = answered(s.questions).filter((q) => q.round === round);
+  return s.players
+    .map((player) => {
+      const mine = qs.flatMap((q) => q.results![player.id] ?? []);
+      return { player, points: mine.reduce((sum, r) => sum + r.points, 0), right: mine.filter((r) => r.correct).length, total: mine.length };
+    })
+    .sort((a, b) => a.points - b.points);
+}
+
 /** Percentage of `driverId`'s questions that `guesserId` got right, over the whole game. */
 export function knowsPct(s: RoomState, guesserId: string, driverId: string): number | null {
   const { right, total } = knowsCount(s, guesserId, driverId);

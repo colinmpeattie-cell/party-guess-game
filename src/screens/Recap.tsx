@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import { View, useWindowDimensions } from 'react-native';
 import type { Player, RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
-import { roundRecap } from '../game/highlights.ts';
+import { duoRecap, roundRecap } from '../game/highlights.ts';
 import { ROUND_MULTIPLIER, ROUNDS } from '../game/rules.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { DrainBar } from '../ui/DrainBar.tsx';
@@ -43,6 +43,7 @@ function Highlight({ i, label, player, detail, color, size }: { i: number; label
 
 export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
   const r = roundRecap(s, s.round);
+  const duos = s.mode === 'duos' ? duoRecap(s, s.round) : null;
   const last = s.round >= ROUNDS;
   const { height } = useWindowDimensions();
   const size = height < 700 ? 84 : Math.min(144, Math.round(height * 0.155));
@@ -54,11 +55,14 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
           {t('Round recap')}
         </Txt>
       </Enter>
-      {r.bestGuesser && (
+      {duos?.map((d, i) => (
+        <Highlight key={d.player.id} i={i} size={size} label={t('{right} of {total} right', { right: d.right, total: d.total })} player={d.player} color={C.ink} detail={`+${d.points.toLocaleString()}`} />
+      ))}
+      {!duos && r.bestGuesser && (
         <Highlight i={0} size={size} label={t('Best guesser')} player={r.bestGuesser.player} color={C.ink} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
       )}
-      {r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.ink} detail={`${r.bestKnown.pct}%`} />}
-      {r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.ink} detail={`${r.mystery.pct}%`} />}
+      {!duos && r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.ink} detail={`${r.bestKnown.pct}%`} />}
+      {!duos && r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.ink} detail={`${r.mystery.pct}%`} />}
       <View style={{ flex: 1 }} />
       {!last && (
         <Enter delay={2300} scale={1.8} spring={POP}>
