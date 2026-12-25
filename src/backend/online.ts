@@ -39,12 +39,19 @@ export function publicFileUrl(bucket: string, path: string): string {
   return `${URL}/storage/v1/object/public/${bucket}/${path}`;
 }
 
+/** Longer than any healthy call. A phone that changes from Wi-Fi to mobile data would otherwise hang for a minute. */
+const TIMEOUT_MS = 8000;
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await db().rpc(fn, args);
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  const { data, error } = await db().rpc(fn, args).abortSignal(stop.signal);
+  clearTimeout(timer);
   if (error) {
-    // The server's own refusals carry a code. Without one, the phone never reached it.
-    if (!error.code) throw new Error('Check your internet and try again.');
-    throw Object.assign(new Error(error.message), { refused: true });
+    // P0001 is a "no" from the game's own rules, such as "That room is full." Anything else is a hiccup worth another try.
+    if (error.code === 'P0001') throw Object.assign(new Error(error.message), { refused: true });
+    console.warn(fn, error.code, error.message);
+    throw new Error('Check your internet and try again.');
   }
   return data as T;
 }
@@ -147,6 +154,7 @@ function toQuestion(r: any): RoundQuestion {
 async function connect(j: Joined): Promise<GameBackend> {
   const sb = db();
   const { code, player_id: playerId, token } = j;
+  myPicks.clear();
   const listeners = new Set<() => void>();
   let state: RoomState | null = null;
   let offset = 0; // server clock minus local clock

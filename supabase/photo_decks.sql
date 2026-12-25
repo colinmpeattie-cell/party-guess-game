@@ -1,5 +1,5 @@
 -- Safety for photo decks and typed questions: reports, and deleting a deck's photos from the server.
--- Run schema.sql (or decks.sql) first. Then paste this whole file into Supabase → SQL Editor → New query and Run.
+-- Run schema.sql first. Then paste this whole file into Supabase → SQL Editor → New query and Run.
 -- It is safe to run again: it keeps the reports and deletes no photos by itself.
 --
 -- See what was reported, newest first:
@@ -98,8 +98,20 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from photo_decks where id = split_part(p_file, '/', 1) and deleted_at is not null)
 $$;
 
-revoke execute on function public.claim_deck(text), public.delete_deck(text, uuid), public.report_deck(text, uuid, text), public.typed_text(text), public.deck_is_deleted(text) from public;
-grant execute on function public.claim_deck(text), public.delete_deck(text, uuid), public.report_deck(text, uuid, text), public.deck_is_deleted(text) to anon, authenticated;
+-- A deck takes uploads for an hour after its phone asked for it, and never once it is deleted.
+create or replace function public.deck_is_open(p_file text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from photo_decks where id = split_part(p_file, '/', 1) and deleted_at is null and created_at > now() - interval '1 hour')
+$$;
+
+revoke execute on function public.claim_deck(text), public.deck_is_open(text), public.delete_deck(text, uuid), public.report_deck(text, uuid, text), public.typed_text(text), public.deck_is_deleted(text) from public;
+grant execute on function public.claim_deck(text), public.delete_deck(text, uuid), public.report_deck(text, uuid, text), public.deck_is_deleted(text), public.deck_is_open(text) to anon, authenticated;
+
+-- Beta note: this doesn't check that the phone has 4cast+. That needs a function that asks RevenueCat.
+drop policy if exists "decks upload" on storage.objects;
+create policy "decks upload" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'decks' and name ~ '^c-[a-z0-9]+/(p[0-9]{1,2}\.jpg|deck\.json)$' and public.deck_is_open(name));
 
 -- Files can be removed only once their deck was marked as deleted by its maker. Removing needs both policies.
 drop policy if exists "decks see deleted" on storage.objects;

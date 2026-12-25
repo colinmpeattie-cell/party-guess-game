@@ -2,13 +2,15 @@
 //
 // Real purchases go through RevenueCat (Apple and Google in one place). Until the store keys are set
 // (EXPO_PUBLIC_RC_IOS_KEY / EXPO_PUBLIC_RC_ANDROID_KEY, or EXPO_PUBLIC_RC_TEST_KEY for Expo Go),
-// the app runs in test mode: buying just flips the flag on this phone and nothing is charged.
+// the app runs in test mode: buying just flips the flag on this phone and nothing is charged. A build for
+// the App Store never does that. Without its keys it sells nothing.
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { isKid } from './age.ts';
+import { TESTING } from './testRoom.ts';
 
 export interface Ownership {
   plus: boolean;
@@ -32,7 +34,7 @@ export const PRODUCTS = {
 /** RevenueCat entitlement ids. */
 const ENT = { plus: 'plus', host: 'host', questions: 'questions', pack: (id: string) => `pack_${id}` };
 
-/** Shown until the store returns real, localized prices. */
+/** Shown in pretend mode. */
 export const FALLBACK_PRICES: Record<string, string> = {
   [PRODUCTS.plusMonthly]: '$3.99',
   [PRODUCTS.plusYearly]: '$24.99',
@@ -49,8 +51,9 @@ const apiKey =
       ? process.env.EXPO_PUBLIC_RC_IOS_KEY
       : process.env.EXPO_PUBLIC_RC_ANDROID_KEY) || '';
 
-/** False until RevenueCat keys exist: purchases are simulated on this phone. */
-export const storeLive = apiKey.length > 0;
+const storeLive = apiKey.length > 0;
+/** Purchases are pretend on this phone: there are no store keys, and this isn't a build for the store. */
+export const PRETEND: boolean = !storeLive && (__DEV__ || isExpoGo || TESTING || Platform.OS === 'web');
 
 const STORAGE_KEY = 'ownership.v1';
 const NOTHING: Ownership = { plus: false, hostUnlock: false, questions: false, packs: [] };
@@ -88,6 +91,7 @@ export function initPurchases(): Promise<void> {
   if (started) return started;
   started = (async () => {
     if (!storeLive) {
+      if (!PRETEND) return;
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
       if (raw) emit({ ...owned, ...(JSON.parse(raw) as Ownership) });
       return;
@@ -124,7 +128,8 @@ export const savingPct = (monthly: number, yearly: number) => (monthly > 0 ? Mat
 /** The yearly saving at the store's own prices, which differ by country. */
 export async function loadSaving(): Promise<number> {
   await initPurchases();
-  if (!rc) return savingPct(3.99, 24.99); // the FALLBACK_PRICES
+  if (PRETEND) return savingPct(3.99, 24.99); // the FALLBACK_PRICES
+  if (!rc) return 0;
   try {
     const subs = await rc.getProducts([PRODUCTS.plusMonthly, PRODUCTS.plusYearly], rc.PRODUCT_CATEGORY.SUBSCRIPTION);
     const cost = (id: string) => subs.find((p) => p.identifier === id)?.price ?? 0;
@@ -135,7 +140,34 @@ export async function loadSaving(): Promise<number> {
   }
 }
 
-/** Localized prices from the store, keyed by product id. Falls back to FALLBACK_PRICES. */
+/**
+ * Whether this player still gets the free days with the yearly plan. Someone who had them before pays at once,
+ * so the shop must not promise them. Unknown counts as no.
+ */
+async function trialLeft(): Promise<boolean> {
+  await initPurchases();
+  if (PRETEND) return true;
+  if (!rc) return false;
+  try {
+    const id = PRODUCTS.plusYearly;
+    // Google only lists the offers this player can still get. Apple has to be asked.
+    if (Platform.OS === 'android') return !!(await rc.getProducts([id], rc.PRODUCT_CATEGORY.SUBSCRIPTION))[0]?.defaultOption?.freePhase;
+    const { INTRO_ELIGIBILITY_STATUS: is } = await import('react-native-purchases');
+    return (await rc.checkTrialOrIntroductoryPriceEligibility([id]))[id]?.status === is.INTRO_ELIGIBILITY_STATUS_ELIGIBLE;
+  } catch {
+    return false;
+  }
+}
+
+export function useTrialLeft(): boolean {
+  const [left, setLeft] = useState(PRETEND);
+  useEffect(() => {
+    trialLeft().then(setLeft);
+  }, []);
+  return left;
+}
+
+/** Localized prices from the store, keyed by product id. Empty if the store can't be reached. */
 export async function loadPrices(ids: string[]): Promise<Record<string, string>> {
   await initPurchases();
   if (!rc) return {};
@@ -151,7 +183,7 @@ export async function loadPrices(ids: string[]): Promise<Record<string, string>>
 /** Buys a product. Resolves true if it went through, false if the player cancelled. */
 export async function buy(productId: string): Promise<boolean> {
   await initPurchases();
-  if (!rc) {
+  if (PRETEND) {
     const next: Ownership = { ...owned, packs: [...owned.packs] };
     if (productId === PRODUCTS.plusMonthly || productId === PRODUCTS.plusYearly) next.plus = true;
     else if (productId === PRODUCTS.hostUnlock) next.hostUnlock = true;
@@ -161,6 +193,7 @@ export async function buy(productId: string): Promise<boolean> {
     emit(next);
     return true;
   }
+  if (!rc) throw new Error('That item is not available in the store yet.');
   const isSub = productId === PRODUCTS.plusMonthly || productId === PRODUCTS.plusYearly;
   const [product] = await rc.getProducts([productId], isSub ? rc.PRODUCT_CATEGORY.SUBSCRIPTION : rc.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
   if (!product) throw new Error('That item is not available in the store yet.');
@@ -183,7 +216,7 @@ export async function restore(): Promise<boolean> {
 
 /** Test mode only: clears simulated purchases. */
 export async function resetTestPurchases(): Promise<void> {
-  if (storeLive) return;
+  if (!PRETEND) return;
   await AsyncStorage.removeItem(STORAGE_KEY);
   emit(NOTHING);
 }
