@@ -3,12 +3,14 @@
 // ads. Expo Go and the browser don't have the ads code, so nothing shows there.
 
 import { useSyncExternalStore } from 'react';
-import { Alert, Linking, Platform, TurboModuleRegistry } from 'react-native';
+import { Alert, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { InterstitialAd } from 'react-native-google-mobile-ads';
 import { AD_UNITS, HAS_ADS } from '../config.ts';
 import { holdMusic } from '../fx/music.ts';
 import { t } from '../i18n/index.ts';
+// No extension, so the browser build picks adsSdk.web.ts.
+import { loadSdk } from './adsSdk';
 import { getAge } from './age.ts';
 
 type Ads = typeof import('react-native-google-mobile-ads');
@@ -40,10 +42,10 @@ export function useAdChoices(): Choices {
   );
 }
 
-/** Whether this build has Google's ads code. Importing it anywhere else crashes. */
-export const ADS_HERE: boolean = HAS_ADS && Platform.OS !== 'web' && !!TurboModuleRegistry.get('RNGoogleMobileAdsModule');
+/** Whether this build can show ads. */
+export const ADS_HERE: boolean = HAS_ADS && loadSdk !== null;
 
-const load = async (): Promise<Ads | null> => (ADS_HERE ? import('react-native-google-mobile-ads') : null);
+const load = async (): Promise<Ads | null> => (HAS_ADS && loadSdk ? loadSdk() : null);
 
 /** Android has no tracking prompt of its own, so the app asks. */
 const askAndroid = () =>
