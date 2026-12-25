@@ -36,9 +36,9 @@ export function RewardCard() {
       </View>
       {left > 1 && <Txt size={16}>{t('Playing with someone new counts twice.')}</Txt>}
       {!left && (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ gap: 8 }}>
           {packs.map((p) => (
-            <Button key={p.id} title={t(p.name)} small style={{ flex: 1 }} onPress={() => claim(p.id, t(p.name))} />
+            <Button key={p.id} title={t(p.name)} small onPress={() => claim(p.id, t(p.name))} />
           ))}
         </View>
       )}
