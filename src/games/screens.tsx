@@ -10,6 +10,9 @@ import { BlindRanking, TeamEnd } from './blindranking/Play.tsx';
 import { howBlindRanking } from './blindranking/how.tsx';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
+import { WordChain } from './wordchain/Play.tsx';
+import { WordChainEnd } from './wordchain/End.tsx';
+import { howWordChain } from './wordchain/how.tsx';
 
 export interface HowCard {
   title: string;
@@ -33,4 +36,5 @@ export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   mynumber: { Play: MyNumber, how: howMyNumber },
   onehastogo: { how: howOneHasToGo },
   blindranking: { Play: BlindRanking, how: howBlindRanking, End: TeamEnd, endsAsTeam: (s) => s.mode === 'duos' },
+  wordchain: { Play: WordChain, how: howWordChain, End: WordChainEnd },
 };
