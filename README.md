@@ -41,7 +41,7 @@ Hosting and joining need Supabase, below.
 ## Turn on online play (Supabase, about 5 minutes)
 
 1. Create a free project at [supabase.com](https://supabase.com/dashboard).
-2. Open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**.
+2. Open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. Then do the same with [`supabase/games.sql`](supabase/games.sql) and each file in [`supabase/games/`](supabase/games). (`schema.sql` deletes every room; the others are safe to run again.)
 3. Open **Project Settings → API** (or **Data API**) and copy the Project URL and the anon / publishable key.
 4. Copy `.env.example` to `.env` and paste the two values in.
 5. Restart `npx expo start`. Host and Join are now enabled.
@@ -52,6 +52,7 @@ Every player's phone needs the app running from the same dev server (each scans 
 
 - `src/game/engine.ts` holds the rules as pure TypeScript. `npm test` checks it, and a build made with `EXPO_PUBLIC_TEST_ROOM=1` can play it alone at `/host?test=3`.
 - `supabase/schema.sql` runs the same rules inside Postgres for online games. The server stamps every answer time and does all scoring, so phone lag and cheating don't matter. Driver picks and guesses stay in private tables until the reveal.
+- `supabase/games.sql` holds what every game after the original shares. To add a game, see [docs/adding-a-game.md](docs/adding-a-game.md).
 - Phones read the public room state and listen for changes over Supabase Realtime. Any phone can nudge the clock forward when a phase runs out, so the game doesn't stall if the host's screen locks.
 - `src/game/rules.ts` has every timer and scoring number. If you change one, change `supabase/schema.sql` too.
 - `src/game/content.ts` is the question pack.
@@ -64,6 +65,7 @@ The online rules were tested end to end against a local Supabase stack (Supabase
 
 ```bash
 npm test             # rules engine tests
+node --experimental-strip-types scripts/test-db.mjs  # plays every game in a throwaway Postgres and in TypeScript, and compares
 npx tsc --noEmit     # typecheck
 npx expo lint        # lint
 ```
