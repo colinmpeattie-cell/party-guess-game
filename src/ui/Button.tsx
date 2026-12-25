@@ -11,13 +11,15 @@ const LOOK = {
   secondary: ['surface', 'ink'],
   /** Just the words. */
   ghost: [undefined, 'ink'],
+  /** Just the words, on black. */
+  ghostOnInk: [undefined, 'surface'],
 } as const;
 
 export function Button({
   title,
   onPress,
   kind = 'primary',
-  small = kind === 'ghost',
+  small = kind.startsWith('ghost'),
   disabled,
   busy,
   style,

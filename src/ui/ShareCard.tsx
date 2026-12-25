@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useRef, useState } from 'react';
-import { Alert, Modal, Platform, View, useWindowDimensions, type HostInstance } from 'react-native';
+import { Alert, Modal, Platform, View, useWindowDimensions, type HostInstance, type ViewStyle } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'react-native-qrcode-svg';
@@ -123,7 +123,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   );
 }
 
-export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; onOpen?: () => void }) {
+export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HostInstance>(null);
@@ -148,15 +148,15 @@ export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; o
 
   return (
     <>
-      <Button title={t('Share result')} kind="secondary" onPress={() => { setOpen(true); onOpen?.(); }} />
+      <Button title={t('Share result')} kind="secondary" small={small} style={style} onPress={() => { setOpen(true); onOpen?.(); }} />
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
-        <View style={{ flex: 1, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+        <View style={{ flex: 1, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
           <View ref={ref} collapsable={false}>
             <Card s={s} meId={meId} width={cardW} />
           </View>
           <View style={{ width: cardW, gap: 10 }}>
-            <Button title={t('Share')} onPress={share} busy={busy} />
-            <Button title={t('Close')} kind="ghost" onPress={() => setOpen(false)} />
+            <Button title={t('Share')} kind="secondary" onPress={share} busy={busy} />
+            <Button title={t('Close')} kind="ghostOnInk" onPress={() => setOpen(false)} />
           </View>
         </View>
       </Modal>
