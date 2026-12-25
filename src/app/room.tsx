@@ -30,7 +30,19 @@ function RoomScreen() {
   useSyncExternalStore(subscribeDecks, getDeckVersion);
   const qids = state?.questions.map((q) => q.questionId).join('|') ?? '';
   useEffect(() => {
-    if (qids) ensureDecks(qids.split('|'));
+    if (!qids) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let left = false;
+    // Without a friend's photos the cards stay blank, so a failed download is tried again.
+    const load = async () => {
+      const ok = await ensureDecks(qids.split('|'));
+      if (!ok && !left) timer = setTimeout(load, 3000);
+    };
+    load();
+    return () => {
+      left = true;
+      clearTimeout(timer);
+    };
   }, [qids]);
   if (!game) return <Redirect href="/" />;
   if (!state) {
