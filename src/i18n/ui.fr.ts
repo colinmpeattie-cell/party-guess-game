@@ -31,7 +31,7 @@ export const UI_FR: Record<string, string> = {
   "Could not start a new game": "Impossible de lancer une nouvelle partie",
   "Create room": "Créer la salle",
   "Custom photo decks come with 4cast+.": "Les decks photo perso sont inclus dans 4cast+.",
-  "Deck name, like Our Friends": "Nom du deck, comme Nos potes",
+  "Deck name": "Nom du deck",
   "Delete": "Supprimer",
   "Delete \"{name}\"?": "Supprimer « {name} » ?",
   "Duos": "Duos",

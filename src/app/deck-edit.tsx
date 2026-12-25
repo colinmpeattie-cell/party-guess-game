@@ -86,7 +86,7 @@ export default function DeckEdit() {
       style={{ gap: 12 }}
       footer={<Button title={busy ? t('Saving...') : t('Save deck')} onPress={save} busy={busy} disabled={photos.length < MIN_PHOTOS || !name.trim()} />}
     >
-      <Field value={name} onChangeText={setName} placeholder={t('Deck name, like Our Friends')} maxLength={28} big />
+      <Field value={name} onChangeText={setName} placeholder={t('Deck name')} maxLength={28} big />
       <AskEditor asks={asks} onChange={setAsks} />
       <Txt f="m" size={20}>
         {t('Photos')}

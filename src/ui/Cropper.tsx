@@ -11,17 +11,17 @@ import { WHOLE, boxOf, dragBox, gripAt, type Box, type Grip } from './crop.ts';
 import { C, GUTTER } from './theme.ts';
 
 /**
- * The shape of the picture area on a game card, width / height. It runs from about 0.73 on a
- * big phone to 0.95 on a medium one, and a photo within 12% of a card's shape fills it.
+ * The shape of a game card, width / height. It runs from about 0.72 to 0.84 on phones with a
+ * notch or island, and a photo within 12% of a card's shape fills it.
  */
-const CARD_SHAPE = 0.835;
+const CARD_SHAPE = 0.78;
 /** Smallest crop, and how close a touch must be to a corner to grab it, in points. */
 const MIN = 56;
 const REACH = 40;
 /** Room around the photo so the corners are easy to grab at its edges. */
 const EDGE = 20;
-/** The round handle on each corner. */
-const KNOB = 26;
+/** The square handle on each corner. */
+const KNOB = 24;
 
 /** Full-screen photo crop: drag a corner to resize, drag the middle to move. */
 export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: Box; onDone: (uri: string, box: Box) => void; onClose: () => void }) {
@@ -85,7 +85,7 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
   const y = top + box.y * h;
   const bw = box.w * w;
   const bh = box.h * h;
-  const shade = { position: 'absolute', backgroundColor: 'rgba(20,34,74,0.62)' } as const;
+  const shade = { position: 'absolute', backgroundColor: C.ink, opacity: 0.65 } as const;
   return (
     <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <Screen
@@ -114,10 +114,10 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
                 <View style={{ ...shade, left, top: y + bh, width: w, height: top + h - y - bh }} />
                 <View style={{ ...shade, left, top: y, width: x - left, height: bh }} />
                 <View style={{ ...shade, left: x + bw, top: y, width: left + w - x - bw, height: bh }} />
-                <View style={{ position: 'absolute', left: x, top: y, width: bw, height: bh, borderWidth: 2, borderColor: '#FFFFFF' }} />
+                <View style={{ position: 'absolute', left: x, top: y, width: bw, height: bh, borderWidth: 3, borderColor: C.surface }} />
                 {[x, x + bw].map((cx) =>
                   [y, y + bh].map((cy) => (
-                    <View key={`${cx === x}-${cy === y}`} style={{ position: 'absolute', left: cx - KNOB / 2, top: cy - KNOB / 2, width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: '#FFFFFF', borderWidth: 5, borderColor: C.ink }} />
+                    <View key={`${cx === x}-${cy === y}`} style={{ position: 'absolute', left: cx - KNOB / 2, top: cy - KNOB / 2, width: KNOB, height: KNOB, backgroundColor: C.pop, borderWidth: 3, borderColor: C.ink }} />
                   )),
                 )}
               </>
