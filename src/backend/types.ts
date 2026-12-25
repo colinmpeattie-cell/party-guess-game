@@ -16,6 +16,8 @@ export interface GameBackend {
   /** Best estimate of the server clock, in ms. */
   now(): number;
   setMode(mode: Mode): Promise<void>;
+  /** Makes this player the host, if the host's phone is away. */
+  takeHost(): Promise<void>;
   /** Host only, in the lobby. */
   removePlayer(playerId: string): Promise<void>;
   startGame(questionIds: string[], adFree: boolean): Promise<void>;

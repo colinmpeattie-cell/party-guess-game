@@ -61,6 +61,18 @@ begin
   end if;
 end $$;
 
+-- When the host's phone has died or wandered off, anyone still in the room can take over.
+create or replace function public.take_host(p_player uuid, p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players;
+begin
+  p := _auth(p_player, p_token);
+  -- The host is back, or someone else was faster: nothing to do.
+  if exists (select 1 from rooms r join players h on h.id = r.host_id where r.code = p.room_code and _active(h.last_seen)) then return; end if;
+  update players set is_host = (id = p.id) where room_code = p.room_code and (id = p.id or is_host);
+  update rooms set host_id = p.id where code = p.room_code;
+end $$;
+
 create or replace function public.start_game(p_player uuid, p_token text, p_question_ids text[], p_ad_free boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
 declare p players; r rooms; v_ids uuid[]; v_n int;
@@ -130,6 +142,7 @@ exception when unique_violation then
 end $$;
 
 revoke execute on function public._auth(uuid, text), public._move_on(text) from public, anon, authenticated;
+grant execute on function public.take_host(uuid, text) to anon, authenticated;
 
 -- Existing rows are left alone.
 alter table public.players drop constraint if exists players_avatar_small;

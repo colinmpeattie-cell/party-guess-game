@@ -307,6 +307,18 @@ begin
   end if;
 end $$;
 
+-- When the host's phone has died or wandered off, anyone still in the room can take over.
+create or replace function public.take_host(p_player uuid, p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players;
+begin
+  p := _auth(p_player, p_token);
+  -- The host is back, or someone else was faster: nothing to do.
+  if exists (select 1 from rooms r join players h on h.id = r.host_id where r.code = p.room_code and _active(h.last_seen)) then return; end if;
+  update players set is_host = (id = p.id) where room_code = p.room_code and (id = p.id or is_host);
+  update rooms set host_id = p.id where code = p.room_code;
+end $$;
+
 create or replace function public.remove_player(p_player uuid, p_token text, p_target uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare p players;
@@ -502,7 +514,7 @@ revoke execute on function public._active(timestamptz), public._guess_ms(int), p
   public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._move_on(text), public._new_code(), public._room_changed()
   from public, anon, authenticated;
 grant execute on function public.server_now(), public.create_room(text, jsonb, text, boolean), public.join_room(text, text, jsonb, boolean),
-  public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
+  public.leave_room(uuid, text), public.take_host(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
   public.room_state(uuid, text), public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;

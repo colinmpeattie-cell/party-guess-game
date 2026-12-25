@@ -275,6 +275,10 @@ async function connect(j: Joined): Promise<GameBackend> {
       await rpc('set_mode', { ...auth, p_mode: mode });
       refresh();
     },
+    async takeHost() {
+      await rpc('take_host', auth);
+      refresh();
+    },
     async removePlayer(target) {
       await rpc('remove_player', { ...auth, p_target: target });
       refresh();
