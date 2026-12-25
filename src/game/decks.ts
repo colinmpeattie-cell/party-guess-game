@@ -4,8 +4,8 @@
 //
 // Item tuple: [id, label, what the image shows]. Colors use [id, label, hex].
 // `look` says what the source picture was: 'object' (one item) or 'scene' (a
-// small diorama-like place). The pixel art made from it (scripts/art) lives in
-// assets/options/<deck>/<item>.png, cut out so the card's color shows behind it.
+// small diorama-like place). The card picture made from it (scripts/art/cutout.py) lives in
+// assets/options/<deck>/<item>.webp, cut out so the card's color shows behind it.
 
 /**
  * 'photo' is a custom deck: the item's third field is the photo's URL.
@@ -904,7 +904,7 @@ export const DECKS: readonly Deck[] = [
       ['christmas', 'Christmas', 'a decorated Christmas tree with presents by a fireplace'],
       ['halloween', 'Halloween', 'a porch with carved glowing jack-o-lanterns and candy'],
       ['thanksgiving', 'Thanksgiving', 'a Thanksgiving table with a roast turkey and pies'],
-      ['nye', "New Year's Eve", 'fireworks over a city skyline with champagne glasses'],
+      ['nye', "New Year's Eve", 'fireworks over a city skyline'],
       ['july4', 'Fourth of July', 'a backyard barbecue with red, white and blue fireworks'],
       ['valentines', "Valentine's Day", 'a box of chocolates, roses and a heart card'],
       ['easter', 'Easter', 'a basket of painted Easter eggs in the grass'],

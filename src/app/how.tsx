@@ -1,0 +1,124 @@
+import { t } from '../i18n/index.ts';
+import { useEffect, useState, type ReactNode } from 'react';
+import { View, useWindowDimensions } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { loadProfile, markHowSeen, useGame } from '../backend/store.ts';
+import { optionArt } from '../game/content.ts';
+import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
+import { Avatar } from '../ui/Avatar.tsx';
+import { Badge } from '../ui/Badge.tsx';
+import { Button } from '../ui/Button.tsx';
+import { Meter } from '../ui/DrainBar.tsx';
+import { Stage } from '../ui/OptionCard.tsx';
+import { Plate } from '../ui/Plate.tsx';
+import { BarLink, Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { Enter, POP } from '../ui/motion.tsx';
+import { AVATAR_COLORS, C } from '../ui/theme.ts';
+
+const FOOD = ['fastfood/tacos', 'dogs/corgi', 'desserts/sundae', 'shoes/hightop'];
+const maya = { emoji: 'M', face: 'cat', color: AVATAR_COLORS[0]! };
+const dev = { emoji: 'D', face: 'fox', color: AVATAR_COLORS[6]! };
+const ana = { emoji: 'A', face: 'panda', color: AVATAR_COLORS[4]! };
+
+/** Four small cards explain the game. `next` is where to go afterwards; without it, back to where you were. */
+export default function How() {
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  const [i, setI] = useState(0);
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(width * 0.34, height * 0.17, 170);
+
+  // Opened from a lobby: go back in when the host starts, so nobody misses their picks.
+  const { state } = useGame();
+  const started = !!state && state.status !== 'lobby' && state.status !== 'finished';
+  useEffect(() => {
+    if (started && router.canGoBack()) router.back();
+  }, [started]);
+
+  const done = async () => {
+    await markHowSeen();
+    if (!next) return router.canGoBack() ? router.back() : router.replace('/');
+    if (await loadProfile()) router.replace(next as any);
+    else router.replace({ pathname: '/profile', params: { next } });
+  };
+
+  const picks = (chosen: boolean) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: size * 2 + 10 }}>
+      {FOOD.map((k, n) => (
+        <Enter key={k} delay={n * 70} scale={0.5} spring={POP}>
+          <View style={{ width: size, height: size, overflow: 'hidden', borderWidth: chosen && n === 1 ? 5 : 0, borderColor: C.ink, opacity: chosen && n !== 1 ? 0.45 : 1 }}>
+            <Stage art={optionArt(k)} />
+          </View>
+          {chosen && n === 1 && (
+            <View style={{ position: 'absolute', right: -6, top: -6 }}>
+              <Badge name="tick" size={36} />
+            </View>
+          )}
+        </Enter>
+      ))}
+    </View>
+  );
+
+  const cards: { title: string; body: string; art: ReactNode }[] = [
+    { title: t('One player picks in secret'), body: t('Every question is about one player. They choose which of the 4 pictures is really them.'), art: picks(true) },
+    { title: t('Everyone else guesses'), body: t('Tap the picture you think they picked. You get {a} seconds in round 1, {b} in round 2 and {c} in round 3.', { a: GUESS_SECONDS[0]!, b: GUESS_SECONDS[1]!, c: GUESS_SECONDS[2]! }), art: picks(false) },
+    {
+      title: t('Be right, and be fast'),
+      body: t('The faster you get it right, the more it scores. Points are worth {a} times as much in round 2 and {b} times in round 3.', { a: ROUND_MULTIPLIER[1]!, b: ROUND_MULTIPLIER[2]! }),
+      art: (
+        <View style={{ alignSelf: 'stretch', gap: 8 }}>
+          {([[maya, '+1,000'], [dev, '+640'], [ana, '0']] as const).map(([a, pts], n) => (
+            <Enter key={a.face} delay={n * 110} x={-120}>
+              <Plate inner={{ flexDirection: 'row', alignItems: 'center', padding: 8, gap: 12 }}>
+                <Avatar avatar={a} size={54} />
+                <Txt f="m" c={n < 2 ? C.ink : C.dim} style={{ flex: 1, textAlign: 'right', paddingRight: 8 }}>
+                  {pts}
+                </Txt>
+              </Plate>
+            </Enter>
+          ))}
+        </View>
+      ),
+    },
+    {
+      title: t('Find out who knows you best'),
+      body: t('After 3 rounds, the most points wins. You also see how well your friends really know you.'),
+      art: (
+        <Plate style={{ alignSelf: 'stretch' }} inner={{ padding: 18, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+            <Avatar avatar={maya} size={84} />
+            <Avatar avatar={dev} size={84} />
+          </View>
+          <Txt f="l" c={C.ink} center>
+            92%
+          </Txt>
+          <Meter value={0.92} color={C.ink} height={18} />
+        </Plate>
+      ),
+    },
+  ];
+  const card = cards[i]!;
+  const last = i === cards.length - 1;
+
+  return (
+    <Screen
+      scroll
+      left={i > 0 ? <BarLink title={t('Back')} onPress={() => setI(i - 1)} /> : <BarLink title={next ? t('Skip') : t('Close')} onPress={done} />}
+      right={`${i + 1}/${cards.length}`}
+      style={{ gap: 22, justifyContent: 'center' }}
+      footer={<Button title={last ? (next ? t('Let’s play') : t('Got it')) : t('Next')} onPress={last ? done : () => setI(i + 1)} />}
+    >
+      <View key={i} style={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {card.art}
+      </View>
+      <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
+        <Txt f="m" size={26} center>
+          {card.title}
+        </Txt>
+        <Txt size={17} center>
+          {card.body}
+        </Txt>
+      </View>
+    </Screen>
+  );
+}

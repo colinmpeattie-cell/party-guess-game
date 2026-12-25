@@ -1,55 +1,78 @@
-import { ActivityIndicator, Pressable, View, type ViewStyle } from 'react-native';
-import { Plate, type Corner } from './Plate.tsx';
-import { Txt, fitSize } from './Txt.tsx';
 import { useState } from 'react';
+import { ActivityIndicator, type ViewStyle } from 'react-native';
+import { Txt, fitSize } from './Txt.tsx';
+import { Bump } from './motion.tsx';
 import { C } from './theme.ts';
+import { Tap } from './Tap.tsx';
 
-const FACE = { primary: C.pink, secondary: C.sky, amber: C.amber, go: C.lime, ghost: C.plate };
+const LOOK = {
+  /** The one thing to do on a screen. */
+  primary: ['ink', 'surface'],
+  secondary: ['surface', 'ink'],
+  /** Just the words. */
+  ghost: [undefined, 'ink'],
+  /** Just the words, on black. */
+  ghostOnInk: [undefined, 'surface'],
+} as const;
 
 export function Button({
   title,
   onPress,
   kind = 'primary',
-  small = kind === 'ghost',
-  cut,
+  small = kind.startsWith('ghost'),
   disabled,
   busy,
   style,
 }: {
   title: string;
   onPress: () => void;
-  kind?: keyof typeof FACE;
+  kind?: keyof typeof LOOK;
   small?: boolean;
-  /** Which corners are sliced off. Stacked buttons slice only their outer ones. */
-  cut?: readonly Corner[];
   disabled?: boolean;
   busy?: boolean;
   style?: ViewStyle;
 }) {
   const [w, setW] = useState(0);
-  const size = small ? 22 : 30;
+  const size = small ? 18 : 25;
+  const fit = w ? fitSize(title, w - 34, 1, size, 14) : size;
+  // Words too long even at the smallest size take two lines, so a price is never cut off.
+  const lines = fit <= 14 ? 2 : 1;
+  const face = LOOK[kind][0] && C[LOOK[kind][0]];
+  const words = C[LOOK[kind][1]];
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      squeeze={0.97}
       style={style}
     >
       {({ pressed }) => (
-        <View style={{ opacity: disabled ? 0.4 : 1, transform: [{ translateY: pressed ? 3 : 0 }] }}>
-          <Plate face={FACE[kind]} cut={cut} depth={pressed ? 4 : 7} inner={{ minHeight: small ? 40 : 56, marginBottom: 7, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}>
-            {busy ? (
-              <ActivityIndicator color={kind === 'ghost' ? C.text : C.ink} />
-            ) : (
-              <Txt f={small ? 's' : 'm'} size={w ? fitSize(title, w - 28, 1, size, 14) : size} c={kind === 'ghost' ? C.text : C.ink} shadow={false} center lines={1}>
-                {title}
-              </Txt>
-            )}
-          </Plate>
-        </View>
+        // Bounces when it becomes pressable, such as Start once everyone is in.
+        <Bump
+          on={!disabled}
+          by={1.04}
+          style={{
+            opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+            backgroundColor: face,
+            minHeight: small ? 46 : 62,
+            paddingHorizontal: 16,
+            paddingVertical: 8,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {busy ? (
+            <ActivityIndicator color={words} />
+          ) : (
+            <Txt f="m" size={fit} c={words} center lines={lines}>
+              {title}
+            </Txt>
+          )}
+        </Bump>
       )}
-    </Pressable>
+    </Tap>
   );
 }

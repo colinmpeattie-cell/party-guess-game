@@ -1,8 +1,9 @@
-import { Pressable, View } from 'react-native';
-import { Plate } from './Plate.tsx';
+import { View } from 'react-native';
 import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
+import { Tap } from './Tap.tsx';
 
+/** Two or three choices in one track, like the iPhone's own. */
 export function Segmented<T extends string | number>({
   options,
   value,
@@ -15,11 +16,11 @@ export function Segmented<T extends string | number>({
   disabled?: boolean;
 }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View style={{ flexDirection: 'row', padding: 4, backgroundColor: C.surface }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={String(o.value)}
             disabled={disabled}
             onPress={() => onChange(o.value)}
@@ -27,32 +28,36 @@ export function Segmented<T extends string | number>({
             accessibilityState={{ selected: on }}
             style={{ flex: 1 }}
           >
-            <Plate face={on ? C.sky : C.plate} inner={{ paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', opacity: disabled && !on ? 0.5 : 1 }}>
-              <Txt size={25} c={on ? C.ink : C.text} shadow={false} center lines={1}>
+            <View style={{ minHeight: 44, paddingVertical: 6, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : undefined }}>
+              <Txt f="m" size={18} c={on ? C.surface : C.ink} center lines={1}>
                 {o.label}
               </Txt>
               {o.sub && (
-                <Txt size={18} c={on ? '#0A3A5C' : C.dim} center lines={1}>
+                <Txt size={15} c={on ? C.surface : C.ink} center lines={1}>
                   {o.sub}
                 </Txt>
               )}
-            </Plate>
-          </Pressable>
+            </View>
+          </Tap>
         );
       })}
     </View>
   );
 }
 
-/** A row of small choices that wraps, such as languages or decks. */
+/** One of a row of small choices that wraps, such as languages or decks. */
 export function Chip({ label, on, faded, onPress }: { label: string; on: boolean; faded?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} style={{ opacity: faded ? 0.55 : 1 }}>
-      <Plate face={on ? C.sky : C.plate} depth={5} inner={{ minHeight: 38, paddingHorizontal: 14, justifyContent: 'center' }}>
-        <Txt c={on ? C.ink : C.text} shadow={false}>
-          {label}
-        </Txt>
-      </Plate>
-    </Pressable>
+    <Tap
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      style={{ opacity: faded ? 0.6 : 1, minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? C.ink : C.surface }}
+    >
+      <Txt f="m" size={17} c={on ? C.surface : C.ink}>
+        {label}
+      </Txt>
+    </Tap>
   );
 }

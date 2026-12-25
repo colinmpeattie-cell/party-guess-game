@@ -111,6 +111,34 @@ export function unregisterDeck(id: string): void {
   listeners.forEach((f) => f());
 }
 
+export interface Hidden {
+  decks: string[];
+  makers: string[];
+}
+
+// Decks and people this player reported, and the random id that goes with the questions typed on this phone.
+let hidden: Hidden = { decks: [], makers: [] };
+let myMaker = '';
+
+export function setHidden(next: Hidden): void {
+  hidden = next;
+  deckVersion++;
+  listeners.forEach((f) => f());
+}
+
+export function isHidden(deckId: string, maker?: string): boolean {
+  return hidden.decks.includes(deckId) || (!!maker && hidden.makers.includes(maker));
+}
+
+export function setMaker(id: string): void {
+  myMaker = id;
+}
+
+/** A photo deck with its name, labels and photos covered. The questions stay playable. */
+export function coverDeck(deck: Deck): Deck {
+  return { ...deck, name: t('Hidden deck'), items: deck.items.map((i, n) => [i[0], t('Photo {n}', { n: n + 1 }), ''] as const) };
+}
+
 export function customDecks(): Deck[] {
   return [...custom.values()];
 }
@@ -197,6 +225,7 @@ function artFor(deck: Deck, itemId: string): OptionArt {
   if (!item) return { kind: 'swatch', color: '#333333', label: '?' };
   const label = DECK_TEXT[getLang()]?.[deck.id]?.items[item[0]] ?? item[1];
   if (deck.look === 'swatch') return { kind: 'swatch', color: item[2], label };
+  if (deck.look === 'photo' && !item[2]) return { kind: 'swatch', color: '#4A5A66', label };
   if (deck.look === 'photo') return { kind: 'image', key: `${deck.id}/${item[0]}`, label, uri: item[2] };
   return { kind: 'image', key: `${deck.id}/${item[0]}`, label };
 }
@@ -216,11 +245,14 @@ const UNKNOWN: Question = {
 };
 
 export function getQuestion(id: string): Question {
-  const [head, list, ask] = id.split(':');
+  const [head, list, ask, maker] = id.split(':');
   const [deckId, promptId] = (head ?? '').split('.');
   // Another player's own pack isn't on this phone, but its id says it all.
   const deck = deckById.get(deckId ?? '') ?? (isMix(deckId ?? '') ? ownPackDeck(deckId!, '', []) : undefined);
-  const prompt = ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
+  const covered = !!ask && isHidden(deckId ?? '', maker);
+  const prompt: Prompt | undefined = covered
+    ? { id: '', tier: 1, pick: t('Hidden question'), guess: t('Hidden question') }
+    : ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
@@ -270,17 +302,35 @@ function questionId({ deck, prompt }: Slot): string {
   const labels = all.map((i) => artFor(deck, i).label);
   const distinct = all.filter((_, n) => labels.indexOf(labels[n]!) === n);
   const items = (distinct.length < 4 ? all : distinct).slice(0, 4);
-  return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}` : ''}`;
+  return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}${myMaker && `:${myMaker}`}` : ''}`;
 }
+
+/** Categories that rooms with someone under 13 don't offer. */
+export const GROWN_UP: readonly string[] = ['Date night'];
+
+/** Alcohol, as picture keys and as "deck.prompt". Players 13 and up see it, unless someone in the room is under 13. */
+const ALCOHOL = new Set([
+  ...['margarita', 'beer', 'wine', 'mojito', 'pinacolada', 'espmartini', 'oldfashioned', 'maitai', 'sangria', 'spritz', 'seltzer', 'whiskey', 'champagne'].map((i) => `drinks/${i}`),
+  'holidays/oktoberfest',
+  'breakfast.hangover',
+  'sunday.hungover',
+]);
+
+/** Our decks as someone under 13 sees them. */
+export const KID_DECKS: readonly Deck[] = DECKS.filter((d) => !GROWN_UP.includes(d.name)).map((d) => ({
+  ...d,
+  items: d.items.filter((i) => !ALCOHOL.has(`${d.id}/${i[0]}`)),
+  prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`)),
+}));
 
 /**
  * 8 questions per round, round 1 easiest. Questions the player wrote come first. Then it prefers the host's decks and prompts
  * nobody has seen lately, spreads each round across as many decks as it can,
  * and tops up from other decks when the chosen ones run short.
  */
-export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true): string[] {
+export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true, builtIn = false): string[] {
   const chosen = new Set(categories.length ? categories : CATEGORIES);
-  const pool = [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
+  const pool = builtIn ? KID_DECKS : [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {

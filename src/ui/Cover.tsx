@@ -1,9 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
-import { Badge, Pix } from './Badge.tsx';
+import { Badge } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
-import { C, CARDS, CREAM, F, INK } from './theme.ts';
+import { C, F } from './theme.ts';
+import { Enter, POP } from './motion.tsx';
+import { Tap } from './Tap.tsx';
 
 /** The picture that stands for each category. Colors shows four swatches instead. */
 const COVERS: Record<string, string> = {
@@ -33,84 +35,85 @@ const SWATCHES = ['colors/sky', 'colors/hotpink', 'colors/yellow', 'colors/lime'
 
 export const coverArt = (category: string): OptionArt | undefined => optionArt(COVERS[category] ?? '');
 
-/** A small instant photo: a picture on a bright stage with the name on the white strip. */
+/** A category or answer to choose: its photo, with the name below. */
 export function Cover({
   title,
   art,
-  slot,
   width,
   on,
   locked,
   off,
   onPress,
   onLongPress,
+  order,
 }: {
   title: string;
   /** Leave out for the four color swatches. */
   art?: OptionArt;
-  slot: number;
   width: number;
-  /** Picked: gold frame and a check. */
+  /** Picked: a frame and a tick. */
   on?: boolean;
   locked?: boolean;
   /** Switched off: faded. */
   off?: boolean;
   onPress?: () => void;
   onLongPress?: () => void;
+  /** Its place in a group that deals in one after the other. Leave out to just be there. */
+  order?: number;
 }) {
-  const edge = Math.round(width * 0.05);
-  const inner = width - edge * 2;
   // A long name goes on two lines instead of shrinking until it can't be read.
-  const one = labelSize(title, inner, width * 0.17);
-  const longest = Math.max(...title.split(' ').map((w) => w.length));
-  const two = one < width * 0.145 && title.includes(' ');
-  const size = Math.round(two ? Math.min(width * 0.145, inner / (longest * 0.46)) : one);
-  return (
-    <Pressable
+  const max = Math.min(22, Math.max(16, width * 0.18));
+  const one = labelSize(title, width - 4, max);
+  // The longer line of the most even split.
+  const words = title.split(' ');
+  const longest = Math.min(...words.map((_, i) => Math.max(words.slice(0, i + 1).join(' ').length, words.slice(i + 1).join(' ').length)));
+  const two = one < max * 0.86 && title.includes(' ');
+  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.49)) : one;
+  const card = (
+    <Tap
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ selected: !!on }}
-      style={{ width, backgroundColor: on ? C.gold : CREAM, borderRadius: 2, padding: edge, borderBottomWidth: 4, borderBottomColor: on ? C.bronze : '#C9B994', opacity: off ? 0.35 : 1 }}
+      style={{ width, opacity: off ? 0.4 : 1, gap: 4 }}
     >
-      <View style={{ width: inner, height: inner, overflow: 'hidden', backgroundColor: INK }}>
+      <View style={{ width, height: width, overflow: 'hidden' }}>
         {art ? (
-          <StageBox art={art} slot={slot} />
+          <Stage art={art} />
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
             {SWATCHES.map((k) => {
               const s = optionArt(k);
-              return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : INK }} />;
+              return <View key={k} style={{ width: '50%', height: '50%', backgroundColor: s?.kind === 'swatch' ? s.color : C.ink }} />;
             })}
           </View>
         )}
-        {locked && (
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(3,27,33,0.55)', alignItems: 'center', justifyContent: 'center' }}>
-            <Pix name="lock" px={inner / 26} c={C.gold} />
-          </View>
-        )}
-        {on && (
-          <View style={{ position: 'absolute', top: 3, right: 3 }}>
-            <Badge name="tick" face={C.lime} />
-          </View>
-        )}
+        {on && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 6, borderColor: C.pop }} />}
       </View>
-      <View style={{ height: Math.max(20, Math.round(width * 0.3)), justifyContent: 'center' }}>
-        <Text style={{ color: INK, fontFamily: F.s, textAlign: 'center', fontSize: size, lineHeight: size }} numberOfLines={two ? 2 : 1}>
+      {locked && (
+        <View style={{ position: 'absolute', top: 0, left: 0 }}>
+          <Badge name="lock" size={28} />
+        </View>
+      )}
+      {on && (
+        <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
+          <Badge name="tick" size={28} />
+        </Enter>
+      )}
+      <View style={{ minHeight: 34 }}>
+        <Text style={{ color: C.ink, fontFamily: F.m, textTransform: 'uppercase', fontSize: size, lineHeight: size * 1.04 }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
           {title}
         </Text>
       </View>
-    </Pressable>
+    </Tap>
   );
-}
-
-function StageBox({ art, slot }: { art: OptionArt; slot: number }) {
+  if (order === undefined) return card;
   return (
-    <View style={{ flex: 1, backgroundColor: CARDS[slot % 4]!.bg }}>
-      <Stage art={art} slot={slot} />
-    </View>
+    <Enter delay={Math.min(order, 14) * 30} y={44} scale={0.75}>
+      {card}
+    </Enter>
   );
 }
 

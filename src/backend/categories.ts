@@ -2,18 +2,19 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { CATEGORIES, FREE_CATEGORIES, customDecks, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
+import { CATEGORIES, FREE_CATEGORIES, GROWN_UP, customDecks, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { canMakeCustomDecks, ownsPack, useOwnership } from './purchases.ts';
 import { loadCategories, saveCategories } from './store.ts';
 
-export function useCategories() {
+/** `builtIn` leaves out packs and photo decks that players made. */
+export function useCategories(builtIn = false) {
   // The host picks exactly GAME_CATEGORIES categories; they cover all 3 rounds.
   const [cats, setCats] = useState<string[]>(() => FREE_CATEGORIES.slice(0, GAME_CATEGORIES));
   useSyncExternalStore(subscribeDecks, getDeckVersion);
   const owned = useOwnership();
   // Packs built from our pictures are free. Photo decks need 4cast+.
-  const mine = customDecks().filter((d) => d.look === 'mix' || canMakeCustomDecks(owned));
+  const mine = builtIn ? [] : customDecks().filter((d) => d.look === 'mix' || canMakeCustomDecks(owned));
 
   // Reload on focus: the picker and the lobby are separate screens.
   useFocusEffect(
@@ -33,7 +34,7 @@ export function useCategories() {
     return lacks(packOf(c));
   };
   // Only play picks that still exist and that this host can use.
-  const playing = cats.filter((c) => ((CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c)) && !locked(c));
+  const playing = cats.filter((c) => !(builtIn && GROWN_UP.includes(c)) && ((CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c)) && !locked(c));
 
   /** Adds or drops a pick. Returns false if it is locked. A 5th pick drops the oldest. */
   const toggle = (c: string): boolean => {

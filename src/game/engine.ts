@@ -42,6 +42,8 @@ export function createRoom(code: string, hostId: string, name: string, avatar: A
       hostId,
       mode,
       status: 'lobby',
+      builtIn: false,
+      adFree: false,
       round: 0,
       qIndex: -1,
       phase: null,

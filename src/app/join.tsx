@@ -9,6 +9,7 @@ import { Button } from '../ui/Button.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C } from '../ui/theme.ts';
+import { Enter, POP } from '../ui/motion.tsx';
 
 /** Pull a 4-letter room code out of a scanned QR (a join link or the bare code). */
 function codeFrom(text: string): string | null {
@@ -61,10 +62,10 @@ export default function Join() {
   if (scanning) {
     return (
       <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 14 }}>
-        <Txt f="m" size={30} center>
+        <Txt f="m" size={24} center>
           {t('Scan the host’s QR code')}
         </Txt>
-        <View style={{ flex: 1, borderWidth: 3, borderColor: C.gold, borderRadius: 3, overflow: 'hidden' }}>
+        <View style={{ flex: 1, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -86,25 +87,30 @@ export default function Join() {
 
   return (
     <Screen back style={{ gap: 18 }}>
-      <Txt f="m" size={34} center style={{ marginTop: 14 }}>
+      <Txt f="l" size={30} center style={{ marginTop: 14 }}>
         {t('Enter the code')}
       </Txt>
       {/* Four boxes show the code; the real text field sits invisibly on top of them. */}
       <Pressable onPress={() => field.current?.focus()}>
         <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
           {[0, 1, 2, 3].map((i) => (
-            <View
+            <Enter
               key={i}
-              style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.inset, borderWidth: 3, borderRadius: 4, borderColor: i === Math.min(code.length, 3) ? C.gold : C.ink, alignItems: 'center', justifyContent: 'center' }}
+              delay={i * 60}
+              y={-60}
+              style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.surface, borderWidth: 3, borderColor: i === Math.min(code.length, 3) ? C.ink : C.line, alignItems: 'center', justifyContent: 'center' }}
             >
               {i === code.length ? (
-                <View style={{ width: 4, height: 46, backgroundColor: C.gold }} />
+                <View style={{ width: 3, height: 40, backgroundColor: C.ink }} />
               ) : (
-                <Txt f="l" size={60}>
-                  {code[i] ?? ' '}
-                </Txt>
+                // Each letter drops in as it is typed.
+                <Enter key={code[i] ?? ''} scale={1.8} spring={POP}>
+                  <Txt f="l" size={46}>
+                    {code[i] ?? ' '}
+                  </Txt>
+                </Enter>
               )}
-            </View>
+            </Enter>
           ))}
         </View>
         <TextInput
@@ -121,8 +127,8 @@ export default function Join() {
         />
       </Pressable>
       <View style={{ gap: 6 }}>
-        <Button title={t('Join')} cut={['tl', 'tr']} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
-        <Button title={t('Scan QR code')} kind="secondary" cut={['bl', 'br']} onPress={startScan} />
+        <Button title={t('Join')} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
+        <Button title={t('Scan QR code')} kind="secondary" onPress={startScan} />
       </View>
     </Screen>
   );

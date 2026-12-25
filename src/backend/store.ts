@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RoomState } from '../game/types.ts';
+import { KID_NAMES } from '../game/kids.ts';
+import { isKid } from './age.ts';
 import { getOptionsOff, setOptionsOff } from '../game/content.ts';
 import type { GameBackend, Profile } from './types.ts';
 
@@ -33,6 +35,9 @@ export function useGame(): { game: GameBackend | null; state: RoomState | null }
   return { game, state };
 }
 
+/** The game clock right now: the server's time in an online room. */
+export const gameNow = () => (current ? current.now() : Date.now());
+
 /** Re-render every `everyMs` with the game clock. */
 export function useNow(everyMs = 100): number {
   const game = current;
@@ -48,7 +53,9 @@ const PROFILE_KEY = 'profile.v1';
 
 export async function loadProfile(): Promise<Profile | null> {
   const raw = await AsyncStorage.getItem(PROFILE_KEY);
-  return raw ? (JSON.parse(raw) as Profile) : null;
+  const p = raw ? (JSON.parse(raw) as Profile) : null;
+  // In safe kids mode a name someone typed is never used.
+  return p && isKid() && !(KID_NAMES as readonly string[]).includes(p.name) ? null : p;
 }
 
 export async function saveProfile(p: Profile): Promise<void> {
@@ -92,4 +99,15 @@ export async function loadOptionsOff(): Promise<void> {
 export async function saveOptionsOff(keys: Iterable<string>): Promise<void> {
   setOptionsOff(keys);
   await AsyncStorage.setItem(OFF_KEY, JSON.stringify([...getOptionsOff()]));
+}
+
+const HOW_KEY = 'howSeen.v1';
+
+/** Whether this phone has been shown how to play. */
+export async function howSeen(): Promise<boolean> {
+  return (await AsyncStorage.getItem(HOW_KEY)) === '1';
+}
+
+export async function markHowSeen(): Promise<void> {
+  await AsyncStorage.setItem(HOW_KEY, '1');
 }

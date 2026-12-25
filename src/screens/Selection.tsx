@@ -1,27 +1,39 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
+import Animated, { LinearTransition, ZoomOut } from 'react-native-reanimated';
 import type { RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { getQuestion } from '../game/content.ts';
 import { waitingOn } from '../game/highlights.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
-import { myPicks, useNow } from '../backend/store.ts';
+import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { Pix } from '../ui/Badge.tsx';
+import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
+import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
+import { Enter, Hop, POP, useAfter } from '../ui/motion.tsx';
 import { C } from '../ui/theme.ts';
 
 const INTRO_MS = 2500;
 
+/** Time left to pick. On its own, so the cards aren't redrawn on every tick. */
+function Clock({ endsAt }: { endsAt: number }) {
+  const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
+  return (
+    <Txt f="m" size={18} c={C.ink} lines={1}>
+      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
+    </Txt>
+  );
+}
+
 /** Pre-round selection: each player privately locks the answers to the questions they drive this round. */
 export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
-  const now = useNow(250);
   // Nothing is chosen until the player taps, so the first picture can't be locked in by accident.
   const [page, setPage] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,15 +41,19 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   const mine = s.questions.filter((q) => q.round === s.round && q.driverId === game.playerId);
   const todo = mine.filter((q) => !q.locked);
   const current = todo[0];
-  const secs = Math.max(0, Math.ceil((s.phaseEndsAt - now) / 1000));
   const waiting = waitingOn(s);
 
-
   // A short intro card at the start of each round.
-  const intro = now - s.phaseStartedAt < INTRO_MS;
+  const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
+  const intro = !useAfter(introLeft);
   useEffect(() => {
-    feel('reveal');
+    feel('move');
   }, []);
+
+  const pick = (i: number) => {
+    setPage(i);
+    feel('tap');
+  };
 
   const lock = async () => {
     if (!current || page === null) return;
@@ -46,6 +62,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
       await game.lockPick(current.round, current.idx, page);
       myPicks.set(`${current.round}:${current.idx}`, page);
       setPage(null);
+      feel('pop');
     } catch (e: any) {
       Alert.alert(t('Could not lock that in'), t(e.message ?? String(e)));
     } finally {
@@ -53,47 +70,60 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
     }
   };
 
-  const clock = (
-    <Txt size={24} c={secs <= 10 ? C.pinkText : C.gold} lines={1}>
-      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
-    </Txt>
-  );
+  const clock = <Clock endsAt={s.phaseEndsAt} />;
 
   if (intro) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
-      <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
-        <Txt f="m" size={34}>
-          {t('Round {n}', { n: s.round })}
-        </Txt>
-        <Txt f="l" size={130} c={C.gold}>
-          {ROUND_MULTIPLIER[s.round - 1]}x
-        </Txt>
-        <Txt f="m" center>
-          {t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}
-        </Txt>
-        <Txt size={23} c={C.dim} center>
-          {blurb}
-        </Txt>
+      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <Enter y={-60}>
+          <Txt f="m" size={26}>
+            {t('Round {n}', { n: s.round })}
+          </Txt>
+        </Enter>
+        <Enter delay={150} scale={2.6} spring={POP}>
+          <Txt f="l" size={120} c={C.ink}>
+            {ROUND_MULTIPLIER[s.round - 1]}x
+          </Txt>
+        </Enter>
+        <Enter delay={420} y={30}>
+          <Txt f="m" center>
+            {t('points · {s} second guesses', { s: GUESS_SECONDS[s.round - 1]! })}
+          </Txt>
+        </Enter>
+        <Enter delay={560} y={30}>
+          <Txt size={17} c={C.dim} center>
+            {blurb}
+          </Txt>
+        </Enter>
       </Screen>
     );
   }
 
   if (!current) {
     return (
-      <Screen left={<Txt size={24}>{t('Round {n}', { n: s.round })}</Txt>} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <Pix name="lock" px={10} c={C.gold} />
-        <Txt f="m" size={36} center>
-          {t('You’re locked in')}
-        </Txt>
+      <Screen title={t('Round {n}', { n: s.round })} right={clock} style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        <Enter scale={2.4} turn={-25} spring={POP}>
+          <Icon name="lock" size={96} c={C.ink} />
+        </Enter>
+        <Enter delay={120} y={24}>
+          <Txt f="m" size={26} center>
+            {t('You’re locked in')}
+          </Txt>
+        </Enter>
         {waiting.length > 0 && (
           <>
-            <Txt size={23} center>
+            <Txt size={17} center>
               {t('Waiting on {names}', { names: waiting.map((p) => p.name).join(', ') })}
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-              {waiting.map((p) => (
-                <Avatar key={p.id} avatar={p.avatar} size={52} />
+              {waiting.map((p, i) => (
+                // Each one hops until that player is done, then pops out.
+                <Animated.View key={p.id} layout={LinearTransition.duration(220)} exiting={ZoomOut.duration(180)}>
+                  <Hop delay={300 + i * 130}>
+                    <Avatar avatar={p.avatar} size={52} />
+                  </Hop>
+                </Animated.View>
               ))}
             </View>
           </>
@@ -109,24 +139,26 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen
       left={
-        <Txt size={24} c={C.dim} lines={1}>
-          {t('Pick')} <Txt size={24}>{mine.length - todo.length + 1}/{mine.length}</Txt>
+        <Txt size={17} c={C.dim} lines={1}>
+          {t('Pick')} <Txt size={17}>{mine.length - todo.length + 1}/{mine.length}</Txt>
         </Txt>
       }
       right={clock}
-      style={{ padding: 6, paddingTop: 5, paddingBottom: 0, gap: 6 }}
+      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 10 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
-          cut={['bl', 'br']}
           onPress={lock}
           busy={busy}
           disabled={page === null}
         />
       }
     >
-      <Question text={meta.pick} />
-      <OptionGrid options={meta.options} selected={page} onPick={setPage} dimOthers={page !== null} />
+      <Enter key={`q-${current.idx}`} y={-28}>
+        <Question text={meta.pick} />
+      </Enter>
+      <OptionGrid key={current.idx} options={meta.options} selected={page} onPick={pick} dimOthers={page !== null} />
+      <ReportPhotos questionId={current.questionId} />
     </Screen>
   );
 }

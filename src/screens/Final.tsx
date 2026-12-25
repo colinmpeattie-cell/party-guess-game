@@ -1,22 +1,40 @@
 import { t } from '../i18n/index.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import type { RoomState } from '../game/types.ts';
+import type { Player, RoomState } from '../game/types.ts';
+import { getQuestion } from '../game/content.ts';
 import type { GameBackend } from '../backend/types.ts';
-import { knowsPct, standings } from '../game/highlights.ts';
+import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
+import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
-import { Meter } from '../ui/DrainBar.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
-import { Plate } from '../ui/Plate.tsx';
+import { Stage } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
-import { C, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Enter, POP, useAfter, useCountUp } from '../ui/motion.tsx';
+import { playEnding } from '../fx/feedback.ts';
+import { useFeelAt } from '../ui/Tap.tsx';
+
+// ending.wav leads and the screen follows: third place, second, a hush, then the winner.
+const THIRD_AT = 1300;
+const SECOND_AT = 3500;
+const WINNER_AT = 7000;
+const CUP = require('../../assets/ui/trophy.webp');
+const CUP_STILL = require('../../assets/ui/trophy-still.webp');
+
+/** The sway is rendered into the picture (scripts/art/trophy3d.py). */
+function Trophy({ size }: { size: number }) {
+  const calm = useReducedMotion();
+  return <Image source={calm ? CUP_STILL : CUP} placeholder={CUP_STILL} placeholderContentFit="contain" style={{ width: size, height: size }} contentFit="contain" useAppleWebpCodec={false} />;
+}
 
 export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const ranked = standings(s.players);
@@ -43,72 +61,201 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     router.replace('/');
   };
 
-  const w = Math.min(useWindowDimensions().width, MAX_W);
-  const face = winners.length > 2 ? Math.min(90, (w - 30) / winners.length - 8) : 124;
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, MAX_W);
+  const small = height < 700;
+  const landed = useAfter(WINNER_AT);
+  useFeelAt('win', WINNER_AT);
+  useEffect(() => {
+    playEnding(true);
+    return () => playEnding(false);
+  }, []);
+  const knower = bestAtKnowing(s, me.id);
+  // Someone who ran out of time on all their picks was never guessed about.
+  const asked = s.questions.some((q) => q.driverId === me.id && !q.dropped && q.results);
+  // A win, or being known really well, is a happy moment to ask for a rating.
+  const [shared, setShared] = useState(false);
+  useReviewPrompt(landed && !shared && (me.rank === 1 || (knower?.pct ?? 0) >= 75));
   const title = winners.length > 1 ? t('{names} tie!', { names: winners.map((x) => x.name).join(' & ') }) : t('{name} wins!', { name: winners[0]!.name });
+
+  const winner = winners[0]!;
+  const duoTitle = other && (winners.length > 1 ? t('Tied on points!') : t('{name} knows {other} better', { name: winner.name, other: (winner.id === me.id ? other : me).name }));
+  const headline = small ? 44 : 52;
+
+  const tease = asked && !other && (
+    <Txt size={16} center>
+      {knower ? t('{name} got you right {pct}% of the time. Can anyone beat that?', { name: knower.player.name, pct: knower.pct }) : t('Nobody has figured you out yet. Who will?')}
+    </Txt>
+  );
 
   return (
     <Screen
       scroll
-      left={<Txt size={24}>{t('Results')}</Txt>}
-      right={t('{n} pts', { n: me.score.toLocaleString() })}
-      style={{ gap: 10, paddingHorizontal: 5, paddingTop: 18 }}
+      title={t('Results')}
+      style={{ gap: 12, paddingTop: 10 }}
       footer={
         <>
+          {!small && tease}
           {isHost ? (
-            <Button title={t('Play again')} cut={['tl', 'tr']} onPress={again} busy={busy} />
+            <Button title={t('Play again')} onPress={again} busy={busy} />
           ) : (
             <Txt c={C.dim} center>
               {t('Stay here if the host starts another game.')}
             </Txt>
           )}
-          <ShareButton s={s} meId={game.playerId} />
-          <Button title={t('Back to home')} kind="ghost" cut={['bl', 'br']} onPress={home} />
+          {/* Side by side on a short phone, so the podium has room. */}
+          <View style={small ? { flexDirection: 'row', gap: 8 } : { gap: 8 }}>
+            <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} small={small} style={small ? { flex: 1 } : undefined} />
+            <Button title={t('Back to home')} kind="ghost" onPress={home} style={small ? { flex: 1 } : undefined} />
+          </View>
         </>
       }
     >
       {other ? (
         <>
-          <View style={{ flexDirection: 'row', gap: 14, justifyContent: 'center', marginBottom: 4 }}>
-            <Confetti rx={w * 0.46} ry={80} />
-            <Avatar avatar={me.avatar} size={112} ring={C.text} />
-            <Avatar avatar={other.avatar} size={112} ring={C.text} />
+          <View style={{ minHeight: headline * 2.9, justifyContent: 'flex-end', zIndex: 1 }}>
+            {landed && <Confetti rx={w * 0.5} ry={170} />}
+            <Enter delay={WINNER_AT} scale={1.6} spring={POP}>
+              <Txt f="l" size={headline}>
+                {duoTitle}
+              </Txt>
+            </Enter>
           </View>
-          <Knows label={t('You know {name}', { name: other.name })} pct={knowsPct(s, me.id, other.id) ?? 0} color={C.lime} />
-          <Knows label={t('{name} knows you', { name: other.name })} pct={knowsPct(s, other.id, me.id) ?? 0} color={C.sky} />
-          <Txt f="m" size={30} c={C.gold} center lines={1}>
-            {winners.length > 1 ? t('Tied on points!') : t('{name} wins on points', { name: winners[0]!.name })}
-          </Txt>
+          {/* The one who knows less comes first and the winner last, so the room can guess. */}
+          <View style={{ marginHorizontal: -GUTTER, gap: 6 }}>
+            {ranked.map((p, i) => (
+              <Knows key={p.id} at={i === 0 && winners.length === 1 ? SECOND_AT : THIRD_AT} p={p} other={p.id === me.id ? other : me} s={s} won={landed && p.rank === 1} wide={i === 0} />
+            ))}
+          </View>
+          {landed && <Misses s={s} me={me} other={other} />}
         </>
       ) : (
         <>
-          <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
-            <Confetti rx={w * 0.46} ry={85} />
-            {winners.map((x) => (
-              <Avatar key={x.id} avatar={x.avatar} size={face} ring={C.gold} />
-            ))}
-            {winners.length < 3 && <Image source={require('../../assets/ui/trophy.png')} style={{ width: 100, height: 80 }} contentFit="contain" />}
+          <View style={{ minHeight: 48, justifyContent: 'center', zIndex: 1 }}>
+            {landed && <Confetti rx={w * 0.5} ry={170} />}
+            <Enter delay={WINNER_AT} scale={2.4} spring={POP}>
+              <Txt f="l" size={fitSize(title, w - 48, 1, 40, 22)} c={C.ink} center lines={1}>
+                {title}
+              </Txt>
+            </Enter>
           </View>
-          <Txt f="l" size={fitSize(title, w - 24, 1, 56, 24)} c={C.gold} center lines={1} style={{ marginBottom: 4 }}>
-            {title}
-          </Txt>
+          <Podium top={ranked.slice(0, 3)} height={Math.min(height * 0.42, 360)} />
+          {small && landed && tease}
+          {ranked.length > 3 && (
+            <Enter delay={WINNER_AT + 450} y={120}>
+              <Leaderboard players={ranked.slice(3)} meId={game.playerId} animate={false} showCallout={false} />
+            </Enter>
+          )}
         </>
       )}
-      <Leaderboard players={s.players} meId={game.playerId} animate={false} showCallout={false} />
     </Screen>
   );
 }
 
-function Knows({ label, pct, color }: { label: string; pct: number; color: string }) {
+/** The top three on their steps. Third comes in first and the winner last; the cup keeps the top step until then. */
+function Podium({ top, height }: { top: Player[]; height: number }) {
+  const { width } = useWindowDimensions();
+  const step = (Math.min(width, MAX_W) - 2 * GUTTER - 16) / 3;
+  const won = useAfter(WINNER_AT);
+  const places = [
+    { p: top[1], color: C.surface, tall: 0.34 },
+    { p: top[0], color: C.pop, tall: 0.48 },
+    { p: top[2], color: C.surface, tall: 0.24 },
+  ];
+  const face = Math.min(step * 0.84, height * 0.32);
   return (
-    <Plate cut={['tl', 'br']} inner={{ paddingHorizontal: 18, paddingVertical: 12, gap: 6 }}>
-      <Txt f="m" lines={1}>
-        {label}
+    <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 }}>
+      {places.map(({ p, color, tall }, i) => {
+        if (!p) return null;
+        const at = p.rank === 1 || i === 1 ? WINNER_AT : i === 0 ? SECOND_AT : THIRD_AT;
+        return (
+          <View key={p.id} style={{ width: step }}>
+            {i === 1 && !won && (
+              <Enter delay={250} y={-height} style={{ alignItems: 'center' }}>
+                <Trophy size={Math.min(step * 1.1, height * 0.42)} />
+              </Enter>
+            )}
+            {(i !== 1 || won) && (
+              <Enter delay={i === 1 ? 0 : at} scale={0.2} y={40} spring={POP} style={{ alignItems: 'center', gap: 2, marginBottom: 6 }}>
+                <Avatar avatar={p.avatar} size={i === 1 ? face * 1.12 : face} />
+                {i === 1 && (
+                  <View style={{ position: 'absolute', right: -4, top: face * 0.6 }}>
+                    <Trophy size={step * 0.5} />
+                  </View>
+                )}
+                <Txt f="m" size={18} center lines={1} style={{ width: step }}>
+                  {p.name}
+                </Txt>
+              </Enter>
+            )}
+            <Enter delay={i * 80} y={height * tall}>
+              <View style={{ height: height * tall, backgroundColor: color, alignItems: 'center', paddingTop: 6 }}>
+                <Txt f="l" size={34}>
+                  {p.rank}
+                </Txt>
+                <Enter delay={at + 200} y={10}>
+                  <Txt f="m" size={16} center lines={1}>
+                    {p.score.toLocaleString()}
+                  </Txt>
+                </Enter>
+              </View>
+            </Enter>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** One of the two players: how often they knew the other, and their points. `at`: when the points start to climb. */
+function Knows({ at, p, other, s, won, wide }: { at: number; p: Player; other: Player; s: RoomState; won: boolean; wide: boolean }) {
+  const n = useCountUp(0, p.score, at, 850);
+  const { right, total } = knowsCount(s, p.id, other.id);
+  const small = useWindowDimensions().height < 700;
+  return (
+    <Enter delay={at - 400} x={-300}>
+      <View style={{ width: wide ? '100%' : '88%', backgroundColor: won ? C.pop : C.surface, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: GUTTER, paddingVertical: small ? 8 : 12 }}>
+        <Avatar avatar={p.avatar} size={small ? 76 : 104} />
+        <View style={{ flex: 1 }}>
+          <Txt f="m" size={24} lines={1}>
+            {p.name}
+          </Txt>
+          <Txt f="l" size={small ? 38 : 48} lines={1}>
+            {n.toLocaleString()}
+          </Txt>
+          <Txt size={16}>{t('{right} of {total} right', { right, total })}</Txt>
+        </View>
+      </View>
+    </Enter>
+  );
+}
+
+/** The questions the two got wrong about each other, with what was really picked. */
+function Misses({ s, me, other }: { s: RoomState; me: Player; other: Player }) {
+  const rows = s.questions.flatMap((q) => {
+    const [picker, guesser] = q.driverId === me.id ? [me, other] : [other, me];
+    const r = q.dropped ? undefined : q.results?.[guesser.id];
+    const meta = getQuestion(q.questionId);
+    if (!r || r.correct || q.answer === null || q.answer === undefined || !meta) return [];
+    return [{ key: `${q.round}-${q.idx}`, picker, guesser, right: meta.options[q.answer]!, guess: r.choice === null ? null : meta.options[r.choice]! }];
+  });
+  if (!rows.length) return null;
+  return (
+    <Enter delay={450} y={60} style={{ gap: 10, paddingTop: 6 }}>
+      <Txt f="m" size={22}>
+        {t('Where you got it wrong')}
       </Txt>
-      <Txt f="l" size={52} c={color}>
-        {pct}%
-      </Txt>
-      <Meter value={pct / 100} color={color} height={24} />
-    </Plate>
+      {rows.map((r) => (
+        <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 74, height: 82 }}>
+            <Stage art={r.right} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt>{t('{name} picked {answer}', { name: r.picker.name, answer: r.right.label })}</Txt>
+            <Txt size={15}>{r.guess ? t('{name} guessed {answer}', { name: r.guesser.name, answer: r.guess.label }) : t('{name} ran out of time', { name: r.guesser.name })}</Txt>
+          </View>
+        </View>
+      ))}
+    </Enter>
   );
 }

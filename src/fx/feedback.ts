@@ -7,20 +7,30 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SOURCES = {
-  ding: require('../../assets/sounds/ding.wav'),
-  buzz: require('../../assets/sounds/buzz.wav'),
-  thud: require('../../assets/sounds/thud.wav'),
-  cheer: require('../../assets/sounds/cheer.wav'),
-  scratch: require('../../assets/sounds/scratch.wav'),
-  tick: require('../../assets/sounds/tick.wav'),
-  whoosh: require('../../assets/sounds/whoosh.wav'),
+  right: require('../../assets/sounds/right.wav'),
+  wrong: require('../../assets/sounds/wrong.wav'),
+  boom: require('../../assets/sounds/boom.wav'),
+  reveal: require('../../assets/sounds/reveal.wav'),
+  move: require('../../assets/sounds/move.wav'),
+  land: require('../../assets/sounds/land.wav'),
+  points: require('../../assets/sounds/points.wav'),
+  leader: require('../../assets/sounds/leader.wav'),
+  climb: require('../../assets/sounds/climb.wav'),
+  crash: require('../../assets/sounds/crash.wav'),
+  count3: require('../../assets/sounds/count3.wav'),
+  count2: require('../../assets/sounds/count2.wav'),
+  count1: require('../../assets/sounds/count1.wav'),
+  tap: require('../../assets/sounds/tap.wav'),
+  pop: require('../../assets/sounds/pop.wav'),
+  fuse: require('../../assets/sounds/fuse.wav'),
+  ending: require('../../assets/sounds/ending.wav'),
 };
 export type Sound = keyof typeof SOURCES;
 
 const players = new Map<Sound, AudioPlayer>();
 
-// Player settings: sound and haptics can each be turned off.
-export const fxSettings = { sound: true, haptics: true };
+// Player settings: effects, music and haptics can each be turned off.
+export const fxSettings = { sound: true, music: true, haptics: true };
 const FX_KEY = 'fxSettings.v1';
 
 export async function loadFxSettings() {
@@ -35,7 +45,6 @@ export async function saveFxSettings(next: Partial<typeof fxSettings>) {
 }
 
 export function initFeedback() {
-  loadFxSettings().catch(() => {});
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   for (const [name, src] of Object.entries(SOURCES)) {
     try {
@@ -55,6 +64,26 @@ export function play(name: Sound) {
   } catch {}
 }
 
+/** The fuse crackles for as long as it burns. 0 puts it out. */
+export function burn(loudness: number) {
+  const p = players.get('fuse');
+  if (!p) return;
+  try {
+    if (loudness === 0 || !fxSettings.sound) return p.pause();
+    p.loop = true;
+    p.volume = loudness;
+    if (!p.playing) p.play();
+  } catch {}
+}
+
+/** The music of the final results, which the screen follows. False stops it. */
+export function playEnding(on: boolean) {
+  if (on) return play('ending');
+  try {
+    players.get('ending')?.pause();
+  } catch {}
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const canBuzz = Platform.OS === 'ios' || Platform.OS === 'android';
 const { ImpactFeedbackStyle: S } = Haptics;
@@ -67,40 +96,66 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
   }
 }
 
-export type Moment = 'correct' | 'wrong' | 'missed' | 'allRight' | 'noneRight' | 'tick' | 'reveal' | 'blast';
+export type Moment = 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'move' | 'blast' | 'tap' | 'pop' | 'land' | 'points' | 'win' | 'leader' | 'climb' | 'crash';
+
+/** How far into crash.wav the hit is. */
+export const CRASH_MS = 300;
 
 export function feel(m: Moment) {
   switch (m) {
     case 'correct':
-      play('ding');
+      play('right');
       pattern([S.Light]);
       break;
     case 'wrong':
-      play('buzz');
+      play('wrong');
       pattern([S.Heavy, 120, S.Heavy]);
       break;
-    case 'missed':
-      play('thud');
-      pattern([S.Heavy]);
-      break;
     case 'allRight':
-      play('cheer');
+      play('right');
       pattern([S.Light, 90, S.Medium, 90, S.Heavy]);
       break;
     case 'noneRight':
-      play('scratch');
+      play('wrong');
       pattern([S.Heavy, 60, S.Heavy, 60, S.Heavy, 60, S.Heavy]);
       break;
-    case 'tick':
-      play('tick');
+    case 'count3':
+    case 'count2':
+      play(m);
+      pattern([S.Light]);
+      break;
+    case 'count1':
+      play(m);
+      pattern([S.Heavy]);
+      break;
+    case 'blast':
+      play('boom');
+      pattern([S.Heavy, 70, S.Heavy, 70, S.Medium]);
+      break;
+    case 'tap':
+    case 'pop':
+      play(m);
       pattern([S.Light]);
       break;
     case 'reveal':
-      play('whoosh');
+    case 'move':
+    case 'land':
+    case 'climb':
+    case 'points':
+      play(m);
       break;
-    case 'blast':
-      play('thud');
-      pattern([S.Heavy, 70, S.Heavy, 70, S.Medium]);
+    case 'leader':
+      play(m);
+      pattern([S.Light, 180, S.Light, 180, S.Heavy]);
+      break;
+    case 'crash':
+      play(m);
+      // The hit comes after the whistle down.
+      pattern([CRASH_MS, S.Heavy, 60, S.Heavy, 80, S.Medium]);
+      break;
+    case 'win':
+      // The fanfare is already in ending.wav.
+      pattern([S.Heavy, 140, S.Light, 90, S.Medium, 90, S.Heavy]);
       break;
   }
 }

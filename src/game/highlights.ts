@@ -9,6 +9,13 @@ export type Callout =
   | { kind: 'onFire'; player: Player }
   | { kind: 'loser'; player: Player; places: number };
 
+/** Dropping this many places crashes the row down the leaderboard. */
+export const BIG_FALL = 3;
+/** This many right in a row sets a player's row on fire. */
+export const FIRE_STREAK = 2;
+/** The callout waits for one more, so it stays news. */
+const CALLOUT_STREAK = 3;
+
 /** One callout per question, in the design doc's priority order. */
 export function calloutFor(players: Player[]): Callout | null {
   // A new sole leader: first now, and was not alone in first before (a tie at the start counts).
@@ -19,19 +26,21 @@ export function calloutFor(players: Player[]): Callout | null {
     return { kind: 'newLeader', player: leader };
   }
 
+  const losers = players
+    .map((p) => ({ player: p, places: p.rank - p.prevRank }))
+    .filter((c) => c.places > 0)
+    .sort((a, b) => b.places - a.places);
+  if (losers.length && losers[0].places >= BIG_FALL) return { kind: 'loser', ...losers[0] };
+
   const climbers = players
     .map((p) => ({ player: p, places: p.prevRank - p.rank }))
     .filter((c) => c.places > 0)
     .sort((a, b) => b.places - a.places);
   if (climbers.length) return { kind: 'climber', ...climbers[0] };
 
-  const hot = players.filter((p) => p.streak >= 3 && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
+  const hot = players.filter((p) => p.streak >= CALLOUT_STREAK && p.lastDelta > 0).sort((a, b) => b.streak - a.streak)[0];
   if (hot) return { kind: 'onFire', player: hot };
 
-  const losers = players
-    .map((p) => ({ player: p, places: p.rank - p.prevRank }))
-    .filter((c) => c.places > 0)
-    .sort((a, b) => b.places - a.places);
   if (losers.length) return { kind: 'loser', ...losers[0] };
   return null;
 }
@@ -92,12 +101,37 @@ export function roundRecap(s: RoomState, round: number): RoundRecap {
   return { bestGuesser, bestKnown, mystery: mystery && mystery.pct < (bestKnown?.pct ?? 0) ? mystery : null };
 }
 
+/** Duos: what each player earned in a round and how many they got right, lowest first. */
+export function duoRecap(s: RoomState, round: number): { player: Player; points: number; right: number; total: number }[] {
+  const qs = answered(s.questions).filter((q) => q.round === round);
+  return s.players
+    .map((player) => {
+      const mine = qs.flatMap((q) => q.results![player.id] ?? []);
+      return { player, points: mine.reduce((sum, r) => sum + r.points, 0), right: mine.filter((r) => r.correct).length, total: mine.length };
+    })
+    .sort((a, b) => a.points - b.points);
+}
+
 /** Percentage of `driverId`'s questions that `guesserId` got right, over the whole game. */
 export function knowsPct(s: RoomState, guesserId: string, driverId: string): number | null {
+  const { right, total } = knowsCount(s, guesserId, driverId);
+  return total ? Math.round((100 * right) / total) : null;
+}
+
+/** How many of `driverId`'s answers `guesserId` got right, and out of how many. */
+export function knowsCount(s: RoomState, guesserId: string, driverId: string): { right: number; total: number } {
   const qs = answered(s.questions).filter((q) => q.driverId === driverId && q.results![guesserId]);
-  if (!qs.length) return null;
-  const right = qs.filter((q) => q.results![guesserId].correct).length;
-  return Math.round((100 * right) / qs.length);
+  return { right: qs.filter((q) => q.results![guesserId].correct).length, total: qs.length };
+}
+
+/** Who guessed `driverId` right most often over the whole game, or null if nobody got one. */
+export function bestAtKnowing(s: RoomState, driverId: string): { player: Player; pct: number } | null {
+  let best: { player: Player; pct: number } | null = null;
+  for (const p of standings(s.players)) {
+    const pct = p.id === driverId ? 0 : (knowsPct(s, p.id, driverId) ?? 0);
+    if (pct > (best?.pct ?? 0)) best = { player: p, pct };
+  }
+  return best;
 }
 
 export function currentQuestion(s: RoomState): RoundQuestion | null {
