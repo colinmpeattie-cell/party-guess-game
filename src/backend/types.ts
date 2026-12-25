@@ -18,7 +18,7 @@ export interface GameBackend {
   setMode(mode: Mode): Promise<void>;
   /** Host only, in the lobby. */
   removePlayer(playerId: string): Promise<void>;
-  startGame(questionIds: string[]): Promise<void>;
+  startGame(questionIds: string[], adFree: boolean): Promise<void>;
   lockPick(round: number, idx: number, choice: number): Promise<void>;
   submitGuess(round: number, idx: number, choice: number): Promise<void>;
   /** Host only, after a game ends: back to the lobby with the same players. */

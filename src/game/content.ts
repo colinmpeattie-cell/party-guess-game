@@ -305,14 +305,32 @@ function questionId({ deck, prompt }: Slot): string {
   return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}${myMaker && `:${myMaker}`}` : ''}`;
 }
 
+/** Categories that rooms with someone under 13 don't offer. */
+export const GROWN_UP: readonly string[] = ['Date night'];
+
+/** Alcohol, as picture keys and as "deck.prompt". Players 13 and up see it, unless someone in the room is under 13. */
+const ALCOHOL = new Set([
+  ...['margarita', 'beer', 'wine', 'mojito', 'pinacolada', 'espmartini', 'oldfashioned', 'maitai', 'sangria', 'spritz', 'seltzer', 'whiskey', 'champagne'].map((i) => `drinks/${i}`),
+  'holidays/oktoberfest',
+  'breakfast.hangover',
+  'sunday.hungover',
+]);
+
+/** Our decks as someone under 13 sees them. */
+export const KID_DECKS: readonly Deck[] = DECKS.filter((d) => !GROWN_UP.includes(d.name)).map((d) => ({
+  ...d,
+  items: d.items.filter((i) => !ALCOHOL.has(`${d.id}/${i[0]}`)),
+  prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`)),
+}));
+
 /**
  * 8 questions per round, round 1 easiest. Questions the player wrote come first. Then it prefers the host's decks and prompts
  * nobody has seen lately, spreads each round across as many decks as it can,
  * and tops up from other decks when the chosen ones run short.
  */
-export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true): string[] {
+export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true, builtIn = false): string[] {
   const chosen = new Set(categories.length ? categories : CATEGORIES);
-  const pool = [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
+  const pool = builtIn ? KID_DECKS : [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {

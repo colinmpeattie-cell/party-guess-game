@@ -62,6 +62,10 @@ export interface RoomState {
   /** Server time in ms. */
   phaseStartedAt: number;
   phaseEndsAt: number;
+  /** Only our own decks: no photos or typed questions. On when someone in the room is under 13. */
+  builtIn: boolean;
+  /** The host paid for no ads, so nobody here sees any. */
+  adFree: boolean;
   players: Player[];
   questions: RoundQuestion[];
 }

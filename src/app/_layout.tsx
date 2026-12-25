@@ -24,7 +24,7 @@ export default function RootLayout() {
   // Changing language remounts every screen so all text switches at once.
   const lang = useLang();
   const age = useAge();
-  const known = age === 'kid' || age === 'ok';
+  const known = age !== 'loading' && age !== 'ask';
   useMusic();
   const [fontsLoaded, fontError] = useFonts({ Jersey10_400Regular, Jersey15_400Regular, Jersey25_400Regular });
   const ready = (fontsLoaded || !!fontError) && age !== 'loading';
@@ -57,7 +57,7 @@ export default function RootLayout() {
         <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
           <Stack.Screen name="room" options={{ gestureEnabled: false }} />
           {/* Not in safe kids mode, not even from a link. */}
-          <Stack.Protected guard={age === 'ok'}>
+          <Stack.Protected guard={age !== 'kid'}>
             <Stack.Screen name="shop" />
             <Stack.Screen name="creator" />
             <Stack.Screen name="decks" />
