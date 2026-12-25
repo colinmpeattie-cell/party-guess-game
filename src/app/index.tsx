@@ -12,6 +12,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
+import { PlusTeaser } from '../ui/PlusTeaser.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt, widthOf } from '../ui/Txt.tsx';
 import { C, F } from '../ui/theme.ts';
@@ -89,10 +90,11 @@ export default function Home() {
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
         <Button title={t('Play as two')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} />
         <Button title={t('Play with a group')} kind="secondary" onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
+        {!kid && !owned.plus && <PlusTeaser />}
         <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 24, flexWrap: 'wrap' }}>
           {onlineConfigured && <BarLink title={t('Join a game')} onPress={() => go('/join')} />}
           {!kid && <BarLink title={t('Your packs')} onPress={() => router.push('/decks')} />}
-          {!kid && <BarLink title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} onPress={() => router.push('/shop')} />}
+          {!kid && owned.plus && <BarLink title={t('4cast+ member')} onPress={() => router.push('/shop')} />}
         </View>
         {!onlineConfigured && (
           <Txt size={15} c={C.dim} center>
