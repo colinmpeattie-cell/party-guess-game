@@ -101,7 +101,7 @@ export function setGame(room: ServerRoom, playerId: string, game: RoomGameId): v
   const s = room.state;
   if (playerId !== s.hostId) throw new GameError('Only the host can change the game.');
   if (s.status !== 'lobby') throw new GameError('The game has already started.');
-  if (s.builtIn && gameInfo(game).typed) throw new GameError('This room plays only our own decks.');
+  if (s.builtIn && gameInfo(game).notForKids) throw new GameError('This room plays only our own decks.');
   s.game = game;
 }
 

@@ -2,7 +2,7 @@ import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS, shuffled, wordsFor } from '../i18n/relations.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { howSeen, knownProfile, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
@@ -12,12 +12,17 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
+import { openGames } from '../games/list.ts';
+import { GameTile, PhotoStrip } from '../ui/GameTile.tsx';
 import { PlusTeaser } from '../ui/PlusTeaser.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt, widthOf } from '../ui/Txt.tsx';
 import { C, F } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import { Enter, POP } from '../ui/motion.tsx';
+
+/** 4cast's own four, on the big card. */
+const PICS = ['datenight/bowling', 'travel/kyoto', 'fastfood/ramen', 'dogs/corgi'];
 
 export default function Home() {
   const owned = useOwnership();
@@ -50,49 +55,61 @@ export default function Home() {
     }
   };
 
-  const go = async (path: '/host?mode=duos' | '/host?mode=party' | '/join') => {
+  const go = async (path: string) => {
     // A quick double tap would open two rooms.
     if (going.current) return;
     going.current = true;
     // The first time, a quick look at the rules comes before the name and icon.
     if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
     else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
-    else router.push(path);
+    else router.push(path as Href);
   };
 
+  const games = openGames(kid);
   const rejoinable = !!seat && onlineConfigured;
 
   return (
-    <Screen bar={false} style={{ paddingTop: 4 }}>
+    <Screen bar={false} scroll style={{ paddingTop: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: 8 }}>
         <Enter turn={-20} scale={0.6} spring={POP} style={{ flex: 1 }}>
           <Logo size={78} />
         </Enter>
+        {onlineConfigured && (
+          <Tap onPress={() => go('/join')} accessibilityRole="button" accessibilityLabel={t('Join a game')} style={{ minHeight: 44, flexShrink: 1, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: C.surface }}>
+            <Txt f="m" size={17} lines={1}>
+              {t('Join a game')}
+            </Txt>
+          </Tap>
+        )}
         <Tap onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="gear" size={30} c={C.ink} />
         </Tap>
-        <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={profile ? `${profile.name}. ${t('Your name and character')}` : t('Make your player')}>
-          {profile ? (
+        {profile && (
+          <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={`${profile.name}. ${t('Your name and character')}`}>
             <Avatar avatar={profile.avatar} size={48} />
-          ) : (
-            <View style={{ height: 48, justifyContent: 'center' }}>
-              <Txt f="m" size={18}>
-                {t('Make your player')}
-              </Txt>
-            </View>
-          )}
-        </Tap>
+          </Tap>
+        )}
       </View>
 
       <RelationTagline kid={kid} />
 
       <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 16 }}>
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
-        <Button title={t('Play as two')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} />
-        <Button title={t('Play with a group')} kind="secondary" onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
+        <View style={{ backgroundColor: C.surface, padding: 6 }}>
+          <PhotoStrip pics={PICS} height={96} />
+          <Button title={t('Play as two')} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} style={{ marginTop: 6 }} />
+          <Button title={t('Play with a group')} kind="ghost" small={false} onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
+        </View>
+        {games.length > 0 && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {games.map((g) => (
+              <GameTile key={g.id} game={g} onPress={() => g.open && go(g.open)} />
+            ))}
+          </View>
+        )}
         {!kid && !owned.plus && <PlusTeaser />}
         <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 24, flexWrap: 'wrap' }}>
-          {onlineConfigured && <BarLink title={t('Join a game')} onPress={() => go('/join')} />}
+          {!profile && <BarLink title={t('Make your player')} onPress={() => router.push('/profile')} />}
           {!kid && <BarLink title={t('Your packs')} onPress={() => router.push('/decks')} />}
           {!kid && owned.plus && <BarLink title={t('4cast+ member')} onPress={() => router.push('/shop')} />}
         </View>
@@ -131,7 +148,7 @@ function RelationTagline({ kid }: { kid: boolean }) {
   const wordSize = Math.min(size, (box.w - 16) / widthOf(word));
   const text = { fontFamily: F.l, textTransform: 'uppercase', color: C.ink } as const;
   return (
-    <View style={{ flex: 1, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View style={{ flex: 1, minHeight: 200, paddingTop: 8, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       {box.w > 0 && (
         <Enter y={40}>
           <Text maxFontSizeMultiplier={1} style={{ ...text, fontSize: size, lineHeight: size * LINE }}>

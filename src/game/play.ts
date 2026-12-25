@@ -61,7 +61,7 @@ export function startPlay(rules: RoomGame, room: ServerRoom, playerId: string, s
   const s = room.state;
   if (playerId !== s.hostId) throw new GameError('Only the host can start.');
   if (s.status !== 'lobby') throw new GameError('The game has already started.');
-  if (s.builtIn && gameInfo(s.game).typed) throw new GameError('This room plays only our own decks.');
+  if (s.builtIn && gameInfo(s.game).notForKids) throw new GameError('This room plays only our own decks.');
   const err = startError(s);
   if (err) throw new GameError(err);
   s.mode = s.players.length === 2 ? 'duos' : 'party';
