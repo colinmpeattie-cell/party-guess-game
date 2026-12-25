@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { joinOnline } from '../backend/online.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
+import { feel } from '../fx/feedback.ts';
 import { Button } from '../ui/Button.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
@@ -36,6 +37,7 @@ export default function Join() {
       router.replace('/room');
     } catch (e: any) {
       scanned.current = false;
+      feel('nope');
       Alert.alert(t('Could not join'), t(e.message ?? String(e)));
     } finally {
       setBusy(false);

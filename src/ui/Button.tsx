@@ -5,6 +5,7 @@ import { Txt, fitSize } from './Txt.tsx';
 import { Bump } from './motion.tsx';
 import { C } from './theme.ts';
 import { Tap } from './Tap.tsx';
+import type { Moment } from '../fx/feedback.ts';
 
 const LOOK = {
   /** The one thing to do on a screen. */
@@ -21,6 +22,7 @@ export function Button({
   small = kind === 'ghost',
   disabled,
   busy,
+  sound,
   style,
 }: {
   title: string;
@@ -30,6 +32,8 @@ export function Button({
   small?: boolean;
   disabled?: boolean;
   busy?: boolean;
+  /** Null if `onPress` makes its own. */
+  sound?: Moment | null;
   style?: ViewStyle;
 }) {
   const [w, setW] = useState(0);
@@ -52,6 +56,7 @@ export function Button({
   return (
     <Tap
       onPress={press}
+      sound={sound}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}

@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import type { Player, RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { duoRecap, roundRecap } from '../game/highlights.ts';
+import type { Moment } from '../fx/feedback.ts';
 import { ROUND_MULTIPLIER, ROUNDS } from '../game/rules.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { DrainBar } from '../ui/DrainBar.tsx';
@@ -16,7 +17,8 @@ import { useFeelAt } from '../ui/Tap.tsx';
 /** One award. They come in one at a time, from alternating sides; the number lands last. */
 function Highlight({ i, label, player, detail, color, size }: { i: number; label: string; player: Player; detail: string; color: string; size: number }) {
   const delay = 250 + i * 650;
-  useFeelAt('pop', delay + 280);
+  // Each lands a step higher than the last.
+  useFeelAt(`award${Math.min(i, 2) + 1}` as Moment, delay + 200);
   return (
     <Enter delay={delay} x={i % 2 ? 380 : -380}>
       <Plate inner={{ flexDirection: 'row', alignItems: 'center', padding: 12, gap: 16 }}>
@@ -42,6 +44,7 @@ function Highlight({ i, label, player, detail, color, size }: { i: number; label
 }
 
 export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
+  useFeelAt('move', 0);
   const r = roundRecap(s, s.round);
   const duos = s.mode === 'duos' ? duoRecap(s, s.round) : null;
   const last = s.round >= ROUNDS;

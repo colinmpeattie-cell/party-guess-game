@@ -1,4 +1,5 @@
 // Sounds and haptics for each moment in the design doc's feedback table.
+// How loud each sound is lives in its file (scripts/moments.py): iPhone browsers ignore a volume set in code.
 // Sound follows the iPhone's silent switch; haptics still buzz, which suits a loud room.
 
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
@@ -24,6 +25,22 @@ const SOURCES = {
   pop: require('../../assets/sounds/pop.wav'),
   fuse: require('../../assets/sounds/fuse.wav'),
   ending: require('../../assets/sounds/ending.wav'),
+  round1: require('../../assets/sounds/round1.wav'),
+  round2: require('../../assets/sounds/round2.wav'),
+  round3: require('../../assets/sounds/round3.wav'),
+  lock: require('../../assets/sounds/lock.wav'),
+  ready: require('../../assets/sounds/ready.wav'),
+  answered: require('../../assets/sounds/answered.wav'),
+  some: require('../../assets/sounds/some.wav'),
+  streak: require('../../assets/sounds/streak.wav'),
+  award1: require('../../assets/sounds/award1.wav'),
+  award2: require('../../assets/sounds/award2.wav'),
+  award3: require('../../assets/sounds/award3.wav'),
+  unlock: require('../../assets/sounds/unlock.wav'),
+  on: require('../../assets/sounds/on.wav'),
+  off: require('../../assets/sounds/off.wav'),
+  left: require('../../assets/sounds/left.wav'),
+  nope: require('../../assets/sounds/nope.wav'),
 };
 export type Sound = keyof typeof SOURCES;
 
@@ -64,14 +81,13 @@ export function play(name: Sound) {
   } catch {}
 }
 
-/** The fuse crackles for as long as it burns. 0 puts it out. */
-export function burn(loudness: number) {
+/** The fuse crackles, softly, for as long as it burns. */
+export function burn(on: boolean) {
   const p = players.get('fuse');
   if (!p) return;
   try {
-    if (loudness === 0 || !fxSettings.sound) return p.pause();
+    if (!on || !fxSettings.sound) return p.pause();
     p.loop = true;
-    p.volume = loudness;
     if (!p.playing) p.play();
   } catch {}
 }
@@ -96,7 +112,9 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
   }
 }
 
-export type Moment = 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'move' | 'blast' | 'tap' | 'pop' | 'land' | 'points' | 'win' | 'leader' | 'climb' | 'crash';
+export type Moment =
+  | 'round1' | 'round2' | 'round3' | 'lock' | 'ready' | 'answered' | 'some' | 'streak' | 'award1' | 'award2' | 'award3' | 'unlock' | 'on' | 'off' | 'left' | 'nope'
+  | 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'move' | 'blast' | 'tap' | 'pop' | 'land' | 'points' | 'win' | 'leader' | 'climb' | 'crash';
 
 /** How far into crash.wav the hit is. */
 export const CRASH_MS = 300;
@@ -132,11 +150,36 @@ export function feel(m: Moment) {
       play('boom');
       pattern([S.Heavy, 70, S.Heavy, 70, S.Medium]);
       break;
+    case 'round1':
+    case 'round2':
+    case 'round3':
+    case 'unlock':
+      play(m);
+      pattern([150, S.Medium, 170, S.Heavy]);
+      break;
+    case 'lock':
+    case 'ready':
+      play(m);
+      pattern([S.Medium]);
+      break;
+    case 'nope':
+      play(m);
+      pattern([S.Medium, 110, S.Medium]);
+      break;
     case 'tap':
     case 'pop':
+    case 'on':
+    case 'off':
+    case 'some':
+    case 'award1':
+    case 'award2':
+    case 'award3':
       play(m);
       pattern([S.Light]);
       break;
+    case 'answered':
+    case 'left':
+    case 'streak':
     case 'reveal':
     case 'move':
     case 'land':

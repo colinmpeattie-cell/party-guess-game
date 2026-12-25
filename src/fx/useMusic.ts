@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { gameNow, useGame } from '../backend/store.ts';
 import { GUESS_SECONDS } from '../game/rules.ts';
-import { setMusic, startTimed, stopTimed } from './music.ts';
+import { loadTimed, setMusic, startTimed, stopTimed } from './music.ts';
 
 /** ending.wav plays alone, then the menu music comes back. */
 const ENDING_MS = 14000;
@@ -22,6 +22,11 @@ export function useMusic() {
     if (status === 'playing') setMusic(board ? 'home' : null, 0.8, true);
     else setMusic('home', status === 'lobby' ? 1 : 0.6);
   }, [status, board]);
+
+  const inGame = !!game && status !== 'lobby';
+  useEffect(() => {
+    if (inGame) loadTimed();
+  }, [inGame]);
 
   const guessing = !!game && status === 'playing' && state?.phase === 'guess';
   const seconds = GUESS_SECONDS[(state?.round ?? 1) - 1]!;

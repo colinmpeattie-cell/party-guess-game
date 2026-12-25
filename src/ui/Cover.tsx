@@ -70,6 +70,7 @@ export function Cover({
   const card = (
     <Tap
       onPress={onPress}
+      sound={locked || on === undefined ? 'tap' : on ? 'off' : 'on'}
       onLongPress={onLongPress}
       disabled={!onPress}
       accessibilityRole="button"

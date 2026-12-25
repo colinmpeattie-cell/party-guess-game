@@ -14,6 +14,7 @@ import {
   storeLive,
   useOwnership,
 } from '../backend/purchases.ts';
+import { feel } from '../fx/feedback.ts';
 import { HAS_ADS, TERMS_URL } from '../config.ts';
 import { open } from '../ui/links.ts';
 import { DECKS, PACKS } from '../game/decks.ts';
@@ -65,8 +66,9 @@ export default function Shop() {
   const purchase = async (id: string) => {
     setBusy(id);
     try {
-      await buy(id);
+      if (await buy(id)) feel('unlock');
     } catch (e) {
+      feel('nope');
       Alert.alert(t('Purchase failed'), t((e as Error).message));
     } finally {
       setBusy(null);
