@@ -23,6 +23,7 @@ import { Stage } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { RewardCard } from '../ui/RewardCard.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
+import { HostAway } from '../ui/HostAway.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -119,9 +120,15 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
           {isHost ? (
             <Button title={t('Play again')} onPress={() => again()} busy={busy} />
           ) : (
-            <Txt c={C.dim} center>
-              {t('Stay here if the host starts another game.')}
-            </Txt>
+            <HostAway
+              game={game}
+              s={s}
+              waiting={
+                <Txt c={C.dim} center>
+                  {t('Stay here if the host starts another game.')}
+                </Txt>
+              }
+            />
           )}
           {/* Side by side on a short phone, so the podium has room. */}
           <View style={small ? { flexDirection: 'row', gap: 8 } : { gap: 8 }}>

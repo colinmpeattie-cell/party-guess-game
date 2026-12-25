@@ -95,12 +95,12 @@ interface TurnProps {
 
 const useAcross = () => Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER;
 
-/** One line in big letters, as large as fits, with room above for the dots of an Ä. */
+/** One line in big letters, as large as fits. */
 function Big({ children, max }: { children: string; max: number }) {
   // Block letters are drawn 1.2 times as large as the size asked for.
   const size = Math.min(max, useAcross() / (widthOf(children) * 1.2 * 1.06));
   return (
-    <Txt f="l" size={size} center lines={1} style={{ lineHeight: Math.round(size * 1.2 * 1.16) }}>
+    <Txt f="l" size={size} center lines={1}>
       {children}
     </Txt>
   );

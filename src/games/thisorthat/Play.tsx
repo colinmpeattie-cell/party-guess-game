@@ -78,7 +78,7 @@ function RoundCard({ s }: { s: RoomState }) {
         </Txt>
       </Enter>
       <Enter delay={420} y={30}>
-        <Txt f="m" center>
+        <Txt f="m" center style={{ maxWidth: 270 }}>
           {t(s.mode === 'duos' ? 'Pick one. Then guess if they agree' : 'Pick one. Then guess the split')}
         </Txt>
       </Enter>
@@ -180,6 +180,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
 
   const setting = phase === 'guess' && !other && locked === null;
   const title = phase === 'pick' ? t('Which one are you?') : other ? t('Did {name} pick the same?', { name: other.name }) : t('How did everyone split?');
+  const face = Math.min(36, (across - 8 * (s.players.length - 1)) / s.players.length);
   const doing = s.players.map((p) => ({ p, done: s.done.includes(p.id) || (p.id === me.id && locked !== null) }));
 
   return (
@@ -231,7 +232,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
               </Enter>
             ))}
             {phase === 'pick' && (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, alignItems: 'center' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h, alignItems: 'center' }}>
                 <Enter delay={250} scale={0.2} spring={POP}>
                   <View style={{ backgroundColor: C.ink, paddingHorizontal: 12, height: 48, justifyContent: 'center' }}>
                     <Txt f="l" size={26} c={C.surface}>
@@ -260,7 +261,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
             {doing.map(({ p, done: ready }) => (
               <View key={p.id} accessible accessibilityLabel={ready ? `${p.name} ✓` : p.name}>
                 <View style={{ opacity: ready ? 1 : 0.4 }}>
-                  <Avatar avatar={p.avatar} size={36} />
+                  <Avatar avatar={p.avatar} size={face} />
                 </View>
                 {ready && (
                   <Enter scale={0.2} spring={POP} style={{ position: 'absolute', right: -5, bottom: -3 }}>
@@ -307,7 +308,7 @@ function Runners({ s, r, side, me, width }: { s: RoomState; r: PairResult; side:
       <Landed at={here.map((p) => RUN_AT + all.indexOf(p) * RUN_GAP)} />
       <View style={{ position: 'absolute', left: 8, top: 8, width: size * 4 + 32, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {here.map((p) => (
-          <Runner key={p.id} p={p} order={all.indexOf(p)} from={side ? -1 : 1} size={size} me={p.id === me} right={!!r.points[p.id]} />
+          <Runner key={p.id} p={p} order={all.indexOf(p)} from={side ? -1 : 1} size={size} me={p.id === me} right={r.guesses[p.id] === onFirst(r)} />
         ))}
       </View>
     </>
@@ -365,16 +366,26 @@ function Verdict({ s, r, me, other, arts }: { s: RoomState; r: PairResult; me: P
           ? t('Just one off')
           : said;
   useFeelAt(exact ? 'exact' : points ? 'close' : 'wrong', VERDICT_AT, played);
+  // While the icons run, what the player is hoping for.
+  const wait = other ? t('{name} picked…', { name: other.name }) : said;
+  if (!landed && played)
+    return (
+      <Enter y={-28} style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <Txt f="l" size={fitSize(wait, across, 1, 40)} lines={1}>
+          {wait}
+        </Txt>
+      </Enter>
+    );
   return (
     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', zIndex: 1 }}>
-      {exact && landed && <Confetti rx={across * 0.5} ry={150} />}
-      <Enter delay={VERDICT_AT} scale={2.4} spring={POP}>
+      {exact && <Confetti rx={across * 0.5} ry={150} />}
+      <Enter scale={2.4} spring={POP}>
         <Txt f="l" size={fitSize(title, across, 1, 56)} lines={1}>
           {title}
         </Txt>
       </Enter>
       {!!sub && (
-        <Enter delay={VERDICT_AT + 160} y={18}>
+        <Enter delay={160} y={18}>
           <Txt f="m" size={fitSize(sub, across, 1, 21)} center lines={1}>
             {sub}
           </Txt>

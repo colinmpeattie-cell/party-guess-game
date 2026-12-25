@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { goBack } from '../ui/grow.tsx';
 import {
   FALLBACK_PRICES,
+  PRETEND,
   PRODUCTS,
   buy,
   loadPrices,
@@ -12,7 +13,7 @@ import {
   ownsPack,
   resetTestPurchases,
   restore,
-  storeLive,
+  useTrialLeft,
   useOwnership,
 } from '../backend/purchases.ts';
 import { feel } from '../fx/feedback.ts';
@@ -104,13 +105,15 @@ export default function Shop() {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(0);
   const [yearly, setYearly] = useState(true);
+  const trial = useTrialLeft();
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     loadPrices([PRODUCTS.plusMonthly, PRODUCTS.plusYearly, ...(HAS_ADS ? [PRODUCTS.hostUnlock] : []), PRODUCTS.questions, ...PACKS.map((p) => PRODUCTS.pack(p.id))]).then(setPrices);
     loadSaving().then(setSaving);
   }, []);
-  const price = (id: string) => prices[id] ?? FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack;
+  // Never a guess in a real shop: the store charges its own price, in the player's own money.
+  const price = (id: string) => prices[id] ?? (PRETEND ? (FALLBACK_PRICES[id] ?? FALLBACK_PRICES.pack!) : '…');
 
   const purchase = async (id: string) => {
     setBusy(id);
@@ -164,21 +167,21 @@ export default function Shop() {
         </View>
         {!owned.plus && (
           <View style={{ gap: 8 }}>
-            <Plan on={yearly} onPress={() => setYearly(true)} title={t('{price}/year', { price: price(PRODUCTS.plusYearly) })} sub={t('3 days free first')} tag={saving > 0 ? t('Save {n}%', { n: saving }) : undefined} />
+            <Plan on={yearly} onPress={() => setYearly(true)} title={t('{price}/year', { price: price(PRODUCTS.plusYearly) })} sub={t(trial ? '3 days free first' : 'Starts today')} tag={saving > 0 ? t('Save {n}%', { n: saving }) : undefined} />
             <Plan on={!yearly} onPress={() => setYearly(false)} title={t('{price}/month', { price: price(PRODUCTS.plusMonthly) })} sub={t('Starts today')} />
-            {yearly && (
+            {yearly && trial && (
               <View style={{ paddingVertical: 8 }}>
                 <Moment name={t('Today')} what={t('Everything opens. You pay nothing.')} next />
                 <Moment name={t('In 3 days')} what={t('You pay {price} for the year, unless you cancel before.', { price: price(PRODUCTS.plusYearly) })} />
               </View>
             )}
             <Button
-              title={yearly ? t('Try 3 days free') : t('Get 4cast+')}
+              title={yearly && trial ? t('Try 3 days free') : t('Get 4cast+')}
               onPress={() => purchase(yearly ? PRODUCTS.plusYearly : PRODUCTS.plusMonthly)}
               busy={busy === PRODUCTS.plusYearly || busy === PRODUCTS.plusMonthly}
             />
             <Txt size={15} c={C.dim} center>
-              {t("Cancel any time in your phone's settings.")}
+              {t("Renews until you cancel. Do that any time in your phone's settings.")}
             </Txt>
           </View>
         )}
@@ -228,7 +231,7 @@ export default function Shop() {
         <BarLink title={t('Terms of use')} onPress={() => open(TERMS_URL)} />
       </View>
       <Button title={t('Restore purchases')} kind="ghost" onPress={bringBack} />
-      {!storeLive && (
+      {PRETEND && (
         <Pressable onLongPress={resetTestPurchases}>
           <Txt size={15} c={C.dim} center>
             {t('Test mode: nothing is charged. Long-press here to reset.')}

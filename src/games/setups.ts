@@ -7,8 +7,8 @@ import { choosePairs } from './thisorthat/pairs.ts';
 export type Setup = (s: RoomState, recent: readonly string[]) => { send: unknown; remember: string[] };
 
 export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
-  thisorthat: (_s, recent) => {
-    const pairs = choosePairs(recent);
+  thisorthat: (s, recent) => {
+    const pairs = choosePairs(recent, s.builtIn);
     return { send: { pairs }, remember: pairs };
   },
   // Who goes first. 840 divides evenly by any number of players, so nobody is favored.
