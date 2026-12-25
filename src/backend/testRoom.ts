@@ -140,6 +140,8 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
       return () => listeners.delete(cb);
     },
     now: () => Date.now(),
+    // Nobody's phone dies in a pretend room.
+    takeHost: async () => {},
     setMode: (m) => act(() => engine.setMode(room, me, m)),
     setGame: (g) => act(() => engine.setGame(room, me, g)),
     startPlay: (setup, adFree) => act(() => {
