@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DECKS } from '../src/game/decks.ts';
-import { CATEGORIES, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
+import { CATEGORIES, MOODS, freeThisWeek, CUSTOM_PROMPTS, canTurnOff, getOptionsOff, getQuestion, optionArt, ownPackDeck, packOf, pickGameQuestions, promptKey, questionsAvailable, registerDecks, setOptionsOff, unregisterDeck } from '../src/game/content.ts';
 
 test('there are 22 categories of well formed decks', () => {
   assert.equal(CATEGORIES.length, 22);
@@ -219,4 +219,23 @@ test('a photo deck asks the questions its owner wrote', () => {
   assert.equal(q?.category, 'Our Friends');
   assert.ok(q?.options.every((o) => o.kind === 'image' && o.uri?.startsWith('https://x.test/')));
   unregisterDeck('c-ask');
+});
+
+test('the picker rows hold every category once', () => {
+  assert.deepEqual(MOODS.flatMap((m) => m.categories).sort(), [...CATEGORIES].sort());
+});
+
+test('a paid category is free each week, and Holidays around New Year', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const day = new Date(2027, 0, 4 + i);
+    const c = freeThisWeek(day);
+    assert.ok(packOf(c), c);
+    // From Monday to Sunday nothing changes, unless a holiday starts or ends.
+    if (day.getDay() !== 1 && ![11, 0, 1].includes(day.getMonth())) assert.equal(c, freeThisWeek(new Date(2027, 0, 3 + i)));
+    seen.add(c);
+  }
+  assert.equal(seen.size, 8);
+  assert.equal(freeThisWeek(new Date(2026, 11, 25)), 'Holidays');
+  assert.equal(freeThisWeek(new Date(2027, 1, 14)), 'Flowers');
 });

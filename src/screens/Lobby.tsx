@@ -13,7 +13,7 @@ import { QUESTIONS_PER_ROUND } from '../game/rules.ts';
 import { useCategories } from '../backend/categories.ts';
 import { adFree, canWriteQuestions, useOwnership } from '../backend/purchases.ts';
 import { startAds } from '../backend/ads.ts';
-import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
+import { loadRecent, rememberPlayed, rememberQuestions, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
 import { Button } from '../ui/Button.tsx';
@@ -48,6 +48,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite, s.builtIn);
       await game.startGame(ids, adFree(owned));
       rememberQuestions(ids);
+      rememberPlayed(playing);
     } catch (e: any) {
       Alert.alert(t('Could not start'), t(e.message ?? String(e)));
     } finally {

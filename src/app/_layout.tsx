@@ -7,6 +7,7 @@ import { useMusic } from '../fx/useMusic.ts';
 import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
 import { loadOwnPacks } from '../backend/ownPacks.ts';
+import { loadRewards } from '../backend/rewards.ts';
 import { loadOptionsOff } from '../backend/store.ts';
 import { AgeGate } from '../ui/AgeGate.tsx';
 import { loadAge, useAge } from '../backend/age.ts';
@@ -45,6 +46,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!known) return;
     initPurchases();
+    loadRewards();
     loadCustomDecks();
     loadOwnPacks();
   }, [known]);

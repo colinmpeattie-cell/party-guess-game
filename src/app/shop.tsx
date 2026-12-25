@@ -8,6 +8,7 @@ import {
   buy,
   loadPrices,
   loadSaving,
+  ownsPack,
   resetTestPurchases,
   restore,
   storeLive,
@@ -22,6 +23,7 @@ import { Cover, coverArt } from '../ui/Cover.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
 import { Logo } from '../ui/Logo.tsx';
 import { Plate } from '../ui/Plate.tsx';
+import { RewardCard } from '../ui/RewardCard.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -127,7 +129,8 @@ export default function Shop() {
         busy={busy === PRODUCTS.questions}
         onBuy={() => purchase(PRODUCTS.questions)}
       />
-      {PACKS.map((p, i) => {
+      <RewardCard />
+      {PACKS.map((p) => {
         const id = PRODUCTS.pack(p.id);
         const first = DECKS.find((d) => d.id === p.decks[0]);
         return (
@@ -137,7 +140,7 @@ export default function Shop() {
            
             title={t(p.name)}
             sub={t('{n} categories', { n: p.decks.length })}
-            owned={owned.plus || owned.packs.includes(p.id) ? t('Owned') : null}
+            owned={ownsPack(owned, p.id) ? t('Owned') : null}
             price={price(id)}
             busy={busy === id}
             onBuy={() => purchase(id)}

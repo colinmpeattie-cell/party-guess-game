@@ -87,6 +87,19 @@ export async function saveCategories(c: string[]): Promise<void> {
   await AsyncStorage.setItem(CATS_KEY, JSON.stringify(c));
 }
 
+const PLAYED_KEY = 'playedCategories.v1';
+
+/** The categories this phone hosted last, newest first. */
+export async function loadPlayed(): Promise<string[]> {
+  const raw = await AsyncStorage.getItem(PLAYED_KEY);
+  return raw ? JSON.parse(raw) : [];
+}
+
+export async function rememberPlayed(categories: readonly string[]): Promise<void> {
+  const next = [...new Set([...categories, ...(await loadPlayed())])].slice(0, 6);
+  await AsyncStorage.setItem(PLAYED_KEY, JSON.stringify(next));
+}
+
 // Options switched off in settings, as picture keys like "dogs/pug".
 const OFF_KEY = 'optionsOff.v1';
 

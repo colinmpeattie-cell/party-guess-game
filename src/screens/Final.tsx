@@ -8,6 +8,7 @@ import { getQuestion } from '../game/content.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
+import { countGame } from '../backend/rewards.ts';
 import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -15,6 +16,7 @@ import { Confetti } from '../ui/Confetti.tsx';
 import { Leaderboard } from '../ui/Leaderboard.tsx';
 import { Stage } from '../ui/OptionCard.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { RewardCard } from '../ui/RewardCard.tsx';
 import { ShareButton } from '../ui/ShareCard.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
@@ -70,6 +72,10 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     playEnding(true);
     return () => playEnding(false);
   }, []);
+  const gameId = `${s.code} ${s.questions.map((q) => q.questionId).join(' ')}`;
+  useEffect(() => {
+    countGame(gameId);
+  }, [gameId]);
   const knower = bestAtKnowing(s, me.id);
   // Someone who ran out of time on all their picks was never guessed about.
   const asked = s.questions.some((q) => q.driverId === me.id && !q.dropped && q.results);
@@ -141,6 +147,11 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             </Enter>
           )}
         </>
+      )}
+      {landed && (
+        <Enter delay={900} y={60}>
+          <RewardCard />
+        </Enter>
       )}
     </Screen>
   );

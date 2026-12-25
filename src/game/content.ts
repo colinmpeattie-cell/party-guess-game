@@ -40,6 +40,24 @@ export function packOf(category: string): string | undefined {
 }
 export const FREE_CATEGORIES: readonly string[] = CATEGORIES.filter((c) => !packOf(c));
 
+/** The category picker's rows. */
+export const MOODS: readonly { name: string; categories: readonly string[] }[] = [
+  { name: 'Get to know each other', categories: ['Date night', 'Travel destination', 'Dream house style', 'Superpower', 'Sunday morning', 'Holidays'] },
+  { name: 'Food and drinks', categories: ['Fast food orders', 'Desserts', 'Drinks', 'Pizza toppings', 'Breakfast', 'Coffee order'] },
+  { name: 'Your taste', categories: ['Music genre', 'Movie genre', 'Shoes', 'Dream car', 'Colors', 'Flowers'] },
+  { name: 'Quick and easy', categories: ['Pets', 'Dogs', 'Cats', 'Sports'] },
+];
+
+/** The paid category everyone can play this week. It changes on Mondays, except around a holiday it fits. */
+export function freeThisWeek(now = new Date()): string {
+  const [month, day] = [now.getMonth() + 1, now.getDate()];
+  if ((month === 12 && day >= 15) || (month === 1 && day === 1)) return 'Holidays';
+  if (month === 2 && day >= 8 && day <= 14) return 'Flowers';
+  const paid = CATEGORIES.filter(packOf);
+  const days = Date.UTC(now.getFullYear(), month - 1, day) / 86_400_000;
+  return paid[Math.floor((days + 3) / 7) % paid.length]!;
+}
+
 const deckById = new Map<string, Deck>(DECKS.map((d) => [d.id, d]));
 
 // Custom photo decks (4cast+). Their ids start with "c-" and they are added at

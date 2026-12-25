@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { CATEGORIES, FREE_CATEGORIES, GROWN_UP, customDecks, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
+import { CATEGORIES, FREE_CATEGORIES, GROWN_UP, customDecks, freeThisWeek, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { canMakeCustomDecks, ownsPack, useOwnership } from './purchases.ts';
 import { loadCategories, saveCategories } from './store.ts';
@@ -27,11 +27,12 @@ export function useCategories(builtIn = false) {
   );
 
   const lacks = (pack: string | undefined) => !!pack && !ownsPack(owned, pack);
+  const weekly = freeThisWeek();
   const locked = (c: string): boolean => {
     // An own pack locks if it holds pictures from a paid pack the host no longer has.
     const own = mine.find((d) => d.id === c);
     if (own) return own.look === 'mix' && own.items.some((i) => lacks(packOfDeck(i[0].split('/')[0]!)));
-    return lacks(packOf(c));
+    return lacks(packOf(c)) && c !== weekly;
   };
   // Only play picks that still exist and that this host can use.
   const playing = cats.filter((c) => !(builtIn && GROWN_UP.includes(c)) && ((CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c)) && !locked(c));
@@ -45,5 +46,7 @@ export function useCategories(builtIn = false) {
     return true;
   };
 
-  return { playing, mine, locked, toggle };
+  /** This week's free category, unless the host owns it anyway. */
+  const free = lacks(packOf(weekly)) ? weekly : undefined;
+  return { playing, mine, locked, toggle, free };
 }
