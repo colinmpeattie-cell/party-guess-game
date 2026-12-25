@@ -121,27 +121,28 @@ TUNES = {
 }
 
 
-def drums(m, u, bar, beat, kit, fill):
+def drums(m, u, bar, beat, kit, fill, light=False):
     """One bar, starting at time `bar`. Beats are `beat` seconds long and u places the half beats."""
     at = lambda h: bar + u(h)
     for h in (0, 4) if kit != 'pop' else (0, 2, 4, 6): m.put(at(h), kick(), .62, 0, .02)
-    for h in (2, 6): m.put(at(h), clap() if kit != 'brush' else snare() * .45, .34, .1, .2)
+    for h in () if light else (2, 6): m.put(at(h), clap() if kit != 'brush' else snare() * .45, .34, .1, .2)
     for h in range(8): m.put(at(h), shaker() if kit != 'pop' else hat(), .16 if h % 2 else .09, .35, .05)
     if fill:
         for i, h in enumerate((6, 6.5, 7, 7.5)): m.put(at(h), snare(), .16 + .06 * i, -.1, .15)
 
 
 def home(name, s):
-    beat, k = 60 / s['bpm'], s['key']; bars = 16; m = Mix(bars * 4 * beat)
+    beat, k = 60 / s['bpm'], s['key']; bars = 32; m = Mix(bars * 4 * beat)
     u = lambda h: (h + (s['swing'] * 2 if h % 2 == 1 else 0)) * beat / 2
-    parts = [('tune', 'chords'), ('tune', 'chords'), ('other', 'turn'), ('tune', 'chords')]
-    for p, (notes, chords) in enumerate(parts):
+    # A minute long. The beat never stops, so the end runs into the start without a seam. `lift` adds the friend,
+    # and `soft` is the breather in the middle.
+    parts = [('tune', 'chords', ''), ('tune', 'chords', 'lift'), ('other', 'turn', ''), ('tune', 'chords', 'lift'),
+             ('other', 'turn', 'soft'), ('hook', 'chords', 'soft'), ('other', 'turn', 'lift'), ('tune', 'chords', 'lift')]
+    s = {**s, 'hook': (s['hook'] + [0] * 4) * 4}
+    for p, (notes, chords, how) in enumerate(parts):
         for b in range(4):
             bar = (p * 4 + b) * 4 * beat; root, ch = s[chords][b]
-            if p: drums(m, u, bar, beat, s['kit'], b == 3)
-            else:
-                for h in range(1, 8, 2): m.put(bar + u(h), shaker(), .12, .35)
-                m.put(bar, kick(), .4)
+            drums(m, u, bar, beat, s['kit'], b == 3 and p % 2 == 1, how == 'soft')
             low = [(0, root), (3, root + 12), (4, root + 7), (6, root + 12)] if s['kit'] != 'pop' else [(h, root + (12 if h % 2 else 0)) for h in range(8)]
             for h, n in low: m.put(bar + u(h), bass(n + k - (12 if root + k > 52 else 0), beat * .45), .4, 0, .03)
             for h in (2, 6) if s['kit'] == 'claps' else (1, 3, 5, 7) if s['kit'] == 'brush' else (1, 2, 4, 5, 7):
@@ -151,9 +152,9 @@ def home(name, s):
                 if not n: continue
                 long = next((j for j in range(1, 8 - h) if line[h + j]), 8 - h) * beat / 2 * .92
                 m.put(bar + u(h), s['lead'](n + k, long), .5, .08, .22)
-                if p in (1, 3):    # the second time round, a friend joins in
+                if how == 'lift':    # the second time round, a friend joins in
                     m.put(bar + u(h), marimba(n + k - 12) if s['lead'] is not marimba else bell(n + k), .2, -.3, .3)
-                if p == 3: m.put(bar + u(h), bell(n + k + (0 if s['lead'] is bell else 12)), .09, .5, .4)
+                if p in (3, 7): m.put(bar + u(h), bell(n + k + (0 if s['lead'] is bell else 12)), .09, .5, .4)
     x = m.room(); n = round(bars * 4 * beat * SR); y = x[:n].copy(); tail = x[n:n * 2]; y[:len(tail)] += tail  # the tail wraps round
     save(f'{name}-home', y, .17, 0)
 
