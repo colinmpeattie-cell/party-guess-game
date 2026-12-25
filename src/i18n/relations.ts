@@ -65,3 +65,13 @@ export const RELATIONS: Record<Lang, { lead: string; words: string[]; end: strin
 /** Dates, marriages and in-laws, in every language. Left out for players under 13. */
 const GROWN_UP = /boyfriend|girlfriend|wife|husband|[Cc]rush|partner|situationship|in-laws|bridesmaid|groomsm|novi[oa]|espos[oa]|pareja|suegros|namorad|marido|parceiro|sogros|copain|copine|femme|mari$|partenaire|belle-famille|en Freund$|Freundin$|Frau$|Mann$|Schwieger/;
 export const wordsFor = (lang: Lang, kid: boolean): string[] => RELATIONS[lang].words.filter((w) => !kid || !GROWN_UP.test(w) || w === 'deinen besten Freund');
+
+/** The same words in a new order each time, so no visit to the home screen starts alike. */
+export function shuffled(words: string[]): string[] {
+  const out = [...words];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
