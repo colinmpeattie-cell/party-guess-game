@@ -111,7 +111,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
         )}
         <View style={{ flexShrink: 1, alignItems: storeUrl ? 'flex-start' : 'center' }}>
           <Txt size={14 * u} c={C.dim}>
-            {asksQuestions(s.game) ? t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length }) : `${gameInfo(s.game).name} · ${t('{n} players', { n: s.players.length })}`}
+            {s.game === '4cast' ? t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length }) : `${gameInfo(s.game).name} · ${t('{n} players', { n: s.players.length })}`}
           </Txt>
           <Txt size={16 * u} center={!storeUrl}>
             {t('Think you know your friends? Play us.')}

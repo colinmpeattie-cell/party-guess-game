@@ -5,7 +5,7 @@ A room knows which game it plays (`room.game`). The code, lobby, players, points
 There are two kinds:
 
 - **Games that go by steps** (most of them). In each step the players it waits for make one secret move. When all have moved, or time is up, the game sets the next step. This or That is the example to copy.
-- **Games that ask questions like the original** (One Has to Go). They run on `src/game/engine.ts` and `schema.sql`. Add the id to `asksQuestions` in `src/games/list.ts` and give its row in `public.games` `questions = true`. The rest of this page doesn't apply.
+- **Games that ask questions like the original** (One Has to Go). They run on `src/game/engine.ts` and `schema.sql`. Add the id to `asksQuestions` in `src/games/list.ts` and give its row in `public.games` `questions = true`. One Has to Go is the example: it has its own way to draw questions (`src/games/onehastogo/questions.ts`), its own reveal, and `how` in `src/games/screens.tsx`. The rest of this page doesn't apply.
 
 ## The files
 
