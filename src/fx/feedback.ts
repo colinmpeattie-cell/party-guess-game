@@ -43,7 +43,46 @@ const SOURCES = {
   left: require('../../assets/sounds/left.wav'),
   nope: require('../../assets/sounds/nope.wav'),
 };
-export type Sound = keyof typeof SOURCES;
+
+/** What the other games add. Loaded when a game asks for them, so opening the app stays quick. */
+const GAME_SOURCES = {
+  pick: require('../../assets/sounds/pick.wav'),
+  split: require('../../assets/sounds/split.wav'),
+  exact: require('../../assets/sounds/exact.wav'),
+  close: require('../../assets/sounds/close.wav'),
+  even: require('../../assets/sounds/even.wav'),
+  onesided: require('../../assets/sounds/onesided.wav'),
+  step1: require('../../assets/sounds/step1.wav'),
+  step2: require('../../assets/sounds/step2.wav'),
+  step3: require('../../assets/sounds/step3.wav'),
+  step4: require('../../assets/sounds/step4.wav'),
+  step5: require('../../assets/sounds/step5.wav'),
+  step6: require('../../assets/sounds/step6.wav'),
+  step7: require('../../assets/sounds/step7.wav'),
+  step8: require('../../assets/sounds/step8.wav'),
+  step9: require('../../assets/sounds/step9.wav'),
+  step10: require('../../assets/sounds/step10.wav'),
+  flip: require('../../assets/sounds/flip.wav'),
+  perfect: require('../../assets/sounds/perfect.wav'),
+  done: require('../../assets/sounds/done.wav'),
+  score1: require('../../assets/sounds/score1.wav'),
+  score2: require('../../assets/sounds/score2.wav'),
+  score3: require('../../assets/sounds/score3.wav'),
+  week: require('../../assets/sounds/week.wav'),
+  timeup: require('../../assets/sounds/timeup.wav'),
+  saved: require('../../assets/sounds/saved.wav'),
+  turn: require('../../assets/sounds/turn.wav'),
+  secret: require('../../assets/sounds/secret.wav'),
+  sold: require('../../assets/sounds/sold.wav'),
+  vote: require('../../assets/sounds/vote.wav'),
+  place: require('../../assets/sounds/place.wav'),
+  gone: require('../../assets/sounds/gone.wav'),
+  match: require('../../assets/sounds/match.wav'),
+  record: require('../../assets/sounds/record.wav'),
+  recorded: require('../../assets/sounds/recorded.wav'),
+};
+export type GameSound = keyof typeof GAME_SOURCES;
+export type Sound = keyof typeof SOURCES | GameSound;
 
 const players = new Map<Sound, Player>();
 
@@ -65,15 +104,30 @@ export async function saveFxSettings(next: Partial<typeof fxSettings>) {
 export function initFeedback() {
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   for (const [name, src] of Object.entries(SOURCES)) {
-    try {
-      players.set(name as Sound, makePlayer(src));
-    } catch (e) {
-      console.warn('sound load failed', name, e);
-    }
+    load(name as Sound, src);
   }
 }
 
+function load(name: Sound, src: number) {
+  if (players.has(name)) return;
+  try {
+    players.set(name, makePlayer(src));
+  } catch (e) {
+    console.warn('sound load failed', name, e);
+  }
+}
+
+/** Gets a game's own sounds ready. Call it when the game opens, so the first one isn't late. */
+export function loadSounds(names: GameSound[]) {
+  for (const name of names) load(name, GAME_SOURCES[name]);
+}
+
+/** The nth thing counted, from 1. Each is a note higher, and the tenth is the last. */
+export const step = (n: number) => `step${Math.min(10, Math.max(1, Math.round(n)))}` as GameSound;
+export const STEPS = Array.from({ length: 10 }, (_, i) => step(i + 1));
+
 export function play(name: Sound) {
+  if (name in GAME_SOURCES) loadSounds([name as GameSound]);
   const p = players.get(name);
   if (!p || !fxSettings.sound) return;
   try {
@@ -114,6 +168,7 @@ async function pattern(steps: (Haptics.ImpactFeedbackStyle | number)[]) {
 }
 
 export type Moment =
+  | GameSound
   | 'round1' | 'round2' | 'round3' | 'lock' | 'ready' | 'answered' | 'some' | 'streak' | 'award1' | 'award2' | 'award3' | 'unlock' | 'on' | 'off' | 'left' | 'nope'
   | 'correct' | 'wrong' | 'allRight' | 'noneRight' | 'count3' | 'count2' | 'count1' | 'reveal' | 'move' | 'blast' | 'tap' | 'pop' | 'land' | 'points' | 'win' | 'leader' | 'climb' | 'crash';
 
@@ -121,7 +176,7 @@ export type Moment =
 export const CRASH_MS = 300;
 
 /** Sounds that need room, and for how long the music steps back for them. */
-const BIG: Partial<Record<Moment, number>> = { round1: 1000, round2: 1200, round3: 1400, ready: 700, unlock: 1300, leader: 1100, crash: 800, streak: 700 };
+const BIG: Partial<Record<Moment, number>> = { round1: 1000, round2: 1200, round3: 1400, ready: 700, unlock: 1300, leader: 1100, crash: 800, streak: 700, exact: 1000, perfect: 2200, match: 1000, secret: 1400, sold: 800, onesided: 900, week: 1500, timeup: 700, even: 900 };
 let onBig = (_ms: number) => {};
 export const onBigSound = (f: (ms: number) => void) => {
   onBig = f;
@@ -205,9 +260,40 @@ export function feel(m: Moment) {
       // The hit comes after the whistle down.
       pattern([CRASH_MS, S.Heavy, 60, S.Heavy, 80, S.Medium]);
       break;
+    case 'exact':
+    case 'perfect':
+    case 'match':
+    case 'week':
+      play(m);
+      pattern([m === 'perfect' ? 780 : m === 'week' ? 680 : 260, S.Medium, 90, S.Heavy]);
+      break;
+    case 'secret':
+      play(m);
+      pattern([S.Light, 230, S.Light, 230, S.Light, 200, S.Heavy]);
+      break;
+    case 'timeup':
+      play(m);
+      pattern([S.Heavy, 160, S.Heavy, 160, S.Heavy]);
+      break;
+    case 'sold':
+      play(m);
+      pattern([S.Medium, 160, S.Heavy]);
+      break;
+    case 'pick':
+    case 'split':
+    case 'vote':
+    case 'place':
+    case 'gone':
+    case 'turn':
+      play(m);
+      pattern([S.Medium]);
+      break;
     case 'win':
       // The fanfare is already in ending.wav.
       pattern([S.Heavy, 140, S.Light, 90, S.Medium, 90, S.Heavy]);
       break;
+    default:
+      play(m);
+      pattern([S.Light]);
   }
 }
