@@ -331,6 +331,22 @@ function questionId({ deck, prompt }: Slot): string {
   return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}${myMaker && `:${myMaker}`}` : ''}`;
 }
 
+/** A question for the daily game: one prompt with 4 options that make sense in every country. */
+export function questionFor(deck: Deck, promptId: string, random: () => number): string {
+  const items = deck.items.map((i) => i[0]).filter((i) => !US_ONLY[deck.id]?.includes(i));
+  const drawn = items.map((i) => [random(), i] as const).sort((a, b) => a[0] - b[0]).slice(0, 4);
+  return `${deck.id}.${promptId}:${drawn.map(([, i]) => i).join(',')}`;
+}
+
+/** Whether this version of the app has a built-in question and all 4 of its options. */
+export function hasQuestion(id: string): boolean {
+  const [head, list] = id.split(':');
+  const [deckId, promptId] = (head ?? '').split('.');
+  const deck = DECKS.find((d) => d.id === deckId);
+  const items = (list ?? '').split(',');
+  return !!deck?.prompts.some((p) => p.id === promptId) && items.length === 4 && items.every((i) => deck.items.some((x) => x[0] === i));
+}
+
 /** Categories that rooms with someone under 13 don't offer. */
 export const GROWN_UP: readonly string[] = ['Date night', 'First date', 'Night out', 'Cocktails', 'Wine'];
 

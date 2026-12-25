@@ -38,7 +38,7 @@ export function publicFileUrl(bucket: string, path: string): string {
   return `${URL}/storage/v1/object/public/${bucket}/${path}`;
 }
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await db().rpc(fn, args);
   if (error) {
     // The server's own refusals carry a code. Without one, the phone never reached it.

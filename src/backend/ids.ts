@@ -13,3 +13,5 @@ async function savedId(key: string): Promise<string> {
 export const installId = () => savedId('installId.v1');
 /** Written into the photo decks made here, so other players can hide them all at once. */
 export const makerId = () => savedId('makerId.v1');
+/** Goes with the daily game's answers and nothing else, so they can't be matched to rooms, purchases or ads. */
+export const dailyId = () => savedId('dailyId.v1');
