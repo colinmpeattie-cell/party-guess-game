@@ -1,6 +1,7 @@
 import { t } from '../i18n/core.ts';
 // Callouts, recaps and Duos stats, worked out from the public room state.
 
+import type { Data } from '../games/thisorthat/rules.ts';
 import type { Player, RoomState, RoundQuestion } from './types.ts';
 
 export type Callout =
@@ -120,6 +121,11 @@ export function knowsPct(s: RoomState, guesserId: string, driverId: string): num
 
 /** How many of `driverId`'s answers `guesserId` got right, and out of how many. */
 export function knowsCount(s: RoomState, guesserId: string, driverId: string): { right: number; total: number } {
+  if (s.game === 'thisorthat') {
+    // With two playing, guessing the split is guessing whether the other one agrees.
+    const pairs = s.mode === 'duos' ? ((s.data as Data | null)?.results ?? []).filter((r) => Object.keys(r.picks).length === 2) : [];
+    return { right: pairs.filter((r) => r.points[guesserId]).length, total: pairs.length };
+  }
   const qs = answered(s.questions).filter((q) => q.driverId === driverId && q.results![guesserId]);
   return { right: qs.filter((q) => q.results![guesserId].correct).length, total: qs.length };
 }
@@ -132,6 +138,12 @@ export function bestAtKnowing(s: RoomState, driverId: string): { player: Player;
     if (pct > (best?.pct ?? 0)) best = { player: p, pct };
   }
   return best;
+}
+
+/** The other player, in a game for two that shows how well they know each other. */
+export function partner(s: RoomState, meId: string): Player | undefined {
+  const other = s.mode === 'duos' ? s.players.find((p) => p.id !== meId) : undefined;
+  return other && (knowsCount(s, meId, other.id).total || knowsCount(s, other.id, meId).total) ? other : undefined;
 }
 
 export function currentQuestion(s: RoomState): RoundQuestion | null {

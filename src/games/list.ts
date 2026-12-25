@@ -30,7 +30,7 @@ export const FOURCAST: Game<'4cast'> = { id: '4cast', name: '4cast', line: 'Gues
 
 export const GAMES: Game[] = [
   { id: 'daily', name: 'Daily 10', line: 'Play alone. New every day', min: 1, max: 1, art: { words: ['10'] }, wide: true, notForKids: true },
-  { id: 'thisorthat', name: 'This or That', line: 'Guess the room’s split', min: 2, max: 8, art: { pics: ['fastfood/burger', 'fastfood/pizza'] } },
+  { id: 'thisorthat', name: 'This or That', line: 'Guess the room’s split', min: 2, max: 8, art: { pics: ['fastfood/burger', 'fastfood/pizza'] }, open: '/host?game=thisorthat' },
   { id: 'onehastogo', name: 'One Has to Go', line: 'Four things. Drop one', min: 2, max: 8, art: { pics: ['desserts/donut', 'desserts/cookies', 'desserts/churros', 'desserts/brownie'], out: 2 } },
   { id: 'mynumber', name: 'What’s My Number', line: 'Work out your secret number', min: 2, max: 8, art: { words: ['? / 10'] } },
   { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] } },
@@ -41,7 +41,7 @@ export const GAMES: Game[] = [
 ];
 
 /** The games people can play. EXPO_PUBLIC_ALL_GAMES=1 shows the rest too, for looking at the layout. */
-export const openGames = () => GAMES.filter((g) => g.open || process.env.EXPO_PUBLIC_ALL_GAMES === '1');
+export const openGames = (kid = false) => GAMES.filter((g) => (g.open || process.env.EXPO_PUBLIC_ALL_GAMES === '1') && !(kid && g.notForKids));
 
 export const gameInfo = (id: GameId): Game => GAMES.find((g) => g.id === id) ?? FOURCAST;
 
@@ -49,8 +49,11 @@ export const gameInfo = (id: GameId): Game => GAMES.find((g) => g.id === id) ?? 
 export const roomGames = (builtIn: boolean): Game<RoomGameId>[] =>
   [FOURCAST, ...GAMES].filter((g): g is Game<RoomGameId> => g.id !== 'daily' && !!g.open && !(builtIn && g.notForKids));
 
-/** The game named in an address such as /host?game=thisorthat, or the original. */
+/** The game with this id, or the original. */
 export const gameFrom = (id: string | undefined): RoomGameId => roomGames(false).find((g) => g.id === id)?.id ?? '4cast';
 
 /** Games that run on the original's engine: 4 pictures, a player who picks and others who guess. The rest go by steps (src/game/play.ts). */
 export const asksQuestions = (id: RoomGameId) => id === '4cast' || id === 'onehastogo';
+
+/** The game an address such as /host?game=thisorthat opens, or the original. */
+export const gameIn = (address: string | undefined) => gameFrom(address?.match(/[?&]game=([a-z0-9]+)/)?.[1]);

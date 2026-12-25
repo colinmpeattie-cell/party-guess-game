@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { roomGames } from '../games/list.ts';
+import { SCREENS } from '../games/screens.tsx';
 import type { Player, RoomState } from '../game/types.ts';
 import { getQuestion } from '../game/content.ts';
 import type { GameBackend } from '../backend/types.ts';
-import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
+import { bestAtKnowing, knowsCount, partner, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
 import { countGame } from '../backend/rewards.ts';
 import { count } from '../backend/stats.ts';
@@ -45,14 +47,18 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const ranked = standings(s.players);
   const winners = ranked.filter((p) => p.rank === 1);
   const me = s.players.find((p) => p.id === game.playerId)!;
-  const other = s.mode === 'duos' ? s.players.find((p) => p.id !== game.playerId) : undefined;
+  const other = partner(s, game.playerId);
 
+  const End = SCREENS[s.game]?.End;
+  const more = roomGames(s.builtIn).length > 1;
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
-  const again = async () => {
+  // The room goes back to the lobby either way, with the list of games open if they want another.
+  const again = async (another = false) => {
     setBusy(true);
     try {
       myPicks.clear();
+      if (another) router.setParams({ pick: '1' });
       await game.playAgain();
     } catch (e: any) {
       Alert.alert(t('Could not start a new game'), t(e.message ?? String(e)));
@@ -75,7 +81,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     playEnding(true);
     return () => playEnding(false);
   }, []);
-  const gameId = `${s.code} ${s.questions.map((q) => q.questionId).join(' ')}`;
+  const gameId = `${s.code} ${s.questions.map((q) => q.questionId).join(' ')}${s.phaseStartedAt && !s.questions.length ? s.phaseStartedAt : ''}`;
   const real = game.kind === 'online';
   const others = s.players.filter((p) => p.id !== me.id).map((p) => p.name).join('\n');
   useEffect(() => {
@@ -111,7 +117,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
         <>
           {!small && tease}
           {isHost ? (
-            <Button title={t('Play again')} onPress={again} busy={busy} />
+            <Button title={t('Play again')} onPress={() => again()} busy={busy} />
           ) : (
             <Txt c={C.dim} center>
               {t('Stay here if the host starts another game.')}
@@ -119,13 +125,18 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
           )}
           {/* Side by side on a short phone, so the podium has room. */}
           <View style={small ? { flexDirection: 'row', gap: 8 } : { gap: 8 }}>
-            <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} small={small} style={small ? { flex: 1 } : undefined} />
+            <View style={{ flexDirection: 'row', gap: 8, flex: small ? 2 : undefined }}>
+              <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} small style={{ flex: 1 }} />
+              {isHost && more && <Button title={t('Another game')} kind="secondary" small onPress={() => again(true)} disabled={busy} style={{ flex: 1 }} />}
+            </View>
             <Button title={t('Back to home')} kind="ghost" onPress={home} style={small ? { flex: 1 } : undefined} />
           </View>
         </>
       }
     >
-      {other ? (
+      {End ? (
+        <End s={s} meId={game.playerId} />
+      ) : other ? (
         <>
           <View style={{ minHeight: headline * 2.9, justifyContent: 'flex-end', zIndex: 1 }}>
             {landed && <Confetti rx={w * 0.5} ry={170} />}

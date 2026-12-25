@@ -31,13 +31,13 @@ export function PhotoStrip({ pics, out, height }: { pics: string[]; out?: number
 }
 
 /** Words as large as fit, white on black, with the last one in the accent. */
-function Words({ words, mirror }: { words: string[]; mirror?: boolean }) {
+function Words({ words, mirror, height }: { words: string[]; mirror?: boolean; height: number }) {
   const [w, setW] = useState(0);
   const shown = words.map((x) => t(x));
   // Block letters are drawn 1.2 times as large as the size asked for.
-  const size = Math.min((ART_H - 16) / shown.length / 1.13, ...shown.map((x) => (w - 24) / (widthOf(x) * 1.2)));
+  const size = Math.min((height - 16) / shown.length / 1.13, ...shown.map((x) => (w - 24) / (widthOf(x) * 1.2)));
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: ART_H, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {w > 0 &&
         shown.map((x, i) => (
           <Txt key={i} f="l" size={size} c={i === shown.length - 1 ? C.pop : C.surface} style={{ lineHeight: size * 1.13, transform: mirror ? [{ scaleX: -1 }] : undefined }}>
@@ -48,7 +48,8 @@ function Words({ words, mirror }: { words: string[]; mirror?: boolean }) {
   );
 }
 
-const Art = ({ art }: { art: GameArt }) => ('pics' in art ? <PhotoStrip pics={art.pics} out={art.out} height={ART_H} /> : <Words {...art} />);
+/** What a game looks like: its photos, or its words. */
+export const GameArtView = ({ art, height }: { art: GameArt; height: number }) => ('pics' in art ? <PhotoStrip pics={art.pics} out={art.out} height={height} /> : <Words {...art} height={height} />);
 
 /** One game on home: what it looks like, its name and what you do. */
 export function GameTile({ game, onPress }: { game: Game; onPress: () => void }) {
@@ -60,7 +61,7 @@ export function GameTile({ game, onPress }: { game: Game; onPress: () => void })
     <Tap onPress={onPress} squeeze={0.97} accessibilityRole="button" accessibilityLabel={`${game.name}. ${line}`} style={{ flexBasis: game.wide ? '100%' : '40%', flexGrow: 1 }}>
       <View style={{ flex: 1, backgroundColor: C.surface, padding: 6, flexDirection: game.wide ? 'row' : 'column', alignItems: game.wide ? 'center' : 'stretch' }}>
         <View style={game.wide ? { width: '42%' } : undefined}>
-          <Art art={game.art} />
+          <GameArtView art={game.art} height={ART_H} />
         </View>
         <View style={{ flex: game.wide ? 1 : undefined, paddingTop: 6, paddingBottom: 4, marginHorizontal: game.wide ? 14 : 4 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
           <Txt f="m" size={size} lines={1}>

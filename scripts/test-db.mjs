@@ -82,7 +82,7 @@ function playBoth(game, n) {
   const room = engine.createRoom(code, ids[0], 'P0', { face: 'cat' }, 'party', game);
   for (let i = 1; i < n; i++) engine.joinRoom(room, ids[i], `P${i}`, { face: 'dog' });
   const rules = RULES[game];
-  const setup = SETUPS[game](room.state, []);
+  const { send: setup } = SETUPS[game](room.state, []);
   refused('start_play', ...seat[ids[1]], setup, false);
   refused('start_play', ...host, {}, false);
   let now = 1_000_000;
