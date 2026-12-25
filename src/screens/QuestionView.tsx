@@ -153,7 +153,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   return (
     <Screen {...bar} style={{ paddingHorizontal: EDGE, paddingTop: 0 }} over={s.phase === 'guess' && <Heat endsAt={s.phaseEndsAt} />}>
       <View style={{ flex: 1, gap: 8 }}>
-        <Enter key={key} y={-28}>
+        <Enter key={`q-${key}`} y={-28}>
           <QuestionFrame text={text} name={isDriver ? undefined : driver.name} />
         </Enter>
         <View style={{ height: bombHeight(across), justifyContent: 'center' }}>
