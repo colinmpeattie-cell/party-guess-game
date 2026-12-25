@@ -1,5 +1,5 @@
 // Online games over Supabase. The database runs the rules (supabase/schema.sql);
-// this file reads the public state, listens for changes, and calls the
+// this file reads this phone's room, listens for changes, and calls the
 // database functions. Any phone can nudge the clock with `tick` once a phase
 // has run out, so the game never depends on one phone staying awake.
 
@@ -16,8 +16,8 @@ import { myPicks } from './store.ts';
 // The live 4cast project. The publishable key is meant to ship inside the app;
 // the database rules in supabase/schema.sql decide what it can do. Set the
 // EXPO_PUBLIC_ variables (e.g. in .env.local) to point at another project.
-const URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://euxvaumebbczupxvutlk.supabase.co';
-const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_Nk_6k4vUGnNwSDpUMI5LzA_3UDwkpL1';
+const URL = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://lorehvyjlzuqlqqflqdc.supabase.co';
+const KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_maUmprbOdRgdcx-nvWzOtw_xkuGi9VE';
 
 export const onlineConfigured = Boolean(URL && KEY);
 
@@ -88,13 +88,13 @@ export async function resumeOnline(): Promise<GameBackend | null> {
 }
 
 export async function createOnline(name: string, avatar: Avatar, mode: Mode): Promise<GameBackend> {
-  const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode });
+  const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode, p_built_in: isKid() });
   await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
   return connect(j);
 }
 
 export async function joinOnline(code: string, name: string, avatar: Avatar): Promise<GameBackend> {
-  const j = await rpc<Joined>('join_room', { p_code: code, p_name: name, p_avatar: avatar });
+  const j = await rpc<Joined>('join_room', { p_code: code, p_name: name, p_avatar: avatar, p_built_in: isKid() });
   await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
   return connect(j);
 }
@@ -163,13 +163,7 @@ async function connect(j: Joined): Promise<GameBackend> {
     }
     loading = true;
     try {
-      const [room, players, questions] = await Promise.all([
-        sb.from('rooms').select('*').eq('code', code).single(),
-        sb.from('players').select('*').eq('room_code', code).order('seat'),
-        sb.from('round_questions').select('*').eq('room_code', code).order('round').order('idx'),
-      ]);
-      if (room.error) throw room.error;
-      const r = room.data;
+      const { room: r, players, questions } = await rpc<{ room: any; players: any[]; questions: any[] }>('room_state', { p_player: playerId, p_token: token });
       state = {
         code,
         hostId: r.host_id,
@@ -180,14 +174,19 @@ async function connect(j: Joined): Promise<GameBackend> {
         phase: r.phase,
         phaseStartedAt: ms(r.phase_started_at),
         phaseEndsAt: ms(r.phase_ends_at),
-        builtIn: r.built_in ?? isKid(),
-        adFree: r.ad_free ?? false,
-        players: (players.data ?? []).map((p) => toPlayer(p, Date.now() + offset)),
-        questions: (questions.data ?? []).map(toQuestion),
+        builtIn: r.built_in,
+        adFree: r.ad_free,
+        players: players.map((p) => toPlayer(p, Date.now() + offset)),
+        questions: questions.map(toQuestion),
       };
       listeners.forEach((l) => l());
     } catch (e) {
       console.warn('refresh failed', e);
+      // The host removed this player, so the room is closed to them. The lobby shows it once they are off the list.
+      if (state && (e as Error).message === 'You are not in this game.') {
+        state = { ...state, players: state.players.filter((p) => p.id !== playerId) };
+        listeners.forEach((l) => l());
+      }
     } finally {
       loading = false;
       if (dirty) {
@@ -199,9 +198,7 @@ async function connect(j: Joined): Promise<GameBackend> {
 
   const channel = sb
     .channel(`room-${code}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: `code=eq.${code}` }, refresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_code=eq.${code}` }, refresh)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'round_questions', filter: `room_code=eq.${code}` }, refresh)
+    .on('broadcast', { event: 'changed' }, refresh)
     .subscribe();
 
   async function loadMyPicks() {
@@ -263,8 +260,8 @@ async function connect(j: Joined): Promise<GameBackend> {
       await rpc('remove_player', { ...auth, p_target: target });
       refresh();
     },
-    async startGame(ids) {
-      await rpc('start_game', { ...auth, p_question_ids: ids });
+    async startGame(ids, adFree) {
+      await rpc('start_game', { ...auth, p_question_ids: ids, p_ad_free: adFree });
       refresh();
     },
     async lockPick(round, idx, choice) {

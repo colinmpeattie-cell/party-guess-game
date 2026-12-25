@@ -3,9 +3,9 @@
 -- It is safe to run again: it drops and recreates the game tables.
 --
 -- The server decides all timing and scoring (design doc: "Server decides").
--- Phones read rooms, players and round_questions, and listen for changes
--- with Supabase Realtime. They change anything only through the functions
--- below. Driver picks and guesses live in private tables until the answer
+-- Phones read their own room with room_state() and get an empty "changed"
+-- message over Supabase Realtime when there is something new. They change
+-- anything only through the functions below. Driver picks and guesses live in private tables until the answer
 -- is revealed.
 --
 -- The rules mirror src/game/engine.ts and src/game/rules.ts; keep them in step.
@@ -27,6 +27,10 @@ create table public.rooms (
   phase text check (phase in ('reveal', 'guess', 'answer', 'leaderboard')),
   phase_started_at timestamptz,
   phase_ends_at timestamptz,
+  -- Only our own decks: no photos and no typed questions. A setting of the room, so it doesn't say who asked for it.
+  built_in boolean not null default false,
+  -- The host has 4cast+ or Host Unlock, so nobody in the room sees ads.
+  ad_free boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -88,30 +92,16 @@ create table public.guesses (
   foreign key (room_code, round, idx) references public.round_questions on delete cascade
 );
 
--- Everyone can read the public game state; nobody can write it directly.
+-- Phones can't read any table. They get their own room from room_state(), which needs
+-- the player's secret token, so nobody can list other rooms' names or questions.
 alter table public.rooms enable row level security;
 alter table public.players enable row level security;
 alter table public.player_secrets enable row level security;
 alter table public.round_questions enable row level security;
 alter table public.picks enable row level security;
 alter table public.guesses enable row level security;
-
--- Explicit grants, in case the project doesn't expose new tables automatically.
 grant usage on schema public to anon, authenticated;
-grant select on public.rooms, public.players, public.round_questions to anon, authenticated;
-revoke all on public.player_secrets, public.picks, public.guesses from anon, authenticated;
-
-create policy "read rooms" on public.rooms for select using (true);
-create policy "read players" on public.players for select using (true);
-create policy "read round questions" on public.round_questions for select using (true);
-
--- Realtime change events for the public tables.
-do $$
-begin
-  begin alter publication supabase_realtime add table public.rooms; exception when others then null; end;
-  begin alter publication supabase_realtime add table public.players; exception when others then null; end;
-  begin alter publication supabase_realtime add table public.round_questions; exception when others then null; end;
-end $$;
+revoke all on public.rooms, public.players, public.player_secrets, public.round_questions, public.picks, public.guesses from anon, authenticated;
 
 -- ── Rule constants ────────────────────────────────────────────────
 create or replace function public._guess_ms(p_round int) returns int
@@ -240,20 +230,20 @@ end $$;
 create or replace function public.server_now() returns bigint
 language sql stable as $$ select (extract(epoch from now()) * 1000)::bigint $$;
 
-create or replace function public.create_room(p_name text, p_avatar jsonb, p_mode text) returns json
+create or replace function public.create_room(p_name text, p_avatar jsonb, p_mode text, p_built_in boolean default false) returns json
 language plpgsql security definer set search_path = public as $$
 declare v_code text; v_id uuid := gen_random_uuid(); v_token text := replace(gen_random_uuid()::text, '-', '');
 begin
   delete from rooms where created_at < now() - interval '1 day';
   v_code := _new_code();
-  insert into rooms (code, host_id, mode) values (v_code, v_id, coalesce(p_mode, 'party'));
+  insert into rooms (code, host_id, mode, built_in) values (v_code, v_id, coalesce(p_mode, 'party'), coalesce(p_built_in, false));
   insert into players (id, room_code, name, avatar, seat, is_host)
     values (v_id, v_code, left(trim(p_name), 16), p_avatar, 0, true);
   insert into player_secrets values (v_id, v_token);
   return json_build_object('code', v_code, 'player_id', v_id, 'token', v_token);
 end $$;
 
-create or replace function public.join_room(p_code text, p_name text, p_avatar jsonb) returns json
+create or replace function public.join_room(p_code text, p_name text, p_avatar jsonb, p_built_in boolean default false) returns json
 language plpgsql security definer set search_path = public as $$
 declare r rooms; v_id uuid := gen_random_uuid(); v_token text := replace(gen_random_uuid()::text, '-', ''); v_seat int;
 begin
@@ -263,18 +253,27 @@ begin
   if (select count(*) from players where room_code = r.code) >= 8 then raise exception 'That room is full.'; end if;
   select coalesce(max(seat), -1) + 1 into v_seat from players where room_code = r.code;
   insert into players (id, room_code, name, avatar, seat) values (v_id, r.code, left(trim(p_name), 16), p_avatar, v_seat);
+  if p_built_in then update rooms set built_in = true where code = r.code; end if;
   insert into player_secrets values (v_id, v_token);
   return json_build_object('code', r.code, 'player_id', v_id, 'token', v_token);
 end $$;
 
 create or replace function public.leave_room(p_player uuid, p_token text) returns void
 language plpgsql security definer set search_path = public as $$
-declare p players;
+declare p players; r rooms; v_next uuid;
 begin
   p := _auth(p_player, p_token);
+  select * into r from rooms where code = p.room_code for update;
+  if r.host_id = p.id then
+    -- The room goes to the next player who is still here, so nobody waits for a host who left.
+    select id into v_next from players
+     where room_code = r.code and id <> p.id and _active(last_seen) order by seat limit 1;
+    if v_next is null then return; end if;
+    update players set is_host = (id = v_next) where room_code = r.code and (id = v_next or is_host);
+    update rooms set host_id = v_next where code = r.code;
+  end if;
   -- Only lobby players are removed; mid-game leavers just stop answering.
-  delete from players where id = p.id and not is_host
-    and (select status from rooms where code = p.room_code) = 'lobby';
+  if r.status = 'lobby' then delete from players where id = p.id; end if;
 end $$;
 
 create or replace function public.remove_player(p_player uuid, p_token text, p_target uuid) returns void
@@ -296,7 +295,7 @@ begin
   update rooms set mode = p_mode where code = p.room_code and status = 'lobby';
 end $$;
 
-create or replace function public.start_game(p_player uuid, p_token text, p_question_ids text[]) returns void
+create or replace function public.start_game(p_player uuid, p_token text, p_question_ids text[], p_ad_free boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
 declare p players; r rooms; v_ids uuid[]; v_n int;
 begin
@@ -311,6 +310,11 @@ begin
   if r.mode = 'duos' and v_n <> 2 then raise exception 'Duos needs exactly 2 players.'; end if;
   if r.mode = 'party' and v_n < 3 then raise exception 'Party needs at least 3 players.'; end if;
   if array_length(p_question_ids, 1) <> 24 then raise exception 'Wrong number of questions.'; end if;
+  -- Our own question ids look like "dogs.adopt:golden,pug,husky,corgi". Anything else is a player's pack, photo or text.
+  if r.built_in and exists (select 1 from unnest(p_question_ids) q where q !~ '^[a-z0-9]+\.[a-zA-Z0-9]+:[a-zA-Z0-9]+(,[a-zA-Z0-9]+){3}$') then
+    raise exception 'This room plays only our own decks.';
+  end if;
+  update rooms set ad_free = coalesce(p_ad_free, false) where code = r.code;
   insert into round_questions (room_code, round, idx, driver_id, question_id)
   select r.code, rd, i, v_ids[1 + ((rd - 1) * 8 + i) % v_n], p_question_ids[(rd - 1) * 8 + i + 1]
     from generate_series(1, 3) rd, generate_series(0, 7) i;
@@ -399,6 +403,37 @@ begin
    where q.room_code = p.room_code and q.driver_id = p.id), '[]'::json);
 end $$;
 
+-- Everything a phone shows about its own room. Unlike _auth, it doesn't count as checking in.
+create or replace function public.room_state(p_player uuid, p_token text) returns json
+language plpgsql stable security definer set search_path = public as $$
+declare v_code text;
+begin
+  select p.room_code into v_code from players p join player_secrets s on s.player_id = p.id
+   where p.id = p_player and s.token = p_token;
+  if not found then raise exception 'You are not in this game.'; end if;
+  return json_build_object(
+    'room', (select row_to_json(r) from rooms r where r.code = v_code),
+    'players', (select coalesce(json_agg(p order by p.seat), '[]'::json) from players p where p.room_code = v_code),
+    'questions', (select coalesce(json_agg(q order by q.round, q.idx), '[]'::json) from round_questions q where q.room_code = v_code));
+end $$;
+
+-- Tells a room's phones to fetch it again. The message is empty, because anyone could listen to it.
+create or replace function public._room_changed() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_row jsonb := to_jsonb(coalesce(new, old));
+begin
+  perform realtime.send('{}'::jsonb, 'changed', 'room-' || coalesce(v_row ->> 'room_code', v_row ->> 'code'), false);
+  return null;
+end $$;
+
+-- Scores and dropped questions change together with the room, so these cover every step. Check-ins (last_seen) stay quiet.
+drop trigger if exists room_changed on public.rooms;
+create trigger room_changed after update on public.rooms for each row execute function public._room_changed();
+drop trigger if exists room_changed on public.players;
+create trigger room_changed after insert or delete on public.players for each row execute function public._room_changed();
+drop trigger if exists room_changed on public.round_questions;
+create trigger room_changed after update of locked, guessed_ids on public.round_questions for each row execute function public._room_changed();
+
 -- Checks a saved seat is still valid before rejoining.
 create or replace function public.rejoin(p_player uuid, p_token text) returns json
 language plpgsql security definer set search_path = public as $$
@@ -439,12 +474,12 @@ end $$;
 -- Only the public API is callable from the app.
 revoke execute on function public._active(timestamptz), public._guess_ms(int), public._mult(int), public._points(numeric, int, int), public._ms(timestamptz),
   public._auth(uuid, text), public._set_phase(text, text, text, int), public._begin_selection(text, int),
-  public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._new_code()
+  public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._new_code(), public._room_changed()
   from public, anon, authenticated;
-grant execute on function public.server_now(), public.create_room(text, jsonb, text), public.join_room(text, text, jsonb),
-  public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[]),
+grant execute on function public.server_now(), public.create_room(text, jsonb, text, boolean), public.join_room(text, text, jsonb, boolean),
+  public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
   public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
+  public.room_state(uuid, text), public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;
 
 -- ── Custom photo decks (4cast+) ──────────────────────────────────────────
