@@ -58,7 +58,8 @@
     "web": "expo start --web",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "release-check": "node --experimental-strip-types scripts/release-check.mjs"
   },
   "private": true
 }
