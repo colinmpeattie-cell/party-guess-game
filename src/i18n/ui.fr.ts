@@ -440,7 +440,7 @@ export const UI_FR: Record<string, string> = {
   "Nope, she picked the corgi": "Non, elle a choisi le corgi",
   "Counting games": "Compter les parties",
   "To see where people stop playing, we count the days a phone opened 4cast and how many games it started and finished, with a random ID. We don’t save names or answers with it, and we delete it after a year. We don’t count players under 13, or phones set to a time zone in Europe.": "Pour voir où les gens arrêtent de jouer, nous comptons les jours où un téléphone a ouvert 4cast et combien de parties il a commencées et finies, avec un identifiant aléatoire. Nous n’y ajoutons ni noms ni réponses, et nous effaçons tout au bout d’un an. Nous ne comptons pas les moins de 13 ans ni les téléphones réglés sur un fuseau horaire d’Europe.",
-  "Daily 10": "Les 10 du jour",
+  "Daily 10": "10 du jour",
   "1-day streak": "1 jour de suite",
   "{n}-day streak": "{n} jours de suite",
   "{streak}. Keep it going!": "{streak}. Continue !",
@@ -468,7 +468,7 @@ export const UI_FR: Record<string, string> = {
   "Practice again": "S’entraîner encore",
   "day in a row": "jour de suite",
   "days in a row": "jours de suite",
-  "7 in a row earns a saved day, for when you miss one": "7 de suite donnent un jour de réserve, si tu en rates un",
+  "Play 7 in a row to earn a saved day": "Joue 7 jours de suite pour gagner un jour de réserve",
   "1 saved day, for when you miss one": "1 jour de réserve, si tu en rates un",
   "{n} saved days, for when you miss some": "{n} jours de réserve, si tu en rates",
   "You got {n} of 10 today": "Tu as eu {n} sur 10 aujourd’hui",
@@ -482,4 +482,5 @@ export const UI_FR: Record<string, string> = {
   "The daily game": "Le jeu du jour",
   "Your 10 answers go to our server with a random ID and no name. Other players only see totals. After 30 days we delete your answers and keep only the totals.": "Tes 10 réponses sont envoyées à notre serveur avec un identifiant aléatoire et sans nom. Les autres joueurs ne voient que des totaux. Après 30 jours, nous supprimons tes réponses et ne gardons que les totaux.",
   "Try again": "Réessayer",
+  "A saved day kept your streak going": "Un jour de réserve a sauvé ta série",
 };

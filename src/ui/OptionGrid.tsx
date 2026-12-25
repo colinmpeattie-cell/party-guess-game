@@ -52,6 +52,7 @@ export function OptionGrid({
                 onPress={() => selected !== i && onPick(i)}
                 disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: selected === i, disabled }}>
                 {({ pressed }) => (
+                  <>
                   <Lift picked={selected === i} aside={right ? !right.includes(i) : !!dimOthers && selected !== i} pressed={pressed}>
                     <OptionCard art={o} size={w} height={h} picked={selected === i} />
                     {(selected === i || right?.includes(i)) && (
@@ -59,14 +60,15 @@ export function OptionGrid({
                         <Badge name={right && !right.includes(i) ? 'cross' : 'tick'} size={44} />
                       </Enter>
                     )}
-                    {notes && (
-                      <Enter y={-20} style={{ position: 'absolute', top: 0, left: 0, backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 2 }}>
-                        <Txt f="m" size={24} c={C.surface}>
-                          {notes[i]}
-                        </Txt>
-                      </Enter>
-                    )}
                   </Lift>
+                  {notes && (
+                    <Enter y={-20} style={{ position: 'absolute', top: 0, left: 0, backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 2 }}>
+                      <Txt f="m" size={24} c={C.surface}>
+                        {notes[i]}
+                      </Txt>
+                    </Enter>
+                  )}
+                  </>
                 )}
               </Pressable>
             </Enter>

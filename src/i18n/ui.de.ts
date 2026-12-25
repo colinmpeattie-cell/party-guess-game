@@ -440,7 +440,7 @@ export const UI_DE: Record<string, string> = {
   "Nope, she picked the corgi": "Nein, sie hat den Corgi gewählt",
   "Counting games": "Spiele zählen",
   "To see where people stop playing, we count the days a phone opened 4cast and how many games it started and finished, with a random ID. We don’t save names or answers with it, and we delete it after a year. We don’t count players under 13, or phones set to a time zone in Europe.": "Um zu sehen, wo Leute aufhören zu spielen, zählen wir mit einer zufälligen ID die Tage, an denen ein Handy 4cast geöffnet hat, und wie viele Spiele es begonnen und beendet hat. Namen und Antworten speichern wir dabei nicht, und nach einem Jahr löschen wir alles. Spieler unter 13 und Handys mit einer Zeitzone in Europa zählen wir nicht.",
-  "Daily 10": "Die 10 des Tages",
+  "Daily 10": "Tages-10",
   "1-day streak": "1 Tag in Folge",
   "{n}-day streak": "{n} Tage in Folge",
   "{streak}. Keep it going!": "{streak}. Weiter so!",
@@ -468,7 +468,7 @@ export const UI_DE: Record<string, string> = {
   "Practice again": "Nochmal üben",
   "day in a row": "Tag in Folge",
   "days in a row": "Tage in Folge",
-  "7 in a row earns a saved day, for when you miss one": "7 in Folge bringen einen Reservetag, falls du mal fehlst",
+  "Play 7 in a row to earn a saved day": "Spiel 7 Tage in Folge für einen Reservetag",
   "1 saved day, for when you miss one": "1 Reservetag, falls du mal fehlst",
   "{n} saved days, for when you miss some": "{n} Reservetage, falls du mal fehlst",
   "You got {n} of 10 today": "Heute hattest du {n} von 10 richtig",
@@ -482,4 +482,5 @@ export const UI_DE: Record<string, string> = {
   "The daily game": "Das Tagesspiel",
   "Your 10 answers go to our server with a random ID and no name. Other players only see totals. After 30 days we delete your answers and keep only the totals.": "Deine 10 Antworten gehen mit einer zufälligen ID und ohne Namen an unseren Server. Andere Spieler sehen nur Summen. Nach 30 Tagen löschen wir deine Antworten und behalten nur die Summen.",
   "Try again": "Nochmal versuchen",
+  "A saved day kept your streak going": "Ein Reservetag hat deine Serie gerettet",
 };

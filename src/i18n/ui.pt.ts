@@ -468,7 +468,7 @@ export const UI_PT: Record<string, string> = {
   "Practice again": "Treinar de novo",
   "day in a row": "dia seguido",
   "days in a row": "dias seguidos",
-  "7 in a row earns a saved day, for when you miss one": "7 seguidos valem um dia guardado, para quando você faltar",
+  "Play 7 in a row to earn a saved day": "Jogue 7 seguidos e ganhe um dia guardado",
   "1 saved day, for when you miss one": "1 dia guardado, para quando você faltar",
   "{n} saved days, for when you miss some": "{n} dias guardados, para quando você faltar",
   "You got {n} of 10 today": "Hoje você acertou {n} de 10",
@@ -482,4 +482,5 @@ export const UI_PT: Record<string, string> = {
   "The daily game": "O jogo do dia",
   "Your 10 answers go to our server with a random ID and no name. Other players only see totals. After 30 days we delete your answers and keep only the totals.": "Suas 10 respostas vão para o nosso servidor com um identificador aleatório e sem nome. Os outros jogadores só veem os totais. Depois de 30 dias, apagamos suas respostas e guardamos só os totais.",
   "Try again": "Tentar de novo",
+  "A saved day kept your streak going": "Um dia guardado salvou sua sequência",
 };

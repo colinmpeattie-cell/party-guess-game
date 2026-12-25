@@ -41,7 +41,8 @@ export const SAVE_EVERY = 7;
 export const MAX_SAVES = 2;
 
 const dayNumber = (day: string) => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
-const missedBefore = (s: Streak, day: string) => (s.last ? Math.max(0, dayNumber(day) - dayNumber(s.last) - 1) : 0);
+/** How many days were missed between the last one played and `day`. */
+export const missedBefore = (s: Streak, day: string) => (s.last ? Math.max(0, dayNumber(day) - dayNumber(s.last) - 1) : 0);
 
 /** The streak as it stands on `day`: 0 days once more were missed than were saved. */
 export const streakOn = (s: Streak, day: string): Streak => (s.count && missedBefore(s, day) > s.saves ? NO_STREAK : s);

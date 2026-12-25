@@ -3,9 +3,10 @@ import { AppState, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { t } from '../i18n/index.ts';
 import { getQuestion } from '../game/content.ts';
-import { DAILY, SAVE_EVERY, percents, streakOn, weekFilled, type DailyGame } from '../game/daily.ts';
+import { DAILY, SAVE_EVERY, missedBefore, percents, streakOn, weekFilled, type DailyGame, type Streak } from '../game/daily.ts';
 import { PRACTICE, finishDay, guess, openDaily, pick, practiceAgain, useDaily, type Progress } from '../backend/daily.ts';
-import { feel, type Moment } from '../fx/feedback.ts';
+import { STEPS, feel, loadSounds, step, type Moment } from '../fx/feedback.ts';
+import { setMusic } from '../fx/music.ts';
 import { Badge, Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Confetti } from '../ui/Confetti.tsx';
@@ -17,9 +18,9 @@ import { Plate } from '../ui/Plate.tsx';
 import { Question } from '../ui/Question.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { SharePicture } from '../ui/ShareCard.tsx';
-import { Txt } from '../ui/Txt.tsx';
+import { Txt, widthOf } from '../ui/Txt.tsx';
 import { Enter, POP, useAfter, useCountUp } from '../ui/motion.tsx';
-import { C, GUTTER } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 /** Yesterday's crowd first, then today's own answers, then the streak. Every step is saved, so it can be left and picked up again. */
 export default function Daily() {
@@ -37,6 +38,11 @@ export default function Daily() {
     setError('');
     open();
   };
+  useEffect(() => {
+    loadSounds(['flip', 'pick', 'score1', 'score2', 'score3', 'perfect', 'done', 'week', 'saved', ...STEPS]);
+    setMusic('think');
+    return () => setMusic('home');
+  }, []);
   // Left open overnight: the new day's questions come up when they return to the app.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
@@ -79,12 +85,16 @@ export default function Daily() {
 
 function Hello({ p, game, onStart }: { p: Progress; game: DailyGame; onStart: () => void }) {
   const { count, saves } = streakOn(p.streak, game.day);
+  const { width } = useWindowDimensions();
+  const title = t('Daily 10');
+  // Block letters are drawn 1.2 times as large as the size asked for.
+  const size = Math.min(76, (Math.min(width, MAX_W) - 2 * GUTTER) / (widthOf(title) * 1.2));
   const steps = game.last ? [t('Guess what most people picked yesterday'), t('Answer today’s 10 questions')] : [t('Answer today’s 10 questions'), t('Come back tomorrow to guess what most people picked')];
   return (
     <Screen back style={{ justifyContent: 'space-evenly' }}>
       <Enter y={-40}>
-        <Txt f="l" size={76} lines={1}>
-          {t('Daily 10')}
+        <Txt f="l" size={size} lines={1}>
+          {title}
         </Txt>
         {game.last && !PRACTICE && <Txt>{t('{n} people played yesterday', { n: game.last.people.toLocaleString() })}</Txt>}
         {PRACTICE && <Txt>{t('Practice version. Yesterday’s answers are made up.')}</Txt>}
@@ -130,9 +140,12 @@ function Guess({ p, game, onDone }: { p: Progress; game: DailyGame; onDone: () =
   const answered = mine !== undefined;
   const counts = last.counts?.[i];
   const own = p.mine?.day === last.day ? p.mine.picks[i] : undefined;
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(later.current), []);
   const choose = (choice: number) => {
     if (answered) return;
-    feel(last.top[i]!.includes(choice) ? 'correct' : 'wrong');
+    feel('flip');
+    later.current = setTimeout(() => feel(last.top[i]!.includes(choice) ? 'correct' : 'wrong'), 150);
     guess(game, choice);
   };
   const next = () => {
@@ -141,7 +154,7 @@ function Guess({ p, game, onDone }: { p: Progress; game: DailyGame; onDone: () =
     setI(i + 1);
   };
   return (
-    <Screen back title={t('Yesterday')} right={`${i + 1}/${DAILY}`} style={{ paddingHorizontal: 0, paddingTop: 0 }}>
+    <Screen back title={t('Yesterday')} right={`${i + 1}/${DAILY}`} style={{ paddingHorizontal: 0, paddingTop: 6 }}>
       <View style={{ flex: 1, gap: 8 }}>
         <Heading>{t('What did most people pick?')}</Heading>
         <Enter key={i} y={-28}>
@@ -163,13 +176,16 @@ function Guess({ p, game, onDone }: { p: Progress; game: DailyGame; onDone: () =
   );
 }
 
+/** How long after each other the squares of a score come in. */
+const MARK_MS = 150;
+
 /** Ten squares, a tick or a cross in each. */
 function Marks({ marks, size, delay }: { marks: readonly boolean[]; size: number; delay?: number }) {
   const one = (ok: boolean, i: number) => <Badge key={i} name={ok ? 'tick' : 'cross'} size={size} />;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: size * 0.18, width: size * 5.72 + 1, alignSelf: 'center' }}>
       {marks.map((ok, i) => (delay === undefined ? one(ok, i) : (
-        <Enter key={i} delay={delay + i * 70} scale={0.2} spring={POP}>
+        <Enter key={i} delay={delay + i * MARK_MS} scale={0.2} spring={POP}>
           {one(ok, i)}
         </Enter>
       )))}
@@ -182,10 +198,21 @@ const verdict = (right: number) =>
 
 function Score({ p, onNext }: { p: Progress; onNext: () => void }) {
   const right = p.marks.filter(Boolean).length;
-  const lands = DAILY * 70 + 500;
+  const lands = DAILY * MARK_MS + 500;
   const landed = useAfter(lands);
   const n = useCountUp(0, right, 300, lands - 300);
-  const moment: Moment = right === DAILY ? 'win' : right >= 7 ? 'allRight' : 'some';
+  const moment: Moment = right === DAILY ? 'perfect' : right >= 7 ? 'score3' : right >= 4 ? 'score2' : 'score1';
+  // Each right square is a note higher.
+  const all = p.marks;
+  useEffect(() => {
+    let n = 0;
+    const ids = all.flatMap((ok, i) => {
+      if (!ok) return [];
+      const note = step(++n);
+      return [setTimeout(() => feel(note), 300 + i * MARK_MS)];
+    });
+    return () => ids.forEach(clearTimeout);
+  }, [all]);
   useEffect(() => {
     if (landed) feel(moment);
   }, [landed, moment]);
@@ -193,7 +220,8 @@ function Score({ p, onNext }: { p: Progress; onNext: () => void }) {
     <Screen title={t('Yesterday')} style={{ justifyContent: 'space-evenly' }}>
       <View style={{ alignItems: 'center' }}>
         {landed && right >= 7 && <Confetti rx={190} ry={170} />}
-        <Txt f="l" size={130} center lines={1}>
+        {/* The slash hangs below the numbers. */}
+        <Txt f="l" size={130} center lines={1} style={{ paddingBottom: 22 }}>
           {`${n}/${DAILY}`}
         </Txt>
         <View style={{ height: 48 }}>
@@ -223,7 +251,7 @@ function Answer({ p, game, onDone }: { p: Progress; game: DailyGame; onDone: () 
   const q = getQuestion(game.questions[i]!);
   const choose = (choice: number) => {
     if (chosen !== null) return;
-    feel('lock');
+    feel('pick');
     setChosen(choice);
     pick(choice);
     timer.current = setTimeout(() => {
@@ -233,7 +261,7 @@ function Answer({ p, game, onDone }: { p: Progress; game: DailyGame; onDone: () 
     }, PICKED_MS);
   };
   return (
-    <Screen back title={t('Today')} right={`${i + 1}/${DAILY}`} style={{ paddingHorizontal: 0, paddingTop: 0 }}>
+    <Screen back title={t('Today')} right={`${i + 1}/${DAILY}`} style={{ paddingHorizontal: 0, paddingTop: 6 }}>
       <View style={{ flex: 1, gap: 8 }}>
         <Heading>{t('What do you pick?')}</Heading>
         <Enter key={i} y={-28}>
@@ -252,6 +280,7 @@ function Done({ p, game, reopen }: { p: Progress; game: DailyGame; reopen: () =>
   const sending = useRef(false);
   // Only a day finished just now gets the fanfare, not one looked at again.
   const [fresh] = useState(!p.sent);
+  const [before] = useState(p.streak);
   const send = () => {
     if (sending.current) return;
     sending.current = true;
@@ -288,19 +317,26 @@ function Done({ p, game, reopen }: { p: Progress; game: DailyGame; reopen: () =>
         )}
       </Screen>
     );
-  return <Finished p={p} game={game} fresh={fresh} reopen={reopen} />;
+  return <Finished p={p} game={game} before={fresh ? before : null} reopen={reopen} />;
 }
 
-function Finished({ p, game, fresh, reopen }: { p: Progress; game: DailyGame; fresh: boolean; reopen: () => void }) {
+/** When the streak goes up, after the sound of finishing. */
+const STREAK_AT = 1500;
+
+function Finished({ p, game, before, reopen }: { p: Progress; game: DailyGame; /** The streak until now, if today was finished just now. */ before: Streak | null; reopen: () => void }) {
   const { height } = useWindowDimensions();
   const { count, saves } = p.streak;
-  const n = useCountUp(fresh ? count - 1 : count, count, 500, 300);
-  const earned = count % SAVE_EVERY === 0;
+  const n = useCountUp(before ? count - 1 : count, count, STREAK_AT, 300);
+  // Days were missed, and saved days covered them.
+  const rescued = !!before && count > 1 && missedBefore(before, p.day) > 0;
+  const moment: Moment | null = !before || count < 2 ? null : rescued ? 'saved' : count % SAVE_EVERY === 0 ? 'week' : 'streak';
+  const fresh = !!before;
   useEffect(() => {
-    if (!fresh || count < 2) return;
-    const id = setTimeout(() => feel(earned ? 'unlock' : 'streak'), 500);
+    if (!fresh) return;
+    feel('done');
+    const id = setTimeout(() => moment && feel(moment), STREAK_AT);
     return () => clearTimeout(id);
-  }, [fresh, count, earned]);
+  }, [fresh, moment]);
   const right = p.marks.filter(Boolean).length;
   const hours = Math.ceil(game.left / 3600);
   const big = height < 700 ? 110 : 150;
@@ -329,7 +365,7 @@ function Finished({ p, game, fresh, reopen }: { p: Progress; game: DailyGame; fr
           <Week filled={weekFilled(count)} today size={28} />
         </Enter>
         <Txt size={16} center>
-          {saves === 0 ? t('7 in a row earns a saved day, for when you miss one') : saves === 1 ? t('1 saved day, for when you miss one') : t('{n} saved days, for when you miss some', { n: saves })}
+          {rescued ? t('A saved day kept your streak going') : saves === 0 ? t('Play 7 in a row to earn a saved day') : saves === 1 ? t('1 saved day, for when you miss one') : t('{n} saved days, for when you miss some', { n: saves })}
         </Txt>
       </View>
       <Enter delay={800} y={60}>
@@ -359,7 +395,7 @@ function DailyShare({ p, width }: { p: Progress; width: number }) {
         </Txt>
       </View>
       <View style={{ alignItems: 'center' }}>
-        <Txt f="l" size={118 * u} center>
+        <Txt f="l" size={118 * u} center style={{ paddingBottom: 20 * u }}>
           {`${right}/${DAILY}`}
         </Txt>
         <Txt f="m" size={30 * u} center>
