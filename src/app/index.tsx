@@ -1,6 +1,6 @@
 import { t, useLang } from '../i18n/index.ts';
-import { RELATIONS } from '../i18n/relations.ts';
-import { useCallback, useEffect, useState } from 'react';
+import { RELATIONS, wordsFor } from '../i18n/relations.ts';
+import { useMemo, useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { howSeen, loadProfile, setGame } from '../backend/store.ts';
@@ -76,7 +76,7 @@ export default function Home() {
         </Tap>
       </View>
 
-      <RelationTagline />
+      <RelationTagline kid={kid} />
 
       <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 14 }}>
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
@@ -98,8 +98,10 @@ export default function Home() {
 }
 
 /** "How well do you really know your ___?" as big as fits, with the last word always changing. */
-function RelationTagline() {
-  const { lead, words, end } = RELATIONS[useLang()];
+function RelationTagline({ kid }: { kid: boolean }) {
+  const lang = useLang();
+  const { lead, end } = RELATIONS[lang];
+  const words = useMemo(() => wordsFor(lang, kid), [lang, kid]);
   const [i, setI] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const fade = useState(() => new Animated.Value(1))[0];
