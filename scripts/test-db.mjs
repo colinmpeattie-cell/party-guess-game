@@ -89,6 +89,8 @@ function playBoth(game, n) {
   let now = 1_000_000;
   play.startPlay(rules, room, ids[0], setup, now);
   rpc('start_play', ...host, setup, false);
+  // What a game draws at random when it starts is only the database's to know, so the other side takes it over.
+  if (room.hidden) room.hidden = JSON.parse(psql(`select public._hidden('${code}')`));
 
   const compare = () => {
     const db = rpc('room_state', ...host);

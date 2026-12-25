@@ -94,6 +94,10 @@
       ],
       "expo-sharing",
       [
+        "expo-sensors",
+        { "motionPermission": "Turns the number the right way up while the phone is on your forehead." }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Pick photos for your own 4cast decks.",
