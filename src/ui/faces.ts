@@ -49,7 +49,7 @@ export const iconKey = (face: string | undefined): string => {
 
 /** The colors a person can have. A saved look stores places in these lists, so only ever add to the end. */
 export const SKIN = ['#F6CFB4', '#EBBB97', '#DCA47A', '#CB8C5E', '#B67749', '#9C6139', '#834E2D', '#6A3D24', '#53301D', '#3F2417'];
-export const HAIR = ['#231F20', '#43291C', '#7A4A2A', '#C98F45', '#EBC766', '#CF5F24', '#B9BDC6', '#FF6FA8', '#2F8FE8', '#3FAE5A'];
+export const HAIR = ['#231F20', '#43291C', '#7A4A2A', '#C98F45', '#EBC766', '#CF5F24', '#B9BDC6', '#FF6FA8', '#2F8FE8', '#3FAE5A', '#A4703C'];
 export const EYES = ['#4A2A16', '#8A5423', '#A9822E', '#3F9247', '#2F7FD8', '#7C8797'];
 export const SHIRTS = ['#FFCF26', '#FF86B4', '#4FC3FF', '#9BDD45', '#FF8A3D', '#E5484D', '#1558F0', '#0FA08C', '#FFFFFF', '#2A2F45'];
 /** Hairstyles, with their names in English. */

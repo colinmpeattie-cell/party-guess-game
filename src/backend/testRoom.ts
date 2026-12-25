@@ -10,7 +10,7 @@ import { isKid } from './age.ts';
 import type { GameBackend } from './types.ts';
 
 const PLAYERS: { name: string; avatar: Avatar }[] = [
-  { name: 'Rita', avatar: { emoji: 'R', face: 'p:w:wavy:3:0:0:1:0', color: '#FF86B4' } },
+  { name: 'Hanna', avatar: { emoji: 'H', face: 'p:w:wavy:1:10:3:1:0', color: '#FF86B4' } },
   { name: 'Bobby', avatar: { emoji: 'B', face: 'robot', color: '#4FC3FF' } },
   { name: 'Marcus', avatar: { emoji: 'M', face: 'p:m:fade:5:0:0:2:1', color: '#FFCF26' } },
   { name: 'June', avatar: { emoji: 'J', face: 'bunny', color: '#9BDD45' } },
