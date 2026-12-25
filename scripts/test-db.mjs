@@ -10,6 +10,7 @@ import * as engine from '../src/game/engine.ts';
 import * as play from '../src/game/play.ts';
 import { RULES } from '../src/games/rules.ts';
 import { SETUPS } from '../src/games/setups.ts';
+import { keyOf } from '../src/games/sameword/rules.ts';
 import { roomGames, asksQuestions } from '../src/games/list.ts';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -65,6 +66,7 @@ try {
   assert.ok(games.length, `no such game: ${wanted}`);
   for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
   if (games.includes('thisorthat')) leaving();
+  if (games.includes('sameword')) words();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -158,4 +160,44 @@ function leaving() {
   assert.equal(room.host_id, second[0]);
   assert.equal(players.find((p) => p.id === second[0]).score, 1000);
   console.log('leaving mid-game: nobody is waited for');
+}
+
+/** Say the Same Word: both sides agree on what is the same word, a partner who leaves isn't waited for, and words can be reported. */
+function words() {
+  for (const w of ['Ski trip', 'ski-trips', 'CAFÉ', 'Straße', 's', 'Beach!', 'I’m', 'Ñandú', 'ÇA VA', '?!', '😀', 'sk8s', 'L\u200bA', 'Ελλάδα', 'ЗИМА'])
+    assert.equal(psql(`select public._sameword_key(${lit(w)})`), keyOf(w), w);
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 4; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [a, b, c, d] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...a).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...a, 'sameword');
+  // The first round is 2 with 3 and 1 with 4.
+  rpc('start_play', ...a, { turn: 0 }, false);
+  skip();
+  assert.equal(rpc('report_words', b[0], seats[0].player_id, 'hateful'), false, 'nothing typed yet');
+  refused('make_move', ...b, '1:1:type', json('?!'));
+  refused('make_move', ...b, '1:1:type', json('x'.repeat(25)));
+  refused('make_move', ...b, '1:1:type', json({ word: 'x' }));
+  rpc('make_move', ...b, '1:1:type', json('Beach'));
+  rpc('make_move', ...c, '1:1:type', json('Snow'));
+  rpc('make_move', ...a, '1:1:type', json('Pizza'));
+  assert.equal(room().phase, 'type');
+  rpc('leave_room', ...d);
+  assert.equal(room().phase, 'show');
+  assert.doesNotMatch(JSON.stringify(rpc('room_state', ...a)), /Beach|Snow/);
+  assert.match(JSON.stringify(rpc('room_state', ...b)), /Beach.*Snow|Snow.*Beach/);
+  skip();
+  assert.deepEqual([...room().movers].sort(), [b[0], c[0]].sort());
+  refused('make_move', ...b, '1:2:type', json('snows'));
+  assert.equal(rpc('report_words', b[0], seats[0].player_id, 'hateful'), true);
+  assert.equal(psql(`select question from public.deck_reports where deck_id like 'w-%'`), 'Beach');
+  rpc('leave_room', ...c);
+  rpc('make_move', ...b, '1:2:type', json('winter'));
+  skip();
+  assert.equal(room().phase, 'answer');
+  console.log('words: matched alike, partners who leave and reports work');
 }
