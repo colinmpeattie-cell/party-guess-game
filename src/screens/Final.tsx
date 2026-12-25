@@ -90,6 +90,12 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
   const duoTitle = other && (winners.length > 1 ? t('Tied on points!') : t('{name} knows {other} better', { name: winner.name, other: (winner.id === me.id ? other : me).name }));
   const headline = small ? 44 : 52;
 
+  const tease = asked && !other && (
+    <Txt size={16} center>
+      {knower ? t('{name} got you right {pct}% of the time. Can anyone beat that?', { name: knower.player.name, pct: knower.pct }) : t('Nobody has figured you out yet. Who will?')}
+    </Txt>
+  );
+
   return (
     <Screen
       scroll
@@ -97,11 +103,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
       style={{ gap: 12, paddingTop: 12 }}
       footer={
         <>
-          {asked && !other && (
-            <Txt size={16} center>
-              {knower ? t('{name} got you right {pct}% of the time. Can anyone beat that?', { name: knower.player.name, pct: knower.pct }) : t('Nobody has figured you out yet. Who will?')}
-            </Txt>
-          )}
+          {!small && tease}
           {isHost ? (
             <Button title={t('Play again')} onPress={again} busy={busy} />
           ) : (
@@ -109,8 +111,11 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
               {t('Stay here if the host starts another game.')}
             </Txt>
           )}
-          <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} />
-          <Button title={t('Back to home')} kind="ghost" onPress={home} />
+          {/* Side by side on a short phone, so the podium has room. */}
+          <View style={small ? { flexDirection: 'row', gap: 8 } : { gap: 8 }}>
+            <ShareButton s={s} meId={game.playerId} onOpen={() => setShared(true)} small={small} style={small ? { flex: 1 } : undefined} />
+            <Button title={t('Back to home')} kind="ghost" onPress={home} style={small ? { flex: 1 } : undefined} />
+          </View>
         </>
       }
     >
@@ -143,6 +148,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
             </Enter>
           </View>
           <Podium top={ranked.slice(0, 3)} height={Math.min(height * 0.42, 360)} />
+          {small && landed && tease}
           {ranked.length > 3 && (
             <Enter delay={WINNER_AT + 450} y={120}>
               <Leaderboard players={ranked.slice(3)} meId={game.playerId} animate={false} showCallout={false} />

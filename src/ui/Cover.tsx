@@ -64,9 +64,11 @@ export function Cover({
   // A long name goes on two lines instead of shrinking until it can't be read.
   const max = Math.min(22, Math.max(16, width * 0.18));
   const one = labelSize(title, width - 4, max);
-  const longest = Math.max(...title.split(' ').map((w) => w.length));
+  // The longer line of the most even split.
+  const words = title.split(' ');
+  const longest = Math.min(...words.map((_, i) => Math.max(words.slice(0, i + 1).join(' ').length, words.slice(i + 1).join(' ').length)));
   const two = one < max * 0.86 && title.includes(' ');
-  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.5)) : one;
+  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.49)) : one;
   const card = (
     <Tap
       onPress={onPress}
