@@ -308,7 +308,7 @@ function Runners({ s, r, side, me, width }: { s: RoomState; r: PairResult; side:
       <Landed at={here.map((p) => RUN_AT + all.indexOf(p) * RUN_GAP)} />
       <View style={{ position: 'absolute', left: 8, top: 8, width: size * 4 + 32, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {here.map((p) => (
-          <Runner key={p.id} p={p} order={all.indexOf(p)} from={side ? -1 : 1} size={size} me={p.id === me} right={!!r.points[p.id]} />
+          <Runner key={p.id} p={p} order={all.indexOf(p)} from={side ? -1 : 1} size={size} me={p.id === me} right={r.guesses[p.id] === onFirst(r)} />
         ))}
       </View>
     </>
