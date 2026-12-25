@@ -10,6 +10,7 @@ import { GRACE_MS } from '../game/rules.ts';
 import type { GameBackend } from './types.ts';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { isKid } from './age.ts';
 import { myPicks } from './store.ts';
 
 // The live 4cast project. The publishable key is meant to ship inside the app;
@@ -173,6 +174,8 @@ async function connect(j: Joined): Promise<GameBackend> {
         phase: r.phase,
         phaseStartedAt: ms(r.phase_started_at),
         phaseEndsAt: ms(r.phase_ends_at),
+        builtIn: r.built_in ?? isKid(),
+        adFree: r.ad_free ?? false,
         players: (players.data ?? []).map((p) => toPlayer(p, Date.now() + offset)),
         questions: (questions.data ?? []).map(toQuestion),
       };

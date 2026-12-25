@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KID_NAMES, isBirthYear, under13 } from '../src/game/kids.ts';
+import { KID_DECKS, ownPackDeck, pickGameQuestions, registerDecks, unregisterDeck } from '../src/game/content.ts';
 import { DECKS } from '../src/game/decks.ts';
 import { isBlocked } from '../src/game/blocked.ts';
 
@@ -23,10 +24,24 @@ test('kid names fit the name box, are all different and pass the word filter', (
   }
 });
 
-test('no deck offers alcohol', () => {
+test('kids never see alcohol', () => {
   const alcohol = /\b(wine|beer|vodka|whiskey|tequila|rum|gin|cocktail|martini|margarita|mojito|champagne|sangria|seltzer|spritz|oktoberfest|hangover|hungover|drunk)\b/i;
-  for (const d of DECKS) {
+  for (const d of KID_DECKS) {
+    assert.ok(d.items.length >= 4);
     for (const [id, label, subject] of d.items) assert.doesNotMatch(`${id} ${label} ${subject}`.replace(/root beer/gi, ''), alcohol);
     for (const p of d.prompts) assert.doesNotMatch(`${p.id} ${p.pick} ${p.guess}`, alcohol);
   }
+});
+
+test('rooms with a kid get only our own questions, in the form the server checks', () => {
+  registerDecks([ownPackDeck('m-kidtest1', 'Mine', ['dogs/pug', 'dogs/husky', 'dogs/corgi', 'dogs/beagle'], ['Who snores?'])]);
+  for (const d of DECKS) for (const x of [...d.items.map((i) => i[0]), ...d.prompts.map((q) => q.id)]) assert.match(x, /^[a-zA-Z0-9]+$/);
+  for (let i = 0; i < 40; i++) {
+    for (const id of pickGameQuestions(['m-kidtest1', 'Date night', 'Drinks', 'Holidays'], [], 8, true, true)) {
+      assert.match(id, /^[a-z0-9]+\.\w+:\w+(,\w+){3}$/);
+      assert.doesNotMatch(id, /\b(beer|wine|oktoberfest|hangover|hungover)\b/);
+      assert.ok(!id.startsWith('datenight'));
+    }
+  }
+  unregisterDeck('m-kidtest1');
 });

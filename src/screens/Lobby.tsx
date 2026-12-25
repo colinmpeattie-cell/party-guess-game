@@ -10,9 +10,8 @@ import { startError } from '../game/engine.ts';
 import { customDecks, pickGameQuestions, questionsAvailable } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { QUESTIONS_PER_ROUND } from '../game/rules.ts';
-import { useAge } from '../backend/age.ts';
 import { useCategories } from '../backend/categories.ts';
-import { canWriteQuestions, useOwnership } from '../backend/purchases.ts';
+import { adFree, canWriteQuestions, useOwnership } from '../backend/purchases.ts';
 import { loadRecent, rememberQuestions, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
@@ -31,9 +30,9 @@ import { Enter, POP } from '../ui/motion.tsx';
 export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const isHost = s.hostId === game.playerId;
   const [busy, setBusy] = useState(false);
-  const builtIn = useAge() === 'kid';
-  const { playing } = useCategories(builtIn);
-  const canWrite = canWriteQuestions(useOwnership());
+  const { playing } = useCategories(s.builtIn);
+  const owned = useOwnership();
+  const canWrite = canWriteQuestions(owned);
   const { width } = useWindowDimensions();
   const coverW = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 4);
   const missing = GAME_CATEGORIES - playing.length;
@@ -45,8 +44,8 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
   const start = async () => {
     setBusy(true);
     try {
-      const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite);
-      await game.startGame(ids);
+      const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite, s.builtIn);
+      await game.startGame(ids, adFree(owned));
       rememberQuestions(ids);
     } catch (e: any) {
       Alert.alert(t('Could not start'), t(e.message ?? String(e)));
@@ -161,6 +160,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               })}
             </Tap>
           )}
+          {s.builtIn && <Txt c={C.dim}>{t('This room plays only our own decks.')}</Txt>}
           {!missing && short && <Txt c={C.dim}>{t('A few questions from other decks will top up the game.')}</Txt>}
         </View>
       )}

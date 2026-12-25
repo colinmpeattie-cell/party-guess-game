@@ -6,6 +6,7 @@
 import * as engine from '../game/engine.ts';
 import type { Avatar, Mode } from '../game/types.ts';
 import { guessMs } from '../game/rules.ts';
+import { isKid } from './age.ts';
 import type { GameBackend } from './types.ts';
 
 const PLAYERS: { name: string; avatar: Avatar }[] = [
@@ -26,6 +27,8 @@ export const TESTING = process.env.EXPO_PUBLIC_TEST_ROOM === '1';
 export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: number): GameBackend {
   const me = 'me';
   const room = engine.createRoom('TEST', me, name, avatar, mode);
+
+  room.state.builtIn = isKid();
 
   const listeners = new Set<() => void>();
   let snapshot = engine.cloneState(room.state);
@@ -106,7 +109,10 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
     now: () => Date.now(),
     setMode: (m) => act(() => engine.setMode(room, me, m)),
     removePlayer: (id) => act(() => engine.removePlayer(room, me, id)),
-    startGame: (ids) => act(() => engine.startGame(room, me, ids, Date.now())),
+    startGame: (ids, adFree) => act(() => {
+      room.state.adFree = adFree;
+      engine.startGame(room, me, ids, Date.now());
+    }),
     lockPick: (r, i, c) => act(() => engine.lockPick(room, me, r, i, c, Date.now())),
     submitGuess: (r, i, c) => act(() => engine.submitGuess(room, me, r, i, c, Date.now())),
     playAgain: () =>

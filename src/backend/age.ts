@@ -4,10 +4,10 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { under13 } from '../game/kids.ts';
+import { under13, under18 } from '../game/kids.ts';
 
-/** 'ask' until the player has given a birth year. Nothing may go online before 'kid' or 'ok'. */
-export type Age = 'loading' | 'ask' | 'kid' | 'ok';
+/** 'ask' until the player has given a birth year. Nothing may go online before the age group is known. */
+export type Age = 'loading' | 'ask' | 'kid' | 'teen' | 'adult';
 
 const KEY = 'birthYear.v1';
 let age: Age = 'loading';
@@ -18,23 +18,26 @@ function set(next: Age): void {
   listeners.forEach((l) => l());
 }
 
-/** Whether Apple says this player is under 13. Asked only where a law requires it. */
-async function appleSaysUnder13(): Promise<boolean> {
-  if (Platform.OS !== 'ios') return false;
+/** The top of the age range Apple gives, or undefined. Asked only where a law requires it. */
+async function appleUpperAge(): Promise<number | undefined> {
+  if (Platform.OS !== 'ios') return undefined;
   try {
     const range = await import('expo-age-range');
-    if ((await range.isEligibleForAgeFeaturesAsync()) !== true) return false;
-    const { lowerBound, upperBound } = await range.requestAgeRangeAsync({ threshold1: 13, threshold2: 18 });
-    return (lowerBound ?? 0) < 13 && upperBound !== null && upperBound <= 13;
+    if ((await range.isEligibleForAgeFeaturesAsync()) !== true) return undefined;
+    const { upperBound } = await range.requestAgeRangeAsync({ threshold1: 13, threshold2: 18 });
+    return upperBound ?? undefined;
   } catch (e) {
     // Not shared, or this iPhone can't tell. The birth year decides.
     console.warn('no age range', e);
-    return false;
+    return undefined;
   }
 }
 
 async function decide(year: number): Promise<void> {
-  set(under13(year) || (await appleSaysUnder13()) ? 'kid' : 'ok');
+  if (under13(year)) return set('kid');
+  // The younger of the two answers counts.
+  const upper = (await appleUpperAge()) ?? Infinity;
+  set(upper <= 13 ? 'kid' : upper <= 18 || under18(year) ? 'teen' : 'adult');
 }
 
 /** Reads the saved birth year. Call once at start. */
@@ -49,8 +52,10 @@ export async function saveBirthYear(year: number): Promise<void> {
   await decide(year);
 }
 
-/** Safe kids mode: no photos, typing, codes, shop or voice. Anything but a clear 'ok' counts as a kid. */
-export const isKid = (): boolean => age !== 'ok';
+/** Safe kids mode: no photos, typing, codes, shop or voice. Anyone whose age isn't known yet counts as a kid. */
+export const isKid = (): boolean => age !== 'teen' && age !== 'adult';
+
+export const getAge = (): Age => age;
 
 export function useAge(): Age {
   return useSyncExternalStore(

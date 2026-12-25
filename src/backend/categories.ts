@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { CATEGORIES, FREE_CATEGORIES, customDecks, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
+import { CATEGORIES, FREE_CATEGORIES, GROWN_UP, customDecks, getDeckVersion, hasDeck, packOf, packOfDeck, subscribeDecks } from '../game/content.ts';
 import { GAME_CATEGORIES } from '../game/decks.ts';
 import { canMakeCustomDecks, ownsPack, useOwnership } from './purchases.ts';
 import { loadCategories, saveCategories } from './store.ts';
@@ -34,7 +34,7 @@ export function useCategories(builtIn = false) {
     return lacks(packOf(c));
   };
   // Only play picks that still exist and that this host can use.
-  const playing = cats.filter((c) => ((CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c)) && !locked(c));
+  const playing = cats.filter((c) => !(builtIn && GROWN_UP.includes(c)) && ((CATEGORIES as readonly string[]).includes(c) || mine.some((d) => d.id === c)) && !locked(c));
 
   /** Adds or drops a pick. Returns false if it is locked. A 5th pick drops the oldest. */
   const toggle = (c: string): boolean => {

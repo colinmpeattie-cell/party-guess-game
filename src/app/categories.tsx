@@ -2,9 +2,10 @@ import { t } from '../i18n/index.ts';
 import { View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { GAME_CATEGORIES } from '../game/decks.ts';
-import { CATEGORIES } from '../game/content.ts';
+import { CATEGORIES, GROWN_UP } from '../game/content.ts';
 import { useAge } from '../backend/age.ts';
 import { useCategories } from '../backend/categories.ts';
+import { useGame } from '../backend/store.ts';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
@@ -18,8 +19,10 @@ import { Bump } from '../ui/motion.tsx';
 export default function Categories() {
   const { width } = useWindowDimensions();
   const kid = useAge() === 'kid';
-  const builtIn = kid;
+  const { state } = useGame();
+  const builtIn = kid || !!state?.builtIn;
   const { playing, mine, locked, toggle } = useCategories(builtIn);
+  const shown = CATEGORIES.filter((c) => !(builtIn && GROWN_UP.includes(c)) && !(kid && locked(c)));
   const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
   const tap = (c: string) => {
     if (!toggle(c)) router.push('/shop');
@@ -66,7 +69,7 @@ export default function Categories() {
         {t('Categories')}
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {[...CATEGORIES.filter((c) => !locked(c)), ...CATEGORIES.filter((c) => !kid && locked(c))].map((c, i) => (
+        {[...shown.filter((c) => !locked(c)), ...shown.filter(locked)].map((c, i) => (
           <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i + mine.length} />
         ))}
       </View>

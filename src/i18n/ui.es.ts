@@ -365,4 +365,5 @@ export const UI_ES: Record<string, string> = {
   "Continue": "Continuar",
   "Your answer stays on this phone.": "Tu respuesta se queda en este teléfono.",
   "Pick a name": "Elige un nombre",
+  "This room plays only our own decks.": "Esta sala solo usa nuestros propios mazos.",
 };
