@@ -334,22 +334,30 @@ const ALCOHOL = new Set([
   'sunday.hungover',
 ]);
 
+/** Dating, bars and wild nights: questions left out for players under 13. Checked against the English text. */
+const MATURE =
+  /\b(date|dates|dating|ex|exes|crush|love life|partner|romance|breakup|break up|heartbroken|dumped|get over someone|someone new|flirts|dealbreaker|morning after|get left for|leave you for|bar|barista|drinks|night out|wild saturday|bad decision|regretting|stranger|get kicked off|police|arrested)\b/i;
+const kidSafe = (p: Prompt) => !MATURE.test(`${p.pick} ${p.guess}`.replaceAll('running partner', ''));
+
 /** Our decks as someone under 13 sees them. */
 export const KID_DECKS: readonly Deck[] = DECKS.filter((d) => !GROWN_UP.includes(d.name)).map((d) => ({
   ...d,
   items: d.items.filter((i) => !ALCOHOL.has(`${d.id}/${i[0]}`)),
-  prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`)),
+  prompts: d.prompts.filter((p) => !ALCOHOL.has(`${d.id}.${p.id}`) && kidSafe(p)),
 }));
 
 /**
  * 8 questions per round, round 1 easiest. Questions the player wrote come first. Then it prefers the host's decks and prompts
  * nobody has seen lately, spreads each round across as many decks as it can,
- * and tops up from other decks when the chosen ones run short.
+ * and tops up from other decks when the chosen ones run short. A question whose id ends in 2 ("cold2") asks nearly
+ * the same as the one without it ("cold"), so a game uses both only when the chosen decks have nothing else left.
  */
 export function pickGameQuestions(categories: readonly string[] = CATEGORIES, recent: readonly string[] = [], perRound = 8, mixAsks = true, builtIn = false): string[] {
   const chosen = new Set(categories.length ? categories : CATEGORIES);
   const pool = builtIn ? KID_DECKS : [...DECKS, ...customDecks().filter((d) => chosen.has(d.id))];
   const seen = new Set(recent.map(promptKey));
+  const topics = new Set<string>();
+  const topic = (s: Slot) => `${s.deck.id}.${s.prompt.ask ? s.prompt.id : s.prompt.id.replace(/2$/, '')}`;
   const ids: string[] = [];
   for (const tier of [1, 2, 3] as const) {
     const all: Slot[] = pool.flatMap((deck) => promptsOf(deck, mixAsks).filter((p) => p.tier === tier).map((prompt) => ({ deck, prompt })));
@@ -368,14 +376,15 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
     const picked: Slot[] = [];
     // Each category gets at most `cap` questions per round, so 4 picked
     // categories share a round 2-2-2-2 even when one (like Pets) has more decks.
-    const take = (pool: Slot[], cap: number) => {
+    const take = (pool: Slot[], cap: number, repeats = false) => {
       const count = new Map<string, number>();
       for (const s of picked) count.set(cat(s), (count.get(cat(s)) ?? 0) + 1);
       for (const s of pool) {
         if (picked.length === perRound) return;
         const c = cat(s);
-        if (picked.includes(s) || (count.get(c) ?? 0) >= cap) continue;
+        if (picked.includes(s) || (count.get(c) ?? 0) >= cap || (!repeats && topics.has(topic(s)))) continue;
         picked.push(s);
+        topics.add(topic(s));
         count.set(c, (count.get(c) ?? 0) + 1);
       }
     };
@@ -386,6 +395,7 @@ export function pickGameQuestions(categories: readonly string[] = CATEGORIES, re
     take(mineRanked, 1);
     take(mineRanked, Math.ceil(perRound / mineCats));
     take(mineRanked, perRound);
+    take(mineRanked, perRound, true);
     take(otherRanked, 1);
     take(otherRanked, perRound);
     ids.push(...shuffle(picked).map(questionId));

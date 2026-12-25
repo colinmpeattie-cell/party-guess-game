@@ -65,7 +65,7 @@ export async function saveProfile(p: Profile): Promise<void> {
 // Recently used questions and the host's category choice, so new games feel fresh.
 const RECENT_KEY = 'recentQuestions.v1';
 const CATS_KEY = 'categories.v1';
-const RECENT_MAX = 120;
+const RECENT_MAX = 400;
 
 export async function loadRecent(): Promise<string[]> {
   const raw = await AsyncStorage.getItem(RECENT_KEY);
