@@ -6,14 +6,12 @@ import type { RoomState } from '../game/types.ts';
 import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
 
-const shell = { borderRadius: 12, backgroundColor: C.line, overflow: 'hidden' } as const;
-const fill = { height: '100%', borderRadius: 12 } as const;
 
 /** A flat meter, 0 to 1. */
-export function Meter({ value, color = C.action, height = 14 }: { value: number; color?: string; height?: number }) {
+export function Meter({ value, color = C.ink, height = 14 }: { value: number; color?: string; height?: number }) {
   return (
-    <View style={{ ...shell, height }}>
-      <View style={{ ...fill, width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color }} />
+    <View style={{ backgroundColor: C.line, height }}>
+      <View style={{ height: '100%', width: `${Math.max(0, Math.min(1, value)) * 100}%`, backgroundColor: color }} />
     </View>
   );
 }
@@ -32,8 +30,8 @@ export function DrainBar({ s, label }: { s: RoomState; label: string }) {
   return (
     <View style={{ gap: 8 }}>
       <Txt f="m" size={17} c={C.dim} center>{label}</Txt>
-      <View style={{ ...shell, height: 12 }}>
-        <Animated.View style={[fill, { backgroundColor: C.action, transformOrigin: 'left' }, drain]} />
+      <View style={{ backgroundColor: C.line, height: 12 }}>
+        <Animated.View style={[{ height: '100%', backgroundColor: C.ink, transformOrigin: 'left' }, drain]} />
       </View>
     </View>
   );

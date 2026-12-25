@@ -22,7 +22,7 @@ import { ReportPhotos } from '../ui/ReportPhotos.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Enter, Flip, FLIP_MS, POP, useAfter, useCountUp } from '../ui/motion.tsx';
 import { Txt, fitSize } from '../ui/Txt.tsx';
-import { C, MAX_W } from '../ui/theme.ts';
+import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 
 type Outcome =
   | { who: 'guesser'; kind: 'correct' | 'wrong' | 'missed'; points: number }
@@ -48,8 +48,6 @@ const landsAt = (o: Outcome) => flipAt(o) + FLIP_MS / 2;
 /** How far into reveal.wav the hit is. */
 const STING_MS = 540;
 
-/** The answers run nearly edge to edge, so the pictures are as big as they can be. */
-const EDGE = 14;
 
 export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const q = currentQuestion(s)!;
@@ -115,7 +113,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
 
   if (s.phase === 'leaderboard') {
     return (
-      <Screen {...bar} bgBefore={outcome ? toneOf(outcome) : 'page'} style={{ paddingHorizontal: 14, paddingTop: 4 }}>
+      <Screen {...bar} style={{ paddingHorizontal: 14, paddingTop: 4 }}>
         <Enter y={-30}>
           <Txt f="l" size={32} center lines={1} style={{ marginBottom: 8 }}>
             {t('Leaderboard')}
@@ -150,23 +148,23 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const myPick = isDriver ? myPicks.get(key) : undefined;
   const guessers = s.players.filter((p) => p.id !== q.driverId);
 
-  const across = Math.min(width, MAX_W) - 2 * EDGE;
+  const across = Math.min(width, MAX_W) - 2 * GUTTER;
   const text = isDriver ? meta.pick : guessText(meta, driver.name);
 
   return (
-    <Screen {...bar} style={{ paddingHorizontal: EDGE, paddingTop: 0 }} over={s.phase === 'guess' && <Heat endsAt={s.phaseEndsAt} />}>
+    <Screen {...bar} style={{ paddingHorizontal: 0, paddingTop: 0 }} over={s.phase === 'guess' && <Heat endsAt={s.phaseEndsAt} />}>
       <View style={{ flex: 1, gap: 8 }}>
         <Enter key={`q-${key}`} y={-28}>
-          <QuestionFrame text={text} name={isDriver ? undefined : driver.name} />
+          <QuestionFrame text={text} />
         </Enter>
-        <View style={{ height: bombHeight(across), justifyContent: 'center' }}>
+        <View style={{ height: bombHeight(across), marginHorizontal: GUTTER, justifyContent: 'center' }}>
           {s.phase === 'guess' ? (
             <Enter key="bomb" x={-50} scale={0.9}>
               <BombTimer endsAt={s.phaseEndsAt} totalMs={guessMs(s.round)} width={across} />
             </Enter>
           ) : (
             <Enter key="ready" delay={350} scale={0.4} spring={POP}>
-              <Txt f="l" size={30} c={C.action} center lines={1}>
+              <Txt f="l" size={30} c={C.ink} center lines={1}>
                 {t('Get ready…')}
               </Txt>
             </Enter>
@@ -192,7 +190,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
                 </View>
                 {done && (
                   <Enter scale={0.2} spring={POP} style={{ position: 'absolute', right: -5, bottom: -3 }}>
-                    <Badge name="tick" face={C.up} size={20} />
+                    <Badge name="tick" size={20} />
                   </Enter>
                 )}
               </View>
@@ -203,9 +201,6 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     </Screen>
   );
 }
-
-/** The screen color that goes with a result. */
-const toneOf = (o: Outcome) => (o.who === 'driver' ? 'page' : o.kind === 'correct' ? 'right' : 'wrong');
 
 function Points({ from, to, delay }: { from: number; to: number; delay: number }) {
   const n = useCountUp(from, to, delay);
@@ -219,8 +214,8 @@ function Points({ from, to, delay }: { from: number; to: number; delay: number }
 /** The back of the answer card, before it turns over. */
 function CardBack({ w, h }: { w: number; h: number }) {
   return (
-    <View style={{ width: w, height: h, borderRadius: Math.min(26, w * 0.15), borderCurve: 'continuous', backgroundColor: C.action, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt f="l" size={w * 0.5} c="#FFFFFF">
+    <View style={{ width: w, height: h, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt f="l" size={w * 0.5} c={C.surface}>
         ?
       </Txt>
     </View>
@@ -248,7 +243,6 @@ function AnswerScreen({
   const missed = outcome.kind === 'missed';
   const lands = landsAt(outcome);
   const landed = useAfter(lands);
-  const bg = toneOf(outcome);
   // Out of time: the bomb knocks the screen about. A wrong guess shakes its head.
   const jolt = useSharedValue(0);
   useEffect(() => {
@@ -258,19 +252,16 @@ function AnswerScreen({
     if (landed && outcome.kind === 'wrong') jolt.set(withSequence(...[-9, 9, -6, 6, -3, 0].map((x) => withTiming(x, { duration: 60 }))));
   }, [jolt, landed, outcome.kind]);
   const knocked = useAnimatedStyle(() => ({ transform: [{ translateX: jolt.get() }, { translateY: -jolt.get() / 2 }] }));
-  let tone = C.action;
   let icon: Glyph = 'star';
   let title = '';
   let sub = '';
   if (outcome.who === 'guesser') {
     sub = t('{name} picked this one', { name: driver.name });
     if (outcome.kind === 'correct') {
-      tone = C.up;
       icon = 'tick';
       title = `+${outcome.points.toLocaleString()}`;
       sub = t('You know {name}!', { name: driver.name });
     } else {
-      tone = C.down;
       icon = missed ? 'clock' : 'cross';
       title = missed ? t('Too slow') : t('Nope');
     }
@@ -305,13 +296,13 @@ function AnswerScreen({
     </Txt>
   );
   return (
-    <Screen bg={bg} bgDelay={missed ? 0 : lands} {...bar} style={{ paddingHorizontal: 14 }} over={missed && <Blast />}>
+    <Screen {...bar} style={{ paddingHorizontal: 14 }} over={missed && <Blast />}>
       <Animated.View style={[{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly' }, knocked]}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Enter delay={lands + 60} scale={2.4} spring={POP}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Badge name={icon} face={tone} size={Math.min(52, titleSize * 1.1)} />
-              <Txt f="l" size={titleSize} c={tone} lines={1}>
+              <Badge name={icon} size={Math.min(52, titleSize * 1.1)} />
+              <Txt f="l" size={titleSize} lines={1}>
                 {title}
               </Txt>
             </View>
@@ -329,9 +320,9 @@ function AnswerScreen({
             <Enter x={-60} style={{ width: cardW * small, gap: 8 }}>
               {caption(t('You picked'))}
               <View>
-                <OptionCard art={meta.options[mine]!} slot={mine} size={cardW * small} height={cardH * small} />
+                <OptionCard art={meta.options[mine]!} size={cardW * small} height={cardH * small} />
                 <Enter delay={lands} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
-                  <Badge name="cross" face={C.down} size={38} />
+                  <Badge name="cross" size={38} />
                 </Enter>
               </View>
             </Enter>
@@ -341,10 +332,10 @@ function AnswerScreen({
             {mine !== null && caption(t('{name} picked', { name: driver.name }))}
             <Enter y={height * 0.35} turn={-10} scale={0.8}>
               <Flip delay={flipAt(outcome)} back={<CardBack w={cardW} h={cardH} />}>
-                <OptionCard art={meta.options[answer]!} slot={answer} size={cardW} height={cardH} />
+                <OptionCard art={meta.options[answer]!} size={cardW} height={cardH} />
               </Flip>
               <Enter delay={lands + 80} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
-                <Badge name="tick" face={C.up} size={44} />
+                <Badge name="tick" size={44} />
               </Enter>
             </Enter>
           </View>
@@ -352,8 +343,8 @@ function AnswerScreen({
         {streak && (
           <Enter delay={lands + 450} scale={0.3} spring={POP} style={{ alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="flame" size={24} c={C.heat} />
-              <Txt f="m" c={C.heatText}>
+              <Icon name="flame" size={26} c={C.ink} />
+              <Txt f="m" c={C.ink}>
                 {t('{n} in a row', { n: myStreak })}
               </Txt>
             </View>
@@ -366,9 +357,9 @@ function AnswerScreen({
             const late = !r || r.choice === null;
             return (
               <Enter key={p.id} delay={150 + i * 50} y={50}>
-                <Avatar avatar={p.avatar} size={face} ring={p.id === me ? C.action : undefined} />
+                <Avatar avatar={p.avatar} size={face} ring={p.id === me ? C.ink : undefined} />
                 <Enter delay={lands + 300 + i * 70} scale={0} spring={POP} style={{ position: 'absolute', right: -4, bottom: -4 }}>
-                  <Badge name={r?.correct ? 'tick' : late ? 'clock' : 'cross'} face={r?.correct ? C.up : late ? C.dim : C.down} size={24} />
+                  <Badge name={r?.correct ? 'tick' : late ? 'clock' : 'cross'} size={24} />
                 </Enter>
               </Enter>
             );

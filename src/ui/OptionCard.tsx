@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Image as RNImage, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { OptionArt } from '../game/content.ts';
-import { IMAGES, SCENES } from '../game/images.ts';
-import { C, CARDS, F } from './theme.ts';
+import { IMAGES } from '../game/images.ts';
+import { C, F } from './theme.ts';
 
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
@@ -36,55 +36,32 @@ export function Photo({ uri }: { uri: string }) {
   );
 }
 
-/** The picture of an answer on its own color. Fills its parent: scenes run to the edges, cut-outs get some air. */
-export function Stage({ art, slot }: { art: OptionArt | undefined; slot: number }) {
+/** The picture of an answer, edge to edge in its parent. */
+export function Stage({ art }: { art: OptionArt | undefined }) {
   if (art?.kind === 'swatch') return <View style={{ ...fill, backgroundColor: art.color }} />;
   if (art?.uri) return <Photo uri={art.uri} />;
-  const scene = art && SCENES.has(art.key);
-  return (
-    <View style={{ ...fill, backgroundColor: CARDS[slot % 4] }}>
-      <Image source={artSource(art)} style={scene ? fill : { position: 'absolute', top: '7%', bottom: '2%', left: '7%', right: '7%' }} contentFit={scene ? 'cover' : 'contain'} contentPosition={scene ? 'bottom' : 'center'} />
-    </View>
-  );
+  return <Image source={artSource(art)} style={{ ...fill, backgroundColor: C.ink }} contentFit="cover" />;
 }
 
-/** Text size that keeps a label on one line of `width`. */
-export const labelSize = (label: string, width: number, max: number) => Math.min(max, width / (label.length * 0.58));
+/** Text size that keeps a label in block capitals on one line of `width`. */
+export const labelSize = (label: string, width: number, max: number) => Math.min(max, width / (label.length * 0.49));
 
-/** One answer: its picture on a bright rounded card, with the name below. */
-export function OptionCard({
-  art,
-  slot,
-  size,
-  height = size,
-  ring,
-}: {
-  art: OptionArt;
-  /** 0 to 3: which corner of the 2x2 block, which also sets the color. */
-  slot: number;
-  size: number;
-  /** Card height, if not square. */
-  height?: number;
-  /** An outline, to pick this one out. */
-  ring?: string;
-}) {
-  const bar = Math.round(Math.max(26, Math.min(52, height * 0.2)));
-  const radius = Math.min(26, size * 0.15);
+/** One answer: its photo, with the name on a tag in the corner. */
+export function OptionCard({ art, size, height = size, picked }: { art: OptionArt; size: number; /** Card height, if not square. */ height?: number; picked?: boolean }) {
+  const max = Math.min(30, size * 0.14);
   // A long name goes on two lines instead of shrinking until it can't be read.
-  const one = labelSize(art.label, size * 0.9, bar * 0.46);
-  const two = one < 15 && art.label.includes(' ');
-  const font = two ? Math.min(bar * 0.34, 16) : one;
+  const one = labelSize(art.label, size * 0.88, max);
+  const two = one < 19 && art.label.includes(' ');
+  const font = two ? Math.min(max, 21) : one;
   return (
-    <View style={{ width: size, height, borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: CARDS[slot % 4] }}>
-      <View style={{ height: height - bar }}>
-        <Stage art={art} slot={slot} />
-      </View>
-      <View style={{ height: bar, paddingHorizontal: size * 0.04, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: C.ink, fontFamily: F.m, fontSize: font, lineHeight: font * 1.15, textAlign: 'center' }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
+    <View style={{ width: size, height, overflow: 'hidden', backgroundColor: C.ink }}>
+      <Stage art={art} />
+      {picked && <View pointerEvents="none" style={{ ...fill, borderWidth: Math.max(5, size * 0.035), borderColor: C.pop }} />}
+      <View style={{ position: 'absolute', left: 0, bottom: 0, maxWidth: '96%', backgroundColor: picked ? C.pop : C.surface, paddingHorizontal: font * 0.36, paddingVertical: font * 0.14 }}>
+        <Text style={{ color: C.ink, fontFamily: F.m, fontSize: font, lineHeight: font * 1.08, textTransform: 'uppercase' }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
           {art.label}
         </Text>
       </View>
-      {ring && <View pointerEvents="none" style={{ ...fill, borderWidth: Math.max(4, size * 0.03), borderColor: ring, borderRadius: radius, borderCurve: 'continuous' }} />}
     </View>
   );
 }

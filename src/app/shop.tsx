@@ -32,8 +32,8 @@ const PERKS = ['Every deck pack, including new ones', 'Make custom decks with yo
 function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; slot?: number; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
   return (
     <Plate inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 60, height: 60, borderRadius: 14, overflow: 'hidden' }}>
-        {art ? <Stage art={art} slot={slot} /> : <Logo size={60} />}
+      <View style={{ width: 60, height: 60, overflow: 'hidden' }}>
+        {art ? <Stage art={art} /> : <Logo size={60} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Txt f="m" size={18} lines={1}>
@@ -43,7 +43,7 @@ function Item({ art, slot = 0, title, sub, owned, price, busy, onBuy }: { art?: 
           {sub}
         </Txt>
       </View>
-      {owned ? <Txt f="m" size={16} c={C.up}>{owned}</Txt> : <Button title={price} small onPress={onBuy} busy={busy} style={{ minWidth: 86 }} />}
+      {owned ? <Txt f="m" size={16} c={C.ink}>{owned}</Txt> : <Button title={price} small onPress={onBuy} busy={busy} style={{ minWidth: 86 }} />}
     </Plate>
   );
 }
@@ -80,9 +80,9 @@ export default function Shop() {
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
-          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} slot={0} width={w} order={0} />
-          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} slot={1} width={w} order={3} />
-          <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} slot={2} width={w} order={6} />
+          <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} width={w} order={0} />
+          <Cover title={t('Photos')} art={optionArt('dogs/corgi')} width={w} order={3} />
+          <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} width={w} order={6} />
         </View>
         <View>
           {PERKS.map((p) => (
@@ -95,7 +95,7 @@ export default function Shop() {
           <View style={{ gap: 6 }}>
             <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
             {saving > 0 && (
-              <Txt c={C.up} center>
+              <Txt c={C.ink} center>
                 {t('Yearly costs {n}% less than paying monthly', { n: saving })}
               </Txt>
             )}
@@ -119,7 +119,7 @@ export default function Shop() {
       )}
       <Item
         art={optionArt('sunday/crossword')}
-        slot={3}
+       
         title={t('Custom Questions')}
         sub={t('Pay once. Write your own questions for packs you build.')}
         owned={owned.questions || owned.plus ? t('Unlocked') : null}
@@ -134,7 +134,7 @@ export default function Shop() {
           <Item
             key={p.id}
             art={first && coverArt(first.name)}
-            slot={i + 1}
+           
             title={t(p.name)}
             sub={t('{n} categories', { n: p.decks.length })}
             owned={owned.plus || owned.packs.includes(p.id) ? t('Owned') : null}

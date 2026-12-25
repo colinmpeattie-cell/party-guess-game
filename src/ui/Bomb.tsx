@@ -13,11 +13,11 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { t } from '../i18n/index.ts';
 import { gameNow } from '../backend/store.ts';
 import { burn } from '../fx/feedback.ts';
-import { FLAME } from './Fire.tsx';
+import { flame } from './Fire.tsx';
 import { Enter, POP } from './motion.tsx';
 import { Txt, fitSize } from './Txt.tsx';
 import { C } from './theme.ts';
@@ -57,21 +57,10 @@ const path = (p: readonly (readonly [number, number])[]) => `M${p.map(([x, y]) =
 const LINE = path(ROPE.points);
 const BACK = path([...ROPE.points].reverse());
 /** The short slanted strokes that make it look twisted. */
-const TWISTS = ROPE.points
-  .slice(1, -1)
-  .map(([x, y], i) => {
-    const [ax, ay] = ROPE.points[i]!;
-    const [bx, by] = ROPE.points[i + 2]!;
-    const n = Math.hypot(bx - ax, by - ay);
-    const [dx, dy] = [(bx - ax) / n, (by - ay) / n];
-    return `M${(x - dy * 3.8 - dx * 1.6).toFixed(1)} ${(y + dx * 3.8 - dy * 1.6).toFixed(1)}L${(x + dy * 3.8 + dx * 1.6).toFixed(1)} ${(y - dx * 3.8 + dy * 1.6).toFixed(1)}`;
-  })
-  .join('');
-
 /** How tall the timer is at a given width. */
 export const bombHeight = (width: number) => (BOX.h * width) / BOX.w;
 
-/** The guess timer: a bomb with the seconds on it and a rope fuse that burns toward it. */
+/** The guess timer: a bomb with the seconds on it and a fuse that burns toward it. */
 export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs: number; width: number }) {
   const u = width / BOX.w;
   const secs = useSecondsLeft(endsAt);
@@ -102,7 +91,7 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
   // The rope itself never changes. The floor's own color grows over the burnt part, from the far end in.
   const burnt = useAnimatedProps(() => ({ strokeDashoffset: ROPE.length * left.get() }));
   const { points } = ROPE;
-  const flame = useAnimatedStyle(() => {
+  const lean = useAnimatedStyle(() => {
     const at = left.get() * (points.length - 1);
     const i = Math.min(points.length - 2, Math.floor(at));
     const s = at - i;
@@ -118,37 +107,25 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
   return (
     <View style={{ width, height: BOX.h * u }} accessibilityRole="timer" accessibilityLabel={String(secs)}>
       <Svg width={width} height={BOX.h * u} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: 'absolute' }}>
-        <Path d={LINE} {...over} stroke={C.line} strokeWidth={11} transform="translate(0 4)" />
-        <Path d={LINE} {...over} stroke="#8F5B22" strokeWidth={11.5} />
-        <Path d={LINE} {...over} stroke="#D9A05B" strokeWidth={9} />
-        <Path d={TWISTS} {...over} stroke="#9A6428" strokeWidth={2.2} />
+        <Path d={LINE} {...over} stroke={C.ink} strokeWidth={8} />
         <Line d={BACK} {...over} stroke={C.bg} strokeWidth={22} strokeLinecap="butt" strokeDasharray={[ROPE.length, ROPE.length]} animatedProps={burnt} />
         <Line d={BACK} {...over} stroke={C.line} strokeWidth={4} strokeLinecap="butt" strokeDasharray={[ROPE.length, ROPE.length]} animatedProps={burnt} />
       </Svg>
       {/* Its base sits on the burning tip. */}
-      <Animated.View style={[{ position: 'absolute', left: -22 * u, top: -44 * u, width: 44 * u, height: 48 * u, transformOrigin: `${22 * u}px ${44 * u}px` }, flame]}>
+      <Animated.View style={[{ position: 'absolute', left: -22 * u, top: -44 * u, width: 44 * u, height: 48 * u, transformOrigin: `${22 * u}px ${44 * u}px` }, lean]}>
         <Svg width={44 * u} height={48 * u} viewBox="-22 -40 44 48">
-          <Circle r={7} fill="#3A2415" />
-          {FLAME.map(([d, c]) => (
-            <Path key={c} d={d} fill={c} />
+          {flame().map(([d, c], i) => (
+            <Path key={i} d={d} fill={c} />
           ))}
         </Svg>
       </Animated.View>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0, width: 84 * u, height: BOX.h * u }, bomb]}>
         <Svg width={84 * u} height={BOX.h * u} viewBox={`0 0 84 ${BOX.h}`}>
-          <Defs>
-            <RadialGradient id="bomb" cx="34%" cy="28%" r="80%">
-              <Stop offset="0" stopColor={heat ? '#C77A6A' : '#6C80B8'} />
-              <Stop offset="0.38" stopColor={heat ? '#8E2B22' : '#2C3E74'} />
-              <Stop offset="1" stopColor={heat ? '#4A0F12' : '#0F1A3C'} />
-            </RadialGradient>
-          </Defs>
-          <Ellipse cx={39} cy={84} rx={30} ry={5} fill={C.line} />
-          <Rect x={66} y={42} width={15} height={22} rx={5} fill="#22305C" transform="rotate(8 73 53)" />
-          <Circle cx={38} cy={47} r={36} fill="url(#bomb)" />
+          <Rect x={66} y={42} width={15} height={22} fill={C.ink} transform="rotate(8 73 53)" />
+          <Circle cx={38} cy={47} r={36} fill={C.ink} />
         </Svg>
         <View style={{ position: 'absolute', left: 2 * u, width: 72 * u, top: 11 * u, height: 72 * u, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt f="l" size={40 * u} c="#FFFFFF">
+          <Txt f="l" size={42 * u} c={heat ? C.pop : C.surface}>
             {secs}
           </Txt>
         </View>
@@ -157,7 +134,7 @@ export function BombTimer({ endsAt, totalMs, width }: { endsAt: number; totalMs:
   );
 }
 
-/** A warm glow around the edges of the screen that beats through the last three seconds. */
+/** A glow around the edges of the screen that beats through the last three seconds. */
 export function Heat({ endsAt }: { endsAt: number }) {
   const secs = useSecondsLeft(endsAt);
   const glow = useSharedValue(0);
@@ -165,7 +142,7 @@ export function Heat({ endsAt }: { endsAt: number }) {
     if (secs <= 3) glow.set(withSequence(withTiming(1, { duration: 120 }), withTiming(0.45, { duration: 780 })));
   }, [glow, secs]);
   const style = useAnimatedStyle(() => ({ opacity: glow.get() }));
-  return <Animated.View pointerEvents="none" style={[fill, { boxShadow: 'inset 0 0 70px 10px rgba(255,106,31,0.6)' }, style]} />;
+  return <Animated.View pointerEvents="none" style={[fill, { boxShadow: `inset 0 0 70px 10px ${C.pop}` }, style]} />;
 }
 
 /** Whole seconds left on the game clock, at least 1. Re-renders once a second, right on the change. */
@@ -185,11 +162,11 @@ function useSecondsLeft(endsAt: number): number {
 const CLEAR_MS = 900;
 /** How long the whole explosion covers the screen. */
 export const BLAST_MS = CLEAR_MS + 150;
-const PUFFS = [
-  { color: C.heat, size: 1, wait: 0 },
-  { color: '#FF9A3D', size: 0.84, wait: 60 },
-  { color: C.yellow, size: 0.64, wait: 120 },
-  { color: '#FFF0B8', size: 0.44, wait: 180 },
+const puffs = () => [
+  { color: C.pop, size: 1, wait: 0 },
+  { color: C.ink, size: 0.84, wait: 60 },
+  { color: C.pop, size: 0.66, wait: 120 },
+  { color: C.surface, size: 0.44, wait: 180 },
 ];
 
 /** One round of the cloud. The outer one reaches past every corner. */
@@ -226,8 +203,8 @@ export function Blast() {
   // The solid middle of the biggest puff is 78% of its width.
   const across = Math.hypot(width, height) / 0.76;
   return (
-    <Animated.View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: calm ? C.yellow : undefined }, style]}>
-      {!calm && PUFFS.map((p) => <Puff key={p.color} {...p} across={across} />)}
+    <Animated.View pointerEvents="none" style={[fill, { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: calm ? C.pop : undefined }, style]}>
+      {!calm && puffs().map((p) => <Puff key={p.size} {...p} across={across} />)}
       <Enter delay={120} scale={0.3} turn={-8} spring={POP}>
         <Txt f="l" size={fitSize(text, width - 48, 1, 64)} center>
           {text}

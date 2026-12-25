@@ -5,10 +5,10 @@ import Svg, { G, Path } from 'react-native-svg';
 import { C } from './theme.ts';
 
 /** One flame with its tip up, standing on 0,0: about 26 wide and 36 tall. From the outside in. */
-export const FLAME = [
-  ['M0 4C-11 4-14-6-9-14C-7-10-5-10-4-12C-6-21 0-28 5-32C4-24 14-18 12-6C11 1 7 4 0 4Z', C.heat],
-  ['M0 3C-7 3-8-4-4-9C-1-13 1-15 2-19C8-12 8-6 6-2C5 2 3 3 0 3Z', C.yellow],
-  ['M0 2C-3 2-4-2-1-6C3-3 3 1 0 2Z', '#FFF6D6'],
+export const flame = () => [
+  ['M0 4C-11 4-14-6-9-14C-7-10-5-10-4-12C-6-21 0-28 5-32C4-24 14-18 12-6C11 1 7 4 0 4Z', C.pop],
+  ['M0 3C-7 3-8-4-4-9C-1-13 1-15 2-19C8-12 8-6 6-2C5 2 3 3 0 3Z', C.surface],
+  ['M0 2C-3 2-4-2-1-6C3-3 3 1 0 2Z', C.pop],
 ] as const;
 
 const TALL = [1, 0.72, 0.9, 0.62, 1.05, 0.78];
@@ -23,8 +23,8 @@ function Half({ odd, h, flip }: { odd: number; h: number; flip: boolean }) {
         const s = TALL[(n + (flip ? 3 : 0)) % TALL.length]!;
         return (
           <G key={i} transform={`translate(${n * 24 + 12} 38) scale(${1.25} ${s})`}>
-            {FLAME.slice(0, 2).map(([d, c]) => (
-              <Path key={c} d={d} fill={c} />
+            {flame().slice(0, 2).map(([d, c], j) => (
+              <Path key={j} d={d} fill={c} />
             ))}
           </G>
         );

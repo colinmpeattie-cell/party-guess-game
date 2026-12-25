@@ -7,11 +7,11 @@ import { Tap } from './Tap.tsx';
 
 const LOOK = {
   /** The one thing to do on a screen. */
-  primary: { face: C.action, words: '#FFFFFF' },
-  secondary: { face: C.soft, words: C.link },
+  primary: ['ink', 'surface'],
+  secondary: ['surface', 'ink'],
   /** Just the words. */
-  ghost: { face: undefined, words: C.link },
-};
+  ghost: [undefined, 'ink'],
+} as const;
 
 export function Button({
   title,
@@ -31,8 +31,9 @@ export function Button({
   style?: ViewStyle;
 }) {
   const [w, setW] = useState(0);
-  const size = small ? 17 : 20;
-  const { face, words } = LOOK[kind];
+  const size = small ? 18 : 25;
+  const face = LOOK[kind][0] && C[LOOK[kind][0]];
+  const words = C[LOOK[kind][1]];
   return (
     <Tap
       onPress={onPress}
@@ -51,8 +52,7 @@ export function Button({
           style={{
             opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
             backgroundColor: face,
-            borderRadius: 29,
-            minHeight: small ? 46 : 58,
+            minHeight: small ? 46 : 62,
             paddingHorizontal: 16,
             paddingVertical: 8,
             alignItems: 'center',

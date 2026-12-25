@@ -74,7 +74,7 @@ export default function Join() {
         <Txt f="m" size={24} center>
           {t('Scan the host’s QR code')}
         </Txt>
-        <View style={{ flex: 1, borderRadius: 28, overflow: 'hidden' }}>
+        <View style={{ flex: 1, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -107,10 +107,10 @@ export default function Join() {
               key={i}
               delay={i * 60}
               y={-60}
-              style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.surface, borderWidth: 3, borderRadius: 22, borderColor: i === Math.min(code.length, 3) ? C.action : C.line, alignItems: 'center', justifyContent: 'center' }}
+              style={{ flex: 1, maxWidth: 92, height: 96, backgroundColor: C.surface, borderWidth: 3, borderColor: i === Math.min(code.length, 3) ? C.ink : C.line, alignItems: 'center', justifyContent: 'center' }}
             >
               {i === code.length ? (
-                <View style={{ width: 3, height: 40, borderRadius: 2, backgroundColor: C.action }} />
+                <View style={{ width: 3, height: 40, backgroundColor: C.ink }} />
               ) : (
                 // Each letter drops in as it is typed.
                 <Enter key={code[i] ?? ''} scale={1.8} spring={POP}>

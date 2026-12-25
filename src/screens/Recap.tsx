@@ -55,14 +55,14 @@ export function Recap({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       </Enter>
       {r.bestGuesser && (
-        <Highlight i={0} size={size} label={t('Best guesser')} player={r.bestGuesser.player} color={C.up} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
+        <Highlight i={0} size={size} label={t('Best guesser')} player={r.bestGuesser.player} color={C.ink} detail={`+${r.bestGuesser.points.toLocaleString()}`} />
       )}
-      {r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.link} detail={`${r.bestKnown.pct}%`} />}
-      {r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.down} detail={`${r.mystery.pct}%`} />}
+      {r.bestKnown && <Highlight i={1} size={size} label={t('Best known')} player={r.bestKnown.player} color={C.ink} detail={`${r.bestKnown.pct}%`} />}
+      {r.mystery && <Highlight i={2} size={size} label={t('Biggest mystery')} player={r.mystery.player} color={C.ink} detail={`${r.mystery.pct}%`} />}
       <View style={{ flex: 1 }} />
       {!last && (
         <Enter delay={2300} scale={1.8} spring={POP}>
-          <Txt f="m" size={24} c={C.link} center lines={1}>
+          <Txt f="m" size={24} c={C.ink} center lines={1}>
             {t('Round {n} is worth {x}x', { n: s.round + 1, x: ROUND_MULTIPLIER[s.round]! })}
           </Txt>
         </Enter>

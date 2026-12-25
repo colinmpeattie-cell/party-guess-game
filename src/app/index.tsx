@@ -1,7 +1,7 @@
 import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS } from '../i18n/relations.ts';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Animated, Easing, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Animated, Easing, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { howSeen, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -9,15 +9,12 @@ import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts'
 import { useAge } from '../backend/age.ts';
 import { useOwnership } from '../backend/purchases.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { useReducedMotion } from 'react-native-reanimated';
-import { optionArt } from '../game/content.ts';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
-import { Stage } from '../ui/OptionCard.tsx';
-import { Screen } from '../ui/Screen.tsx';
-import { Txt, fitSize } from '../ui/Txt.tsx';
-import { C, F, GUTTER, MAX_W } from '../ui/theme.ts';
+import { BarLink, Screen } from '../ui/Screen.tsx';
+import { Txt } from '../ui/Txt.tsx';
+import { C, F } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import { Enter, POP } from '../ui/motion.tsx';
 
@@ -50,54 +47,48 @@ export default function Home() {
     }
   };
 
-  const go = async (path: '/host' | '/join') => {
+  const go = async (path: '/host?mode=duos' | '/host?mode=party' | '/join') => {
     // The first time, a quick look at the rules comes before the name and icon.
     if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
     else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
     else router.push(path);
   };
 
-  const small = useWindowDimensions().height < 700;
   const rejoinable = !!seat && onlineConfigured;
 
   return (
     <Screen bar={false} style={{ paddingTop: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 48 }}>
-        <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={profile ? `${profile.name}. ${t('Your name and character')}` : t('Make your player')} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {profile && <Avatar avatar={profile.avatar} size={48} />}
-          <Txt f="m" size={18} c={profile ? C.ink : C.link}>
-            {profile?.name ?? t('Make your player')}
-          </Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: 8 }}>
+        <Enter turn={-20} scale={0.6} spring={POP} style={{ flex: 1 }}>
+          <Logo size={78} />
+        </Enter>
+        <Tap onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="gear" size={30} c={C.ink} />
         </Tap>
-        <Tap onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t('Settings')} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="gear" size={26} c={C.link} />
+        <Tap onPress={() => router.push('/profile')} accessibilityRole="button" accessibilityLabel={profile ? `${profile.name}. ${t('Your name and character')}` : t('Make your player')}>
+          {profile ? (
+            <Avatar avatar={profile.avatar} size={48} />
+          ) : (
+            <View style={{ height: 48, justifyContent: 'center' }}>
+              <Txt f="m" size={18}>
+                {t('Make your player')}
+              </Txt>
+            </View>
+          )}
         </Tap>
       </View>
 
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly' }}>
-        <Enter scale={0.4} turn={-20} spring={POP}>
-          <Bob>
-            <Logo size={small ? 104 : 150} />
-          </Bob>
-        </Enter>
-        <View style={{ flex: 1, maxHeight: 300, alignSelf: 'stretch' }}>
-          <Fan />
-        </View>
-        <Enter delay={180} y={30}>
-          <RelationTagline />
-        </Enter>
-      </View>
+      <RelationTagline />
 
       <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 14 }}>
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
-        <Button title={t('Host a game')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host')} disabled={!onlineConfigured} />
-        <Button title={t('Join a game')} kind="secondary" onPress={() => go('/join')} disabled={!onlineConfigured} />
-        {!kid && (
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Button title={t('Your packs')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/decks')} />
-            <Button title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/shop')} />
-          </View>
-        )}
+        <Button title={t('Play as two')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} />
+        <Button title={t('Play with a group')} kind="secondary" onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
+        <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 22, flexWrap: 'wrap' }}>
+          {onlineConfigured && <BarLink title={t('Join a game')} onPress={() => go('/join')} />}
+          {!kid && <BarLink title={t('Your packs')} onPress={() => router.push('/decks')} />}
+          {!kid && <BarLink title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} onPress={() => router.push('/shop')} />}
+        </View>
         {!onlineConfigured && (
           <Txt size={15} c={C.dim} center>
             {t('Online play isn’t set up on this copy yet.')}
@@ -108,86 +99,67 @@ export default function Home() {
   );
 }
 
-/** Floats its children gently up and down. */
-function Bob({ children }: { children: ReactNode }) {
-  const calm = useReducedMotion();
-  const bob = useState(() => new Animated.Value(0))[0];
-  useEffect(() => {
-    if (calm) return;
-    const ease = { duration: 1450, easing: Easing.inOut(Easing.sin), useNativeDriver: true };
-    const a = Animated.loop(Animated.sequence([Animated.timing(bob, { toValue: 1, ...ease }), Animated.timing(bob, { toValue: 0, ...ease })]));
-    a.start();
-    return () => a.stop();
-  }, [bob, calm]);
-  return <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [4, -4] }) }] }}>{children}</Animated.View>;
-}
-
-const HAND = ['desserts/donut', 'dogs/corgi', 'fastfood/burger', 'cars/supercar'];
-
-/** Four answers held like a hand of cards, as big as the space allows. */
-function Fan() {
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const h = Math.min(box.h * 0.82, box.w * 0.44, 210);
-  const w = h * 0.8;
-  return (
-    <View style={{ flex: 1 }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {h > 60 &&
-        HAND.map((k, i) => {
-          const from = i - 1.5;
-          return (
-            <Enter key={k} delay={120 + i * 70} y={box.h} turn={from * 10} style={{ position: 'absolute', left: box.w / 2 - w / 2 + from * w * 0.68, top: (box.h - h) / 2 + Math.abs(from) ** 2 * h * 0.035 - h * 0.03 }}>
-              <View style={{ transform: [{ rotate: `${from * 7}deg` }], width: w, height: h, borderRadius: w * 0.15, borderCurve: 'continuous', borderWidth: 4, borderColor: C.surface, overflow: 'hidden', boxShadow: '0 3px 10px rgba(20,34,74,0.18)' }}>
-                <Stage art={optionArt(k)} slot={i} />
-              </View>
-            </Enter>
-          );
-        })}
-    </View>
-  );
-}
-
-/** "How well do you really know your ___?" with the last word always changing. */
+/** "How well do you really know your ___?" as big as fits, with the last word always changing. */
 function RelationTagline() {
-  const lang = useLang();
-  const { lead, words, end } = RELATIONS[lang];
+  const { lead, words, end } = RELATIONS[useLang()];
   const [i, setI] = useState(0);
-  const wide = Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER;
-  const size = Math.min(...words.map((w) => fitSize(w + end, wide, 1, 42)));
+  const [box, setBox] = useState({ w: 0, h: 0 });
   const fade = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     const id = setInterval(() => {
-      Animated.timing(fade, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      Animated.timing(fade, { toValue: 0, duration: 160, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
         setI((n) => (n + 1) % words.length);
-        Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+        Animated.timing(fade, { toValue: 1, duration: 240, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
       });
     }, 1700);
     return () => clearInterval(id);
   }, [words, fade]);
 
-  const word = {
-    opacity: fade,
-    transform: [
-      { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
-      { scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
-    ],
-  };
+  const size = posterSize(lead, box.w, box.h);
+  const word = words[i % words.length]! + end;
+  // One word that is wider than the screen shrinks on its own; the rest stay as big as the question.
+  const wordSize = Math.min(size, (box.w - 16) / (word.length * EM));
+  const text = { fontFamily: F.l, textTransform: 'uppercase', color: C.ink } as const;
   return (
-    <View style={{ alignItems: 'center', gap: 0 }}>
-      <Txt size={fitSize(lead, wide, 1, 21)} center>
-        {lead}
-      </Txt>
-      <Animated.Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1}
-        style={[
-          { color: C.action, fontSize: size, lineHeight: size * 1.25, fontFamily: F.l, textAlign: 'center' },
-          word,
-        ]}
-      >
-        {words[i % words.length]}
-        {end}
-      </Animated.Text>
+    <View style={{ flex: 1, justifyContent: 'center' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      {box.w > 0 && (
+        <Enter y={40}>
+          <Text maxFontSizeMultiplier={1} style={{ ...text, fontSize: size, lineHeight: size * LINE }}>
+            {lead}
+          </Text>
+          <View style={{ height: size * 1.04, marginTop: size * 0.06, alignItems: 'flex-start', justifyContent: 'center' }}>
+            <Animated.View style={{ backgroundColor: C.surface, paddingHorizontal: 8, marginLeft: -4, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ ...text, fontSize: wordSize, lineHeight: wordSize * 1.02 }}>
+                {word}
+              </Text>
+            </Animated.View>
+          </View>
+        </Enter>
+      )}
     </View>
   );
+}
+
+/** The block capitals' average width, and the space between lines, as a share of their size. */
+const EM = 0.5;
+const LINE = 0.86;
+
+/** The largest size at which `text`, wrapped, and one more line below it fit in the box. */
+function posterSize(text: string, w: number, h: number): number {
+  for (let size = 88; size > 34; size -= 2) {
+    let lines = 1;
+    let at = 0;
+    for (const word of text.split(' ')) {
+      const long = word.length * EM * size;
+      if (long > w) lines = 99;
+      if (at > 0 && at + long > w) {
+        lines++;
+        at = 0;
+      }
+      at += long + 0.22 * size;
+    }
+    if (lines * size * LINE + size * 1.1 <= h) return size;
+  }
+  return 34;
 }

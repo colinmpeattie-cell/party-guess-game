@@ -101,10 +101,14 @@ export function roundRecap(s: RoomState, round: number): RoundRecap {
 
 /** Percentage of `driverId`'s questions that `guesserId` got right, over the whole game. */
 export function knowsPct(s: RoomState, guesserId: string, driverId: string): number | null {
+  const { right, total } = knowsCount(s, guesserId, driverId);
+  return total ? Math.round((100 * right) / total) : null;
+}
+
+/** How many of `driverId`'s answers `guesserId` got right, and out of how many. */
+export function knowsCount(s: RoomState, guesserId: string, driverId: string): { right: number; total: number } {
   const qs = answered(s.questions).filter((q) => q.driverId === driverId && q.results![guesserId]);
-  if (!qs.length) return null;
-  const right = qs.filter((q) => q.results![guesserId].correct).length;
-  return Math.round((100 * right) / qs.length);
+  return { right: qs.filter((q) => q.results![guesserId].correct).length, total: qs.length };
 }
 
 /** Who guessed `driverId` right most often over the whole game, or null if nobody got one. */

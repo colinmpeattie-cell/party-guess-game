@@ -57,7 +57,7 @@ export default function PackEdit() {
       title={id ? t('Edit pack') : t('Build a pack')}
       right={
         <Bump on={items.length}>
-          <Txt f="m" size={17} c={items.length >= OWN_PACK_MIN ? C.up : C.link}>
+          <Txt f="m" size={17} c={C.ink}>
             {items.length}
           </Txt>
         </Bump>

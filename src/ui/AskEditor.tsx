@@ -9,7 +9,7 @@ import { Plate } from './Plate.tsx';
 import { Rules, useOwnContent } from './Rules.tsx';
 import { Tap } from './Tap.tsx';
 import { Txt } from './Txt.tsx';
-import { C, R } from './theme.ts';
+import { C } from './theme.ts';
 
 /** The questions a player writes for their own deck or pack. `locked` offers the shop instead. */
 export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange: (next: string[]) => void; locked?: boolean }) {
@@ -47,7 +47,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
                 multiline
                 submitBehavior="blurAndSubmit"
                 accessibilityLabel={t('Your question')}
-                style={{ flex: 1, minHeight: 56, borderWidth: 0, borderRadius: R.card, paddingVertical: 14 }}
+                style={{ flex: 1, minHeight: 56, borderWidth: 0, paddingVertical: 14 }}
               />
               <Tap
                 onPress={() => onChange(asks.filter((_, j) => j !== i))}
@@ -59,7 +59,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
               </Tap>
             </View>
             {!!clean && (
-              <View style={{ backgroundColor: C.soft, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <View style={{ backgroundColor: C.surface, paddingHorizontal: 16, paddingVertical: 10 }}>
                 <Txt size={15} c={C.dim}>
                   {t('Guessers see: {q}', { q: askGuess(clean).replace('{name}', 'Alex') })}
                 </Txt>

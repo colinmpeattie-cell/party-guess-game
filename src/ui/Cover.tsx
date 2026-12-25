@@ -35,11 +35,10 @@ const SWATCHES = ['colors/sky', 'colors/hotpink', 'colors/yellow', 'colors/lime'
 
 export const coverArt = (category: string): OptionArt | undefined => optionArt(COVERS[category] ?? '');
 
-/** A category or answer to choose: its picture on a bright rounded card, with the name below. */
+/** A category or answer to choose: its photo, with the name below. */
 export function Cover({
   title,
   art,
-  slot,
   width,
   on,
   locked,
@@ -51,9 +50,8 @@ export function Cover({
   title: string;
   /** Leave out for the four color swatches. */
   art?: OptionArt;
-  slot: number;
   width: number;
-  /** Picked: a blue ring and a check. */
+  /** Picked: a frame and a tick. */
   on?: boolean;
   locked?: boolean;
   /** Switched off: faded. */
@@ -64,12 +62,11 @@ export function Cover({
   order?: number;
 }) {
   // A long name goes on two lines instead of shrinking until it can't be read.
-  const max = Math.min(17, Math.max(13, width * 0.15));
+  const max = Math.min(22, Math.max(16, width * 0.18));
   const one = labelSize(title, width - 4, max);
   const longest = Math.max(...title.split(' ').map((w) => w.length));
   const two = one < max * 0.86 && title.includes(' ');
-  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.58)) : one;
-  const radius = Math.min(20, width * 0.18);
+  const size = two ? Math.min(max * 0.92, (width - 4) / (longest * 0.5)) : one;
   const card = (
     <Tap
       onPress={onPress}
@@ -80,9 +77,9 @@ export function Cover({
       accessibilityState={{ selected: !!on }}
       style={{ width, opacity: off ? 0.4 : 1, gap: 4 }}
     >
-      <View style={{ width, height: width, borderRadius: radius, borderCurve: 'continuous', overflow: 'hidden' }}>
+      <View style={{ width, height: width, overflow: 'hidden' }}>
         {art ? (
-          <Stage art={art} slot={slot} />
+          <Stage art={art} />
         ) : (
           <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap' }}>
             {SWATCHES.map((k) => {
@@ -91,20 +88,20 @@ export function Cover({
             })}
           </View>
         )}
-        {on && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 4, borderColor: C.action, borderRadius: radius, borderCurve: 'continuous' }} />}
+        {on && <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 6, borderColor: C.pop }} />}
       </View>
       {locked && (
-        <View style={{ position: 'absolute', top: 6, left: 6 }}>
-          <Badge name="lock" face={C.ink} size={28} />
+        <View style={{ position: 'absolute', top: 0, left: 0 }}>
+          <Badge name="lock" size={28} />
         </View>
       )}
       {on && (
-        <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 6, right: 6 }}>
-          <Badge name="tick" face={C.action} size={28} />
+        <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
+          <Badge name="tick" size={28} />
         </Enter>
       )}
       <View style={{ minHeight: 34 }}>
-        <Text style={{ color: C.ink, fontFamily: F.m, textAlign: 'center', fontSize: size, lineHeight: size * 1.18 }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
+        <Text style={{ color: C.ink, fontFamily: F.m, textTransform: 'uppercase', fontSize: size, lineHeight: size * 1.04 }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>
           {title}
         </Text>
       </View>

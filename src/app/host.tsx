@@ -7,7 +7,6 @@ import { createOnline } from '../backend/online.ts';
 import { TESTING, createTestRoom } from '../backend/testRoom.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
 import { Avatar } from '../ui/Avatar.tsx';
-import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -17,8 +16,8 @@ import { Tap } from '../ui/Tap.tsx';
 import { Bump, Enter } from '../ui/motion.tsx';
 
 export default function Host() {
-  const { test } = useLocalSearchParams<{ test?: string }>();
-  const [mode, setMode] = useState<Mode>('party');
+  const { test, mode: asked } = useLocalSearchParams<{ test?: string; mode?: string }>();
+  const [mode, setMode] = useState<Mode>(asked === 'duos' ? 'duos' : 'party');
   const [busy, setBusy] = useState(false);
 
   const create = async (fakes = Number(test) || 0) => {
@@ -64,7 +63,7 @@ function ModeCard({ from, label, sub, icons, on, onPress }: { /** The side it sl
   return (
     <Enter x={from * width} delay={from > 0 ? 90 : 0} style={{ flex: 1, maxHeight: 340 }}>
       <Tap onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} squeeze={0.97} style={{ flex: 1 }}>
-        <Plate ring={on ? C.action : undefined} style={{ flex: 1 }} inner={{ alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 }}>
+        <Plate face={on ? C.pop : C.surface} ring={on ? C.ink : undefined} style={{ flex: 1 }} inner={{ alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 }}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {icons.map((k, i) => (
               // The icons jump one after the other when this one is chosen.
@@ -74,12 +73,7 @@ function ModeCard({ from, label, sub, icons, on, onPress }: { /** The side it sl
             ))}
           </View>
           <View style={{ alignItems: 'center' }}>
-            {on && (
-              <View style={{ position: 'absolute', right: -42, top: 2 }}>
-                <Badge name="tick" face={C.action} size={32} />
-              </View>
-            )}
-            <Txt f="l" size={32} c={on ? C.link : C.ink} center lines={1}>
+            <Txt f="l" size={32} c={C.ink} center lines={1}>
               {label}
             </Txt>
             <Txt size={17} c={C.dim} center lines={1}>

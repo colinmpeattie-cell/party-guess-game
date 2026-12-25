@@ -12,12 +12,14 @@ HALF, MS = 36, 45                       # frames in half a sway, time per frame
 
 
 def frame(k):
-    """One frame, brightened, with the teal base turned the app's blue."""
+    """One frame, brightened, with the base and the 4 turned black."""
     body = Image.open(f'{SRC}/{k:03d}.png').convert('RGBA')
     h, s, v = (np.array(c) for c in body.convert('RGB').convert('HSV').split())
     base = (h > 112) & (h < 142) & (s > 90)
-    h = np.where(base, 156, h).astype(np.uint8)
-    v = (255 * (v / 255) ** 0.72).astype(np.uint8)
+    four = (h > 215) & (s > 60)
+    dark = base | four
+    v = np.where(dark, v * 0.26, 255 * (v / 255) ** 0.72).astype(np.uint8)
+    s = np.where(dark, 0, s).astype(np.uint8)
     out = Image.merge('HSV', [Image.fromarray(c) for c in (h, s, v)]).convert('RGB')
     out.putalpha(body.getchannel('A'))
     return out

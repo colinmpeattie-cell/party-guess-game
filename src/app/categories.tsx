@@ -34,7 +34,7 @@ export default function Categories() {
       title={t('Pick 4 categories')}
       right={
         <Bump on={playing.length}>
-          <Txt f="m" size={17} c={playing.length === GAME_CATEGORIES ? C.up : C.link}>
+          <Txt f="m" size={17} c={C.ink}>
             {playing.length}/{GAME_CATEGORIES}
           </Txt>
         </Bump>
@@ -49,12 +49,12 @@ export default function Categories() {
           </Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {mine.map((d, i) => (
-              <PackCover key={d.id} deck={d} slot={i} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
+              <PackCover key={d.id} deck={d} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
             ))}
             <Tap
               onPress={() => router.push('/decks')}
               accessibilityRole="button"
-              style={{ width: w, height: w, borderRadius: Math.min(20, w * 0.18), borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
+              style={{ width: w, height: w, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
             >
               <Icon name="plus" size={27} c={C.dim} />
               <Txt c={C.dim} center>
@@ -70,7 +70,7 @@ export default function Categories() {
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {[...shown.filter((c) => !locked(c)), ...shown.filter(locked)].map((c, i) => (
-          <CategoryCover key={c} name={c} slot={i + Math.floor(i / 3)} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i + mine.length} />
+          <CategoryCover key={c} name={c} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i + mine.length} />
         ))}
       </View>
     </Screen>

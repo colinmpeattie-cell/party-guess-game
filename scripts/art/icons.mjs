@@ -5,12 +5,12 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const FOUR = 'M106 0H166V156H206V208H166V260H106V208H0V164ZM106 84L56 156H106Z';
 const CEE = 'M320 98.2A72 72 0 1 0 320 201.8';
-const BACK = '#D6E6FF';
+const BACK = '#FF5400';
 
-const cards = `<g transform="rotate(9 250 150)"><rect x="160" y="14" width="190" height="250" rx="34" fill="#1558F0"/>
-  <path transform="translate(64 38) scale(.74)" d="${CEE}" fill="none" stroke="#fff" stroke-width="50"/></g>
-  <g transform="rotate(-8 90 140)"><rect x="-30" y="-4" width="206" height="266" rx="42" fill="#fff"/><rect x="-22" y="4" width="190" height="250" rx="34" fill="#FFCF26"/>
-  <path transform="translate(6 42) scale(.66)" d="${FOUR}" fill="#14224A" stroke="#14224A" stroke-width="10" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
+const cards = `<g transform="rotate(9 250 150)"><rect x="160" y="14" width="190" height="250" rx="26" fill="#fff"/>
+  <path transform="translate(64 38) scale(.74)" d="${CEE}" fill="none" stroke="#0D0D0D" stroke-width="50"/></g>
+  <g transform="rotate(-8 90 140)"><rect x="-30" y="-4" width="206" height="266" rx="34" fill="#FF5400"/><rect x="-22" y="4" width="190" height="250" rx="26" fill="#0D0D0D"/>
+  <path transform="translate(6 42) scale(.66)" d="${FOUR}" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
 // One color for Android's themed icons: the cards solid, the letters and the gap between the cards cut out.
 const mono = `<mask id="m"><g transform="rotate(9 250 150)"><rect x="160" y="14" width="190" height="250" rx="34" fill="#fff"/>
   <path transform="translate(64 38) scale(.74)" d="${CEE}" fill="none" stroke="#000" stroke-width="50"/></g>
