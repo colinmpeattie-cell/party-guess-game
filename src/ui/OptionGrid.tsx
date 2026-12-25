@@ -6,6 +6,7 @@ import { OptionCard } from './OptionCard.tsx';
 import { Enter, LAND, POP } from './motion.tsx';
 import { useFeelAt } from './Tap.tsx';
 import { Badge } from './Badge.tsx';
+import { Txt } from './Txt.tsx';
 import { C } from './theme.ts';
 
 const GAP = 4;
@@ -22,6 +23,8 @@ export function OptionGrid({
   disabled,
   dimOthers,
   drops,
+  right,
+  notes,
 }: {
   options: readonly OptionArt[];
   selected: number | null;
@@ -30,6 +33,10 @@ export function OptionGrid({
   dimOthers?: boolean;
   /** The pick is the one that goes, so it gets a cross and the others stay bright. */
   drops?: boolean;
+  /** Once the answer is known: the right options, which stay bright and get the tick. */
+  right?: readonly number[];
+  /** A few words in the top left corner of each card, such as "42%". */
+  notes?: readonly string[];
 }) {
   useFeelAt('land', 60);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -48,14 +55,23 @@ export function OptionGrid({
                 onPress={() => selected !== i && onPick(i)}
                 disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: selected === i, disabled }}>
                 {({ pressed }) => (
-                  <Lift picked={selected === i} aside={!!dimOthers && !drops && selected !== i} pressed={pressed}>
+                  <>
+                  <Lift picked={selected === i} aside={right ? !right.includes(i) : !!dimOthers && !drops && selected !== i} pressed={pressed}>
                     <OptionCard art={o} size={w} height={h} picked={selected === i} />
-                    {selected === i && (
-                      <Enter scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
-                        <Badge name={drops ? 'cross' : 'tick'} size={44} />
+                    {(selected === i || right?.includes(i)) && (
+                      <Enter key={right ? 'answer' : 'pick'} scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
+                        <Badge name={drops || (right && !right.includes(i)) ? 'cross' : 'tick'} size={44} />
                       </Enter>
                     )}
                   </Lift>
+                  {notes && (
+                    <Enter y={-20} style={{ position: 'absolute', top: 0, left: 0, backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 2 }}>
+                      <Txt f="m" size={24} c={C.surface}>
+                        {notes[i]}
+                      </Txt>
+                    </Enter>
+                  )}
+                  </>
                 )}
               </Pressable>
             </Enter>

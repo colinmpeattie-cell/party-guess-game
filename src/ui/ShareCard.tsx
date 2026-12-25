@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
-import { gameInfo } from '../games/list.ts';
+import { asksQuestions, gameInfo } from '../games/list.ts';
 import type { RoomState } from '../game/types.ts';
 import { bestAtKnowing, knowsPct, partner, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
@@ -42,7 +42,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
           4cast
         </Txt>
         <Txt f="m" size={27 * u} center>
-          {other ? t('How well do we know each other?') : t('Who knows the group best?')}
+          {!asksQuestions(s.game) ? gameInfo(s.game).name : other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Txt>
       </View>
 
@@ -146,7 +146,12 @@ function Printer({ width, children }: { width: number; children: ReactNode }) {
 }
 const LINES = 18;
 
-export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+export function ShareButton({ s, meId, ...rest }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+  return <SharePicture card={(width) => <Card s={s} meId={meId} width={width} />} {...rest} />;
+}
+
+/** A button that shows a 9:16 card and shares it as a picture. */
+export function SharePicture({ card, onOpen, small, style }: { card: (width: number) => ReactNode; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HostInstance>(null);
@@ -177,7 +182,7 @@ export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; m
           <Dim close={() => setOpen(false)} by={0.97} />
           <Printer width={cardW}>
             <View ref={ref} collapsable={false}>
-              <Card s={s} meId={meId} width={cardW} />
+              {card(cardW)}
             </View>
           </Printer>
           <View style={{ width: cardW, gap: 10 }}>
