@@ -332,7 +332,9 @@ function RoundEnd({ s, me, bar, report }: { s: RoomState; me: Player; bar: Bar; 
   const order = r.groups.map((_, i) => i).sort((a, b) => Number(r.groups[b]!.includes(me.id)) - Number(r.groups[a]!.includes(me.id)));
   const mine = r.solved[r.groups.findIndex((g) => g.includes(me.id))] ?? null;
   useFeelAt(mine ? 'points' : 'some', 700);
-  const roomy = order.length === 1 ? 6 : order.length === 2 ? 3 : height < 740 ? 1 : 2;
+  // How many of the earlier tries fit. Four pairs on a short phone show only where they ended up.
+  const short = height < 740;
+  const roomy = order.length === 1 ? 6 : order.length === 2 ? 3 : !short ? 2 : order.length === 3 ? 1 : 0;
   return (
     <Screen
       {...bar}
@@ -350,13 +352,13 @@ function RoundEnd({ s, me, bar, report }: { s: RoomState; me: Player; bar: Bar; 
         const solved = r.solved[i] ?? null;
         const said = r.tries[i]!.filter((x) => Object.keys(x.words).length);
         const words = (x: Try) => Object.entries(x.words).map(([id, w]) => shown(w, id));
-        const before = solved ? said.slice(0, -1) : said;
+        const before = (solved ? said.slice(0, -1) : said).slice(roomy ? -roomy : Infinity);
         return (
           <Enter key={i} delay={n * 160} x={n % 2 ? 300 : -300}>
             <View style={{ backgroundColor: C.surface }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Faces players={players} size={40} />
-                <Txt f="m" size={fitSize(names(players), across(width) - 84 - 48 * players.length, 1, 18, 13)} lines={1} style={{ flex: 1 }}>
+                <Txt f="m" size={fitSize(names(players), across(width) - 84 - 48 * players.length, 1, 18, 14)} lines={players.length > 2 ? 2 : 1} style={{ flex: 1 }}>
                   {names(players)}
                 </Txt>
                 <Txt f="l" size={30}>
@@ -365,7 +367,7 @@ function RoundEnd({ s, me, bar, report }: { s: RoomState; me: Player; bar: Bar; 
               </View>
               {before.length > 0 && (
                 <View style={{ paddingHorizontal: 12, paddingBottom: 8, gap: 2 }}>
-                  {before.slice(-roomy).map((x, k) => (
+                  {before.map((x, k) => (
                     <Txt key={k} size={16} lines={1}>
                       {words(x).join(' + ')}
                     </Txt>
