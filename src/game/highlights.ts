@@ -1,6 +1,7 @@
 import { t } from '../i18n/core.ts';
 // Callouts, recaps and Duos stats, worked out from the public room state.
 
+import { dataOf as rankingOf, samePlaces } from '../games/blindranking/rules.ts';
 import type { Data } from '../games/thisorthat/rules.ts';
 import type { Player, RoomState, RoundQuestion } from './types.ts';
 
@@ -125,6 +126,11 @@ export function knowsCount(s: RoomState, guesserId: string, driverId: string): {
     // With two playing, guessing the split is guessing whether the other one agrees.
     const pairs = s.mode === 'duos' ? ((s.data as Data | null)?.results ?? []).filter((r) => Object.keys(r.picks).length === 2) : [];
     return { right: pairs.filter((r) => r.points[guesserId]).length, total: pairs.length };
+  }
+  if (s.game === 'blindranking') {
+    // With two playing: how many pictures both put in the same place.
+    const topics = s.mode === 'duos' && s.data ? rankingOf(s).results : [];
+    return { right: topics.reduce((sum, r) => sum + samePlaces(Object.values(r.lists)).length, 0), total: topics.reduce((sum, r) => sum + r.items.length, 0) };
   }
   const qs = answered(s.questions).filter((q) => q.driverId === driverId && q.results![guesserId]);
   return { right: qs.filter((q) => q.results![guesserId].correct).length, total: qs.length };

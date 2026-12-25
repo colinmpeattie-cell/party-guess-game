@@ -2,9 +2,11 @@
 import type { RoomGame } from '../game/play.ts';
 import type { RoomGameId } from './list.ts';
 import { myNumber } from './mynumber/rules.ts';
+import { blindRanking } from './blindranking/rules.ts';
 import { thisOrThat } from './thisorthat/rules.ts';
 
 export const RULES: Partial<Record<RoomGameId, RoomGame>> = {
   thisorthat: thisOrThat,
   mynumber: myNumber,
+  blindranking: blindRanking,
 };

@@ -5,6 +5,8 @@ import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
 import { MyNumber } from './mynumber/Play.tsx';
 import { howMyNumber } from './mynumber/how.tsx';
+import { BlindRanking, TeamEnd } from './blindranking/Play.tsx';
+import { howBlindRanking } from './blindranking/how.tsx';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
 
@@ -21,9 +23,12 @@ export interface GameScreens {
   how?: () => HowCard[];
   /** Takes the place of the podium in the results, for a game without a single winner. */
   End?: ComponentType<{ s: RoomState; meId: string }>;
+  /** Says when `End` is used, if not after every game. */
+  endsAsTeam?: (s: RoomState) => boolean;
 }
 
 export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   thisorthat: { Play: ThisOrThat, how: howThisOrThat },
   mynumber: { Play: MyNumber, how: howMyNumber },
+  blindranking: { Play: BlindRanking, how: howBlindRanking, End: TeamEnd, endsAsTeam: (s) => s.mode === 'duos' },
 };

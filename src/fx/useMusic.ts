@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { gameNow, useGame } from '../backend/store.ts';
-import { calmNow, quietAnswer, tuneOf } from '../games/music.ts';
+import { calmMusic, quietAnswer, tuneOf } from '../games/music.ts';
 import { loadTimed, setMusic, startTimed, stopTimed } from './music.ts';
 
 /** ending.wav plays alone, then the menu music comes back. */
@@ -19,7 +19,7 @@ export function useMusic() {
   const endsAt = state?.phaseEndsAt ?? 0;
   const seconds = tuneOf(state);
   const quiet = quietAnswer(state);
-  const calm = calmNow(state);
+  const calm = calmMusic(state);
   useEffect(() => {
     const later = (ms: number, f: () => void) => {
       const id = setTimeout(f, ms);
@@ -36,7 +36,7 @@ export function useMusic() {
       setMusic('home', 0.6, true);
       return later(endsAt - gameNow() - HANDOVER_MS, () => setMusic(null, 1, true));
     }
-    if (calm) return setMusic('think', 0.8);
+    if (calm) return setMusic('think');
     // Phases of the newer games without a tune of their own.
     if (!seconds && phase !== 'answer') return setMusic('home', 0.6, true);
     setMusic(null, 1, true);
