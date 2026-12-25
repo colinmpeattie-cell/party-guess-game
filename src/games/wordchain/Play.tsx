@@ -262,7 +262,7 @@ function Turn({ game, s, d, mine, bar }: { game: GameBackend; s: RoomState; d: D
                 autoComplete="off"
                 returnKeyType="go"
                 caretHidden
-                style={{ position: 'absolute', left: 0, right: 0, top: rowTop, height: bigH, opacity: 0.02, fontSize: 16, outlineWidth: 0 }}
+                style={{ position: 'absolute', left: 0, right: 0, top: rowTop, height: bigH, opacity: 0.02, fontSize: 16, outlineColor: 'transparent' }}
               />
             </View>
             {myTurn && (
