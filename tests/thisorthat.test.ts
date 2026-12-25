@@ -48,6 +48,14 @@ test('a game never shows a picture twice, and skips pairs seen lately and pictur
   setOptionsOff([]);
 });
 
+test('a room with someone under 13 gets full rounds without date nights', () => {
+  for (let i = 0; i < 100; i++) {
+    const pairs = choosePairs([], true);
+    assert.equal(pairs.length, PAIRS);
+    assert.ok(!pairs.some((p) => /datenight|valentines/.test(p)));
+  }
+});
+
 test('an exact split scores by round, and one off counts only when five or more picked', () => {
   assert.deepEqual([1, 2, 3].map((r) => pointsFor(2, picks(0, 0, 1), r)), [1000, 2000, 3000]);
   assert.equal(pointsFor(1, picks(0, 0, 1), 1), 0);
