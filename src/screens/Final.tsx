@@ -9,6 +9,7 @@ import type { GameBackend } from '../backend/types.ts';
 import { bestAtKnowing, knowsCount, standings } from '../game/highlights.ts';
 import { myPicks, setGame } from '../backend/store.ts';
 import { countGame } from '../backend/rewards.ts';
+import { count } from '../backend/stats.ts';
 import { useReviewPrompt } from '../backend/review.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
@@ -75,9 +76,14 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
     return () => playEnding(false);
   }, []);
   const gameId = `${s.code} ${s.questions.map((q) => q.questionId).join(' ')}`;
+  const real = game.kind === 'online';
+  const others = s.players.filter((p) => p.id !== me.id).map((p) => p.name).join('\n');
   useEffect(() => {
-    countGame(gameId);
-  }, [gameId]);
+    if (!real) return;
+    countGame(gameId, others.split('\n')).then((isNew) => {
+      if (isNew) count('finished');
+    });
+  }, [real, gameId, others]);
   const knower = bestAtKnowing(s, me.id);
   // Someone who ran out of time on all their picks was never guessed about.
   const asked = s.questions.some((q) => q.driverId === me.id && !q.dropped && q.results);

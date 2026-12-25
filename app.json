@@ -32,6 +32,12 @@
             "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
           },
           {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAnalytics"]
+          },
+          {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
             "NSPrivacyCollectedDataTypeLinked": false,
             "NSPrivacyCollectedDataTypeTracking": false,
@@ -95,6 +101,13 @@
       "expo-localization",
       "expo-font",
       "expo-splash-screen",
+      [
+        "expo-alternate-app-icons",
+        [
+          { "name": "Blue", "ios": "./assets/icon-blue.png", "android": { "foregroundImage": "./assets/android-icon-foreground.png", "backgroundColor": "#A7D8F0" } },
+          { "name": "Pink", "ios": "./assets/icon-pink.png", "android": { "foregroundImage": "./assets/android-icon-foreground.png", "backgroundColor": "#FFB3C1" } }
+        ]
+      ],
       [
         "react-native-google-mobile-ads",
         {

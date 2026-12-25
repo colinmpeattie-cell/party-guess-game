@@ -8,6 +8,7 @@ import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
 import { loadOwnPacks } from '../backend/ownPacks.ts';
 import { loadRewards } from '../backend/rewards.ts';
+import { count } from '../backend/stats.ts';
 import { loadOptionsOff, loadProfile } from '../backend/store.ts';
 import { UpdateScreen, useOutdated } from '../ui/UpdateGate.tsx';
 import { AgeGate } from '../ui/AgeGate.tsx';
@@ -53,6 +54,7 @@ export default function RootLayout() {
     loadRewards();
     loadCustomDecks();
     loadOwnPacks();
+    count('opened');
   }, [known]);
   if (!ready) return null;
   return (
