@@ -1,5 +1,5 @@
 import { t, useLang } from '../i18n/index.ts';
-import { RELATIONS, wordsFor } from '../i18n/relations.ts';
+import { RELATIONS, shuffled, wordsFor } from '../i18n/relations.ts';
 import { useMemo, useCallback, useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
@@ -101,7 +101,7 @@ export default function Home() {
 function RelationTagline({ kid }: { kid: boolean }) {
   const lang = useLang();
   const { lead, end } = RELATIONS[lang];
-  const words = useMemo(() => wordsFor(lang, kid), [lang, kid]);
+  const words = useMemo(() => shuffled(wordsFor(lang, kid)), [lang, kid]);
   const [i, setI] = useState(0);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const fade = useState(() => new Animated.Value(1))[0];
