@@ -161,6 +161,7 @@ h1{font-size:min(17.8vw,132px)}
 .jumps ul{position:static;columns:2;column-gap:24px}
 }
 @media(max-width:600px){
+.row{grid-template-columns:72px minmax(0,1fr);gap:0 14px;padding:16px 20px;margin-right:20px}.big{padding:0 20px 20px}.result small{padding:16px 20px 0}
 .who button{flex:1 1 auto;padding:14px 8px;font-size:21px}
 .bar{flex-wrap:wrap}.bar .next{flex:1 0 100%}
 .bar{align-content:center;min-height:142px}
