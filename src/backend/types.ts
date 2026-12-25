@@ -1,3 +1,4 @@
+import type { RoomGameId } from '../games/list.ts';
 import type { Avatar, Mode, RoomState } from '../game/types.ts';
 
 export interface Profile {
@@ -16,11 +17,17 @@ export interface GameBackend {
   /** Best estimate of the server clock, in ms. */
   now(): number;
   setMode(mode: Mode): Promise<void>;
+  /** Host only, in the lobby: which game the room plays next. */
+  setGame(game: RoomGameId): Promise<void>;
   /** Host only, in the lobby. */
   removePlayer(playerId: string): Promise<void>;
   startGame(questionIds: string[], adFree: boolean): Promise<void>;
   lockPick(round: number, idx: number, choice: number): Promise<void>;
   submitGuess(round: number, idx: number, choice: number): Promise<void>;
+  /** Host only. Starts any game that goes by steps; `setup` is what that game needs, such as the pairs to play. */
+  startPlay(setup: unknown, adFree: boolean): Promise<void>;
+  /** This player's one move in the step they are looking at. */
+  move(step: string, move: unknown): Promise<void>;
   /** Host only, after a game ends: back to the lobby with the same players. */
   playAgain(): Promise<void>;
   leave(): Promise<void>;

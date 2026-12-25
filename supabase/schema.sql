@@ -1,6 +1,7 @@
 -- Party Guess beta: database schema and game rules.
 -- Paste this whole file into Supabase → SQL Editor → New query, then Run.
--- It is safe to run again: it drops and recreates the game tables.
+-- Then run games.sql and every file in supabase/games/ the same way: they hold the rest, and the game doesn't work without them.
+-- Running this file again drops and recreates the game tables, so every open room is lost.
 --
 -- The server decides all timing and scoring (design doc: "Server decides").
 -- Phones read their own room with room_state() and get an empty "changed"
@@ -10,6 +11,8 @@
 --
 -- The rules mirror src/game/engine.ts and src/game/rules.ts; keep them in step.
 
+drop table if exists public.secrets cascade;
+drop table if exists public.moves cascade;
 drop table if exists public.guesses cascade;
 drop table if exists public.picks cascade;
 drop table if exists public.round_questions cascade;
@@ -369,21 +372,6 @@ exception when unique_violation then
   raise exception 'Already guessed.';
 end $$;
 
--- After a game ends, the host sends everyone back to the lobby with the same group.
-create or replace function public.play_again(p_player uuid, p_token text) returns void
-language plpgsql security definer set search_path = public as $$
-declare p players; r rooms;
-begin
-  p := _auth(p_player, p_token);
-  select * into r from rooms where code = p.room_code for update;
-  if not p.is_host then raise exception 'Only the host can start a new game.'; end if;
-  if r.status <> 'finished' then raise exception 'The game is still going.'; end if;
-  delete from round_questions where room_code = r.code;
-  update players set score = 0, streak = 0, last_delta = 0, prev_rank = 1, rank = 1 where room_code = r.code;
-  update rooms set status = 'lobby', round = 0, q_index = -1, phase = null,
-    phase_started_at = null, phase_ends_at = null, created_at = now() where code = r.code;
-end $$;
-
 -- Phones call this every few seconds so the game knows who is still here.
 create or replace function public.heartbeat(p_player uuid, p_token text) returns bigint
 language plpgsql security definer set search_path = public as $$
@@ -401,20 +389,6 @@ begin
   return coalesce((select json_agg(json_build_object('round', k.round, 'idx', k.idx, 'choice', k.choice))
     from picks k join round_questions q using (room_code, round, idx)
    where q.room_code = p.room_code and q.driver_id = p.id), '[]'::json);
-end $$;
-
--- Everything a phone shows about its own room. Unlike _auth, it doesn't count as checking in.
-create or replace function public.room_state(p_player uuid, p_token text) returns json
-language plpgsql stable security definer set search_path = public as $$
-declare v_code text;
-begin
-  select p.room_code into v_code from players p join player_secrets s on s.player_id = p.id
-   where p.id = p_player and s.token = p_token;
-  if not found then raise exception 'You are not in this game.'; end if;
-  return json_build_object(
-    'room', (select row_to_json(r) from rooms r where r.code = v_code),
-    'players', (select coalesce(json_agg(p order by p.seat), '[]'::json) from players p where p.room_code = v_code),
-    'questions', (select coalesce(json_agg(q order by q.round, q.idx), '[]'::json) from round_questions q where q.room_code = v_code));
 end $$;
 
 -- Tells a room's phones to fetch it again. The message is empty, because anyone could listen to it.
@@ -444,33 +418,6 @@ begin
   return json_build_object('code', r.code, 'status', r.status);
 end $$;
 
--- Any phone may call tick; it advances one step only once the phase has run out.
-create or replace function public.tick(p_code text) returns bigint
-language plpgsql security definer set search_path = public as $$
-declare r rooms; v_grace interval;
-begin
-  select * into r from rooms where code = p_code for update;
-  if not found or r.status in ('lobby', 'finished') then return _ms(now()); end if;
-  v_grace := case when r.status = 'selecting' or r.phase = 'guess' then interval '500 milliseconds' else interval '0' end;
-  if now() < r.phase_ends_at + v_grace then return _ms(now()); end if;
-
-  if r.status = 'selecting' then
-    perform _start_round_play(r.code);
-  elsif r.status = 'recap' then
-    if r.round < 3 then perform _begin_selection(r.code, r.round + 1);
-    else update rooms set status = 'finished', phase = null where code = r.code; end if;
-  elsif r.phase = 'reveal' then
-    perform _set_phase(r.code, 'playing', 'guess', _guess_ms(r.round));
-  elsif r.phase = 'guess' then
-    perform _reveal_answer(r.code);
-  elsif r.phase = 'answer' then
-    perform _set_phase(r.code, 'playing', 'leaderboard', 4000);
-  elsif r.phase = 'leaderboard' then
-    perform _begin_question_or_recap(r.code, r.q_index);
-  end if;
-  return _ms(now());
-end $$;
-
 -- Only the public API is callable from the app.
 revoke execute on function public._active(timestamptz), public._guess_ms(int), public._mult(int), public._points(numeric, int, int), public._ms(timestamptz),
   public._auth(uuid, text), public._set_phase(text, text, text, int), public._begin_selection(text, int),
@@ -478,8 +425,8 @@ revoke execute on function public._active(timestamptz), public._guess_ms(int), p
   from public, anon, authenticated;
 grant execute on function public.server_now(), public.create_room(text, jsonb, text, boolean), public.join_room(text, text, jsonb, boolean),
   public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
-  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.room_state(uuid, text), public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
+  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), 
+  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;
 
 -- ── Custom photo decks (4cast+) ──────────────────────────────────────────

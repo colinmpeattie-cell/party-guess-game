@@ -5,6 +5,7 @@
 
 import 'react-native-url-polyfill/auto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { RoomGameId } from '../games/list.ts';
 import type { Avatar, Mode, Player, RoomState, RoundQuestion } from '../game/types.ts';
 import { GRACE_MS } from '../game/rules.ts';
 import type { GameBackend } from './types.ts';
@@ -98,9 +99,10 @@ export async function resumeOnline(): Promise<GameBackend | null> {
   return connect(seat);
 }
 
-export async function createOnline(name: string, avatar: Avatar, mode: Mode): Promise<GameBackend> {
+export async function createOnline(name: string, avatar: Avatar, mode: Mode, game: RoomGameId = '4cast'): Promise<GameBackend> {
   const j = await rpc<Joined>('create_room', { p_name: name, p_avatar: avatar, p_mode: mode, p_built_in: isKid() });
   await AsyncStorage.setItem(SEAT_KEY, JSON.stringify(j));
+  if (game !== '4cast') await rpc('set_game', { p_player: j.player_id, p_token: j.token, p_game: game });
   return connect(j);
 }
 
@@ -174,10 +176,11 @@ async function connect(j: Joined): Promise<GameBackend> {
     }
     loading = true;
     try {
-      const { room: r, players, questions } = await rpc<{ room: any; players: any[]; questions: any[] }>('room_state', { p_player: playerId, p_token: token });
+      const { room: r, players, questions, done, my_move, mine } = await rpc<{ room: any; players: any[]; questions: any[]; done?: string[]; my_move?: unknown; mine?: unknown }>('room_state', { p_player: playerId, p_token: token });
       state = {
         code,
         hostId: r.host_id,
+        game: r.game ?? '4cast',
         mode: r.mode,
         status: r.status,
         round: r.round,
@@ -189,6 +192,13 @@ async function connect(j: Joined): Promise<GameBackend> {
         adFree: r.ad_free,
         players: players.map((p) => toPlayer(p, Date.now() + offset)),
         questions: questions.map(toQuestion),
+        step: r.step ?? null,
+        movers: r.movers ?? null,
+        need: r.need ?? null,
+        done: done ?? [],
+        myMove: my_move ?? null,
+        mine: mine ?? null,
+        data: r.data ?? null,
       };
       listeners.forEach((l) => l());
     } catch (e) {
@@ -235,7 +245,8 @@ async function connect(j: Joined): Promise<GameBackend> {
   let lastTick = 0;
   const ticker = setInterval(() => {
     if (!state || state.status === 'lobby' || state.status === 'finished') return;
-    const grace = state.status === 'selecting' || state.phase === 'guess' ? GRACE_MS : 0;
+    const waits = state.step ? state.movers?.length !== 0 : state.status === 'selecting' || state.phase === 'guess';
+    const grace = waits ? GRACE_MS : 0;
     const t = now();
     if (t >= state.phaseEndsAt + grace + 100 && Date.now() - lastTick > 700) {
       lastTick = Date.now();
@@ -265,6 +276,18 @@ async function connect(j: Joined): Promise<GameBackend> {
     now,
     async setMode(mode) {
       await rpc('set_mode', { ...auth, p_mode: mode });
+      refresh();
+    },
+    async setGame(game) {
+      await rpc('set_game', { ...auth, p_game: game });
+      refresh();
+    },
+    async startPlay(setup, adFree) {
+      await rpc('start_play', { ...auth, p_setup: setup, p_ad_free: adFree });
+      refresh();
+    },
+    async move(step, move) {
+      await rpc('make_move', { ...auth, p_step: step, p_move: move });
       refresh();
     },
     async removePlayer(target) {

@@ -3,6 +3,7 @@
 // Online games run the same rules inside Postgres (supabase/schema.sql),
 // so keep the two in step.
 
+import { asksQuestions, gameInfo, type RoomGameId } from '../games/list.ts';
 import type { Avatar, Mode, Player, RoomState, RoundQuestion } from './types.ts';
 import {
   ANSWER_MS,
@@ -25,6 +26,12 @@ export interface ServerRoom {
   picks: Record<string, number>;
   /** Secret guesses, keyed by `${round}:${idx}` then player id. */
   guesses: Record<string, Record<string, { choice: number; at: number }>>;
+  /** Every other game's secret moves, keyed by step then player id. */
+  moves: Record<string, Record<string, unknown>>;
+  /** What only the server knows, such as words nobody has guessed yet. */
+  hidden: unknown;
+  /** What only one player may see, by player id. */
+  mine: Record<string, unknown>;
 }
 
 export class GameError extends Error {}
@@ -35,11 +42,12 @@ function newPlayer(id: string, name: string, avatar: Avatar, seat: number, isHos
   return { id, name, avatar, seat, isHost, score: 0, streak: 0, lastDelta: 0, prevRank: 1, rank: 1 };
 }
 
-export function createRoom(code: string, hostId: string, name: string, avatar: Avatar, mode: Mode): ServerRoom {
+export function createRoom(code: string, hostId: string, name: string, avatar: Avatar, mode: Mode, game: RoomGameId = '4cast'): ServerRoom {
   return {
     state: {
       code,
       hostId,
+      game,
       mode,
       status: 'lobby',
       builtIn: false,
@@ -51,9 +59,19 @@ export function createRoom(code: string, hostId: string, name: string, avatar: A
       phaseEndsAt: 0,
       players: [newPlayer(hostId, name, avatar, 0, true)],
       questions: [],
+      step: null,
+      movers: null,
+      done: [],
+      need: null,
+      myMove: null,
+      mine: null,
+      data: null,
     },
     picks: {},
     guesses: {},
+    moves: {},
+    hidden: null,
+    mine: {},
   };
 }
 
@@ -79,8 +97,18 @@ export function setMode(room: ServerRoom, playerId: string, mode: Mode): void {
   s.mode = mode;
 }
 
+export function setGame(room: ServerRoom, playerId: string, game: RoomGameId): void {
+  const s = room.state;
+  if (playerId !== s.hostId) throw new GameError('Only the host can change the game.');
+  if (s.status !== 'lobby') throw new GameError('The game has already started.');
+  if (s.builtIn && gameInfo(game).typed) throw new GameError('This room plays only our own decks.');
+  s.game = game;
+}
+
 export function startError(s: RoomState): string | null {
   const n = s.players.length;
+  // Games on the original's engine ask who is playing. The others go by how many are in the room.
+  if (!asksQuestions(s.game)) return n < gameInfo(s.game).min ? `You need at least ${gameInfo(s.game).min} players.` : null;
   if (s.mode === 'duos' && n !== 2) return 'Duos needs exactly 2 players.';
   if (s.mode === 'party' && n < MIN_PLAYERS.party) return `Party needs at least ${MIN_PLAYERS.party} players.`;
   if (n > MAX_PLAYERS[s.mode]) return 'Too many players for this mode.';
@@ -272,8 +300,12 @@ export function playAgain(room: ServerRoom, playerId: string): void {
   s.qIndex = -1;
   s.phase = null;
   s.questions = [];
+  Object.assign(s, { step: null, movers: null, need: null, done: [], myMove: null, mine: null, data: null });
   room.picks = {};
   room.guesses = {};
+  room.moves = {};
+  room.hidden = null;
+  room.mine = {};
   for (const p of s.players) Object.assign(p, { score: 0, streak: 0, lastDelta: 0, prevRank: 1, rank: 1 });
 }
 
