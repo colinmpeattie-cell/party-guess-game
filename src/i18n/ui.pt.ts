@@ -16,7 +16,8 @@ export const UI_PT: Record<string, string> = {
   "Bad choice.": "Opção inválida.",
   "COLOR": "COR",
   "Cancel": "Cancelar",
-  "Cancel any time in your phone's settings.": "Cancele quando quiser nos ajustes do celular.",
+  "Renews until you cancel. Do that any time in your phone's settings.": "Renova até você cancelar. Faça isso quando quiser nos ajustes do celular.",
+  "Someone just joined. Try again in a moment.": "Alguém acabou de entrar. Tente de novo daqui a pouco.",
   "Clear": "Limpar",
   "Close": "Fechar",
   "Could not change mode": "Não foi possível mudar o modo",
@@ -519,4 +520,5 @@ export const UI_PT: Record<string, string> = {
   "Then you see everyone’s lists. Vote for the best one that isn’t yours within {n} seconds. Each vote is a point.": "Depois você vê as listas de todos. Vote em {n} segundos na melhor que não seja a sua. Cada voto vale um ponto.",
   "Two players are a team": "Dois jogadores são um time",
   "You both score for every picture you put in the same place. Can you get all {n} over {rounds} rounds?": "Vocês dois pontuam por cada imagem colocada no mesmo lugar. Conseguem todas as {n} em {rounds} rodadas?",
+  "{name} picked…": "{name} escolheu…",
 };
