@@ -11,4 +11,6 @@ export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
     const pairs = choosePairs(recent);
     return { send: { pairs }, remember: pairs };
   },
+  // Who goes first. 840 divides evenly by any number of players, so nobody is favored.
+  mynumber: () => ({ send: { spin: Math.floor(Math.random() * 840) }, remember: [] }),
 };
