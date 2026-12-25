@@ -42,7 +42,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
           4cast
         </Txt>
         <Txt f="m" size={27 * u} center>
-          {other ? t('How well do we know each other?') : t('Who knows the group best?')}
+          {!asksQuestions(s.game) ? gameInfo(s.game).name : other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Txt>
       </View>
 
