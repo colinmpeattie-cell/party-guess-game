@@ -2,7 +2,8 @@
 // The files are WAV on purpose. MP3 and AAC add a short silence at the loop point.
 
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { fxSettings } from './feedback.ts';
+import { fxSettings, soundPlayers } from './feedback.ts';
+import { isBlocked, unlockOnTap } from './unlock.ts';
 
 // The files are already as quiet as they should be, see scripts/moments.py.
 const TRACKS = {
@@ -87,6 +88,20 @@ function step() {
     clearInterval(timer);
     timer = null;
   }
+}
+
+/** Lets a browser play sound from the first tap on, and starts the music it blocked before that. */
+export function unlockSound() {
+  unlockOnTap(
+    () => {
+      loadTimed();
+      return [...soundPlayers(), ...players.values(), ...timed.values()];
+    },
+    () => {
+      const p = fxSettings.music && !held && track ? players.get(track) : null;
+      if (p && isBlocked(p)) p.play();
+    },
+  );
 }
 
 const timed = new Map<number, AudioPlayer>();

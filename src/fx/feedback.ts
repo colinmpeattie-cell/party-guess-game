@@ -72,6 +72,8 @@ export function initFeedback() {
   }
 }
 
+export const soundPlayers = () => [...players.values()];
+
 export function play(name: Sound) {
   const p = players.get(name);
   if (!p || !fxSettings.sound) return;

@@ -103,7 +103,10 @@ export default function How() {
   ];
   const card = cards[i]!;
   const last = i === cards.length - 1;
-  // The last card ends on a small win.
+  // Each card makes the sound its moment makes in the game. The last one ends on a small win.
+  useFeelAt('lock', 350, i === 0);
+  useFeelAt('answered', 350, i === 1);
+  useFeelAt('points', 200, i === 2);
   useFeelAt('correct', 150, last);
 
   return (

@@ -127,7 +127,11 @@ export default function Join() {
         <TextInput
           ref={field}
           value={code}
-          onChangeText={(v) => setCode(v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4))}
+          onChangeText={(v) => {
+            const next = v.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 4);
+            if (next.length > code.length) feel(next.length === 4 ? 'lock' : 'pop');
+            setCode(next);
+          }}
           accessibilityLabel={t('Enter the code')}
           autoFocus={!params.code}
           autoCapitalize="characters"
