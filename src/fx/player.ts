@@ -14,13 +14,36 @@ export const makePlayer = (source: number): Player => (web ? new WebPlayer(sourc
 /** Short enough to feel instant, long enough not to click. */
 const EDGE = 0.03;
 
+/**
+ * A silent loop in an ordinary audio element. While one plays, an iPhone treats the page's sound like a video's and
+ * plays it with the phone on silent. The setting for that, navigator.audioSession, is ignored inside an embedded page.
+ */
+function silence() {
+  const rate = 8000;
+  const wav = new DataView(new ArrayBuffer(44 + rate));
+  const text = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF');
+  wav.setUint32(4, 36 + rate, true);
+  text(8, 'WAVEfmt ');
+  wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true); // plain samples
+  wav.setUint16(22, 1, true); // one channel
+  wav.setUint32(24, rate, true);
+  wav.setUint32(28, rate, true);
+  wav.setUint16(32, 1, true);
+  wav.setUint16(34, 8, true);
+  text(36, 'data');
+  wav.setUint32(40, rate, true);
+  for (let i = 44; i < wav.byteLength; i++) wav.setUint8(i, 128); // the middle, so no sound
+  const el = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+  el.loop = true;
+  return el;
+}
+
 let shared: { ctx: AudioContext; out: AudioNode } | null = null;
 
 function output() {
   if (shared) return shared;
-  // Like a video, not like a ringtone: an iPhone on silent still plays it.
-  const session = (navigator as { audioSession?: { type: string } }).audioSession;
-  if (session) session.type = 'playback';
   // The rate of all our files. Converting them can leave a click where a loop meets itself.
   const ctx = new AudioContext({ sampleRate: 44100 });
   // Sounds that land together get squeezed instead of crackling.
@@ -37,11 +60,17 @@ function output() {
   shared = { ctx, out: limit };
 
   // Browsers hold all sound until the first tap, and an iPhone stops it again after a call or a locked screen.
+  const hush = silence();
   const wake = () => {
+    if (hush.paused && !document.hidden) hush.play().catch(() => {});
     if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
   };
   for (const e of ['touchend', 'click', 'keydown']) document.addEventListener(e, wake, true);
-  document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend().catch(() => {}) : wake()));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return wake();
+    hush.pause();
+    ctx.suspend().catch(() => {});
+  });
   return shared;
 }
 
