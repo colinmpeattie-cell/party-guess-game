@@ -6,6 +6,7 @@
 import { DECKS, PACKS, type Deck, type Prompt } from './decks.ts';
 import { getLang, t } from '../i18n/core.ts';
 import { DECK_TEXT } from '../i18n/decks.ts';
+import { DROPS } from '../games/onehastogo/prompts.ts';
 
 export type OptionArt =
   | { kind: 'swatch'; color: string; label: string }
@@ -27,8 +28,8 @@ export interface Question {
  * name. A solo deck (Dogs) counts as itself when the host chose it by name, so
  * picking both Pets and Dogs gives dog questions plus questions on other pets.
  */
-const catOf = (d: Deck, chosen?: ReadonlySet<string>): string => (d.solo && chosen?.has(d.name) ? d.name : (d.group ?? d.name));
-const isChosen = (d: Deck, chosen: ReadonlySet<string>): boolean => chosen.has(catOf(d, chosen)) || chosen.has(d.id);
+export const catOf = (d: Deck, chosen?: ReadonlySet<string>): string => (d.solo && chosen?.has(d.name) ? d.name : (d.group ?? d.name));
+export const isChosen = (d: Deck, chosen: ReadonlySet<string>): boolean => chosen.has(catOf(d, chosen)) || chosen.has(d.id);
 /** The lobby's categories. Solo decks go last so they don't change the default picks. */
 export const CATEGORIES: readonly string[] = [...new Set([...DECKS.map((d) => catOf(d)), ...DECKS.filter((d) => d.solo).map((d) => d.name)])];
 
@@ -268,21 +269,24 @@ export function getQuestion(id: string): Question {
   // Another player's own pack isn't on this phone, but its id says it all.
   const deck = deckById.get(deckId ?? '') ?? (isMix(deckId ?? '') ? ownPackDeck(deckId!, '', []) : undefined);
   const covered = !!ask && isHidden(deckId ?? '', maker);
+  const drop = DROPS.find((p) => p.id === promptId);
   const prompt: Prompt | undefined = covered
     ? { id: '', tier: 1, pick: t('Hidden question'), guess: t('Hidden question') }
-    : ask ? readAsk(promptId ?? '', ask) : deck?.prompts.find((p) => p.id === promptId);
+    : ask ? readAsk(promptId ?? '', ask) : drop ?? deck?.prompts.find((p) => p.id === promptId);
   const items = (list ?? '').split(',');
   if (!deck || !prompt || items.length !== 4) return { ...UNKNOWN, id };
   const options = items.map((i) => artFor(deck, i)) as Question['options'];
   const text = DECK_TEXT[getLang()]?.[deck.id];
   const local = text?.prompts[prompt.id];
   const custom = deck.look === 'photo' || deck.look === 'mix';
+  // Questions that aren't one deck's own are translated with the screen text.
+  const shared = (custom && !ask) || prompt === drop;
   return {
     id,
     category: custom ? deck.name : (text?.name ?? deck.name),
     tier: prompt.tier,
-    pick: local?.[0] ?? (custom && !ask ? t(prompt.pick) : prompt.pick),
-    guess: local?.[1] ?? (custom && !ask ? t(prompt.guess) : prompt.guess),
+    pick: local?.[0] ?? (shared ? t(prompt.pick) : prompt.pick),
+    guess: local?.[1] ?? (shared ? t(prompt.guess) : prompt.guess),
     options,
   };
 }
@@ -300,7 +304,7 @@ export function promptKey(id: string): string {
   return id.split(':')[0] ?? id;
 }
 
-function shuffle<T>(arr: T[]): T[] {
+export function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -314,12 +318,17 @@ type Slot = { deck: Deck; prompt: Written };
 /** Options that only make sense in the US. Hosts playing in another language never draw them. */
 const US_ONLY: Record<string, readonly string[]> = { holidays: ['thanksgiving', 'july4', 'superbowl'] };
 
-function questionId({ deck, prompt }: Slot): string {
+/** The ids of a deck's items that can come up together. */
+export function distinctItems(deck: Deck): string[] {
   const all = shuffle([...drawable(deck)]).map((i) => i[0]);
   // An own pack can hold two pictures with one name (golf the sport, golf on Sunday). Don't show both.
   const labels = all.map((i) => artFor(deck, i).label);
   const distinct = all.filter((_, n) => labels.indexOf(labels[n]!) === n);
-  const items = (distinct.length < 4 ? all : distinct).slice(0, 4);
+  return distinct.length < 4 ? all : distinct;
+}
+
+function questionId({ deck, prompt }: Slot): string {
+  const items = distinctItems(deck).slice(0, 4);
   return `${deck.id}.${prompt.id}:${items.join(',')}${prompt.ask ? `:${encodeURIComponent(prompt.ask)}${myMaker && `:${myMaker}`}` : ''}`;
 }
 

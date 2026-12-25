@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
-import { asksQuestions, gameInfo } from '../games/list.ts';
+import { gameInfo } from '../games/list.ts';
 import type { RoomState } from '../game/types.ts';
 import { bestAtKnowing, knowsPct, partner, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
@@ -111,7 +111,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
         )}
         <View style={{ flexShrink: 1, alignItems: storeUrl ? 'flex-start' : 'center' }}>
           <Txt size={14 * u} c={C.dim}>
-            {asksQuestions(s.game) ? t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length }) : `${gameInfo(s.game).name} · ${t('{n} players', { n: s.players.length })}`}
+            {s.game === '4cast' ? t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length }) : `${gameInfo(s.game).name} · ${t('{n} players', { n: s.players.length })}`}
           </Txt>
           <Txt size={16 * u} center={!storeUrl}>
             {t('Think you know your friends? Play us.')}
