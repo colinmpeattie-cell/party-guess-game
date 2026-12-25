@@ -33,7 +33,7 @@ export const GAMES: Game[] = [
   { id: 'thisorthat', name: 'This or That', line: 'Guess the room’s split', min: 2, max: 8, art: { pics: ['fastfood/burger', 'fastfood/pizza'] }, open: '/host?game=thisorthat' },
   { id: 'onehastogo', name: 'One Has to Go', line: 'Four things. Drop one', min: 2, max: 8, art: { pics: ['desserts/donut', 'desserts/cookies', 'desserts/churros', 'desserts/brownie'], out: 2 } },
   { id: 'mynumber', name: 'What’s My Number', line: 'Work out your secret number', min: 2, max: 8, art: { words: ['? / 10'] } },
-  { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] } },
+  { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] }, open: '/host?game=blindranking' },
   { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true },
   { id: 'wordchain', name: 'Word Chain', line: 'Keep it going', min: 2, max: 8, art: { words: ['Sun', 'Flower', 'Pot'] }, notForKids: true },
   { id: 'draft20', name: '$20 Draft', line: 'Outbid each other for the best team', min: 2, max: 8, art: { words: ['$20'] } },
