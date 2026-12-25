@@ -1,0 +1,25 @@
+# Pictures already shot in clean studio light: cutout.py leaves their colors alone.
+wildpets/raccoon
+wildpets/skunk
+wildpets/fennec
+wildpets/otter
+wildpets/koala
+wildpets/monkey
+wildpets/tigercub
+smallpets/chinchilla
+wildpets/sloth
+smallpets/axolotl
+wildpets/kangaroo
+wildpets/alpaca
+smallpets/hamster
+wildpets/redpanda
+smallpets/ferret
+smallpets/bunny
+babies/huskypup
+babies/sphynxkit
+cats/devonrex
+cats/exotic
+smallpets/minipig
+babies/aussiepup
+babies/goldenpup
+cats/russianblue

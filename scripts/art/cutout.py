@@ -17,6 +17,7 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+STUDIO = {line.split('#')[0].strip() for line in open(f'{HERE}/studio.txt')} - {''}
 THING, SCENE = 420, (396, 440)  # longest side, and the size of a view, in pixels
 
 def daylight(im, solid):
@@ -46,13 +47,13 @@ def subject(mask):
     keep = ndi.binary_dilation(np.isin(lab, np.where(sizes >= sizes.max() * .06)[0]), iterations=3)
     return np.where(keep, mask, 0).astype(np.float32) / 255
 
-def thing(im, mask):
+def thing(im, mask, studio=False):
     a = subject(mask)
     # Tighten the edge, then carry the subject's own color out under it, so no old background shows.
     a = np.clip((cv2.GaussianBlur(a, (0, 0), 1) - .55) / .4, 0, 1)
     solid = a > .97
     if solid.sum() < 500: solid = a > .5
-    px = daylight(im, solid)
+    px = im[..., ::-1] if studio else daylight(im, solid)
     near = ndi.distance_transform_edt(~solid, return_distances=False, return_indices=True)
     px = px[near[0], near[1]]
     ys, xs = np.where(a > .05)
@@ -82,7 +83,7 @@ def job(a):
         focus = focus if focus is not None else (xs.min() + xs.max()) / 2 / mask.shape[1] if len(xs) > mask.size * .05 else .5
         art = scene(im, focus)
     else:
-        art = thing(im, mask)
+        art = thing(im, mask, key in STUDIO)
     os.makedirs(os.path.dirname(f'{out}/{key}'), exist_ok=True)
     art.save(f"{out}/{key}{'.scene' if view else ''}.webp", quality=80, method=4)
 
