@@ -24,7 +24,7 @@ export default function Categories() {
   const builtIn = kid || !!state?.builtIn;
   const { playing, mine, locked, toggle, free } = useCategories(builtIn);
   const shown = CATEGORIES.filter((c) => !(builtIn && GROWN_UP.includes(c)) && !(kid && locked(c)));
-  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 3);
   const [played, setPlayed] = useState<string[]>([]);
   useFocusEffect(
     useCallback(() => {
@@ -44,14 +44,14 @@ export default function Categories() {
       <Txt f="m" size={20}>
         {t('Your packs')}
       </Txt>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {mine.map((d, i) => (
           <PackCover key={d.id} deck={d} width={w} on={playing.includes(d.id)} locked={locked(d.id)} onPress={() => tap(d.id)} order={i} />
         ))}
         <Tap
           onPress={() => router.push('/decks')}
           accessibilityRole="button"
-          style={{ width: w, height: w, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}
+          style={{ width: w, height: w, borderWidth: 2, borderStyle: 'dashed', borderColor: C.dim, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 8 }}
         >
           <Icon name="plus" size={27} c={C.dim} />
           <Txt c={C.dim} center>
@@ -80,11 +80,11 @@ export default function Categories() {
       {rows.map(
         ({ name, categories }, r) =>
           categories.length > 0 && (
-            <View key={name} style={{ gap: 10, marginBottom: 8 }}>
+            <View key={name} style={{ gap: 12, marginBottom: 8 }}>
               <Txt f="m" size={20}>
                 {t(name)}
               </Txt>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {[...categories.filter((c) => !locked(c)), ...categories.filter(locked)].map((c, i) => (
                   <CategoryCover key={c} name={c} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={r * 2 + i} />
                 ))}

@@ -1,8 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import { setGame, useGame } from '../backend/store.ts';
 import { ensureDecks } from '../backend/customDecks.ts';
+import { preloadPictures } from '../backend/preload.ts';
 import { getDeckVersion, subscribeDecks } from '../game/content.ts';
 import { Lobby } from '../screens/Lobby.tsx';
 import { Selection } from '../screens/Selection.tsx';
@@ -14,7 +14,7 @@ import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { t } from '../i18n/index.ts';
-import { C } from '../ui/theme.ts';
+import { RoomSkeleton } from '../ui/RoomSkeleton.tsx';
 
 export default function Room() {
   return (
@@ -27,7 +27,7 @@ export default function Room() {
 function RoomScreen() {
   const { game, state } = useGame();
   // Re-render when a custom deck arrives, and fetch any other player's deck.
-  useSyncExternalStore(subscribeDecks, getDeckVersion);
+  const decks = useSyncExternalStore(subscribeDecks, getDeckVersion);
   const qids = state?.questions.map((q) => q.questionId).join('|') ?? '';
   useEffect(() => {
     if (!qids) return;
@@ -44,19 +44,16 @@ function RoomScreen() {
       clearTimeout(timer);
     };
   }, [qids]);
+  useEffect(() => {
+    if (qids) preloadPictures(qids.split('|'));
+  }, [qids, decks]);
   if (!game) return <Redirect href="/" />;
-  if (!state) {
-    return (
-      <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={C.ink} size="large" />
-      </Screen>
-    );
-  }
+  if (!state) return <RoomSkeleton />;
   // Taken out by the host, or by starting the game while this phone was asleep.
   if (!state.players.some((p) => p.id === game.playerId)) {
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
-        <Txt f="m" size={24} center>
+        <Txt size={20} center>
           {t(state.status === 'lobby' ? 'The host removed you from this room' : 'The game started without you')}
         </Txt>
         <Button

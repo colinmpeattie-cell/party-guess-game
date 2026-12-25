@@ -41,7 +41,7 @@ export default function Decks() {
       { text: t('Delete'), style: 'destructive', onPress: () => deleteOwnPack(p.id).then(() => listOwnPacks().then(setPacks)) },
     ]);
   const { width } = useWindowDimensions();
-  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 3);
 
   return (
     <Screen scroll back title={t('Your packs')} style={{ gap: 12 }}>
@@ -49,7 +49,7 @@ export default function Decks() {
       <Button title={t('Build a pack')} onPress={() => router.push('/pack-edit')} />
       {packs.length > 0 && (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {packs.map((p, i) => (
               <Cover
                 key={p.id}
@@ -66,13 +66,13 @@ export default function Decks() {
           <Txt c={C.dim}>{t('Tap a pack to edit it. Hold to delete it.')}</Txt>
         </>
       )}
-      <Txt f="m" size={20} style={{ marginTop: 14 }}>
+      <Txt f="m" size={20} style={{ marginTop: 16 }}>
         {t('Photo decks')}
       </Txt>
       <Txt c={C.dim}>{t("Make a deck from your own photos: inside jokes, your friends' faces, your favorite spots. Turn it on in the lobby to play it.")}</Txt>
 
       {!canMakeCustomDecks(owned) ? (
-        <Plate inner={{ padding: 14, gap: 10 }}>
+        <Plate inner={{ padding: 16, gap: 12 }}>
           <Txt size={17} center>
             {t('Custom photo decks come with 4cast+.')}
           </Txt>
@@ -90,7 +90,7 @@ export default function Decks() {
                 <Image key={i} source={{ uri }} style={{ width: 34, height: 34 }} contentFit="cover" />
               ))}
             </View>
-            <View style={{ flex: 1, gap: 3 }}>
+            <View style={{ flex: 1, gap: 4 }}>
               <Txt f="m" size={18} lines={1}>
                 {d.name}
               </Txt>

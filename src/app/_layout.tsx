@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initFeedback, loadFxSettings } from '../fx/feedback.ts';
@@ -8,7 +8,8 @@ import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
 import { loadOwnPacks } from '../backend/ownPacks.ts';
 import { loadRewards } from '../backend/rewards.ts';
-import { loadOptionsOff } from '../backend/store.ts';
+import { loadOptionsOff, loadProfile } from '../backend/store.ts';
+import { UpdateScreen, useOutdated } from '../ui/UpdateGate.tsx';
 import { AgeGate } from '../ui/AgeGate.tsx';
 import { loadAge, useAge } from '../backend/age.ts';
 import { loadLang, useLang } from '../i18n/index.ts';
@@ -29,7 +30,10 @@ export default function RootLayout() {
   const known = age !== 'loading' && age !== 'ask';
   useMusic();
   const [fontsLoaded, fontError] = useFonts({ BigShoulders_900Black, HankenGrotesk_700Bold });
-  const ready = (fontsLoaded || !!fontError) && age !== 'loading';
+  // The first screen already has the player, colors and language it had last time.
+  const [saved, setSaved] = useState(false);
+  const ready = (fontsLoaded || !!fontError) && age !== 'loading' && saved;
+  const outdated = useOutdated(known);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -38,8 +42,7 @@ export default function RootLayout() {
     // Music may be switched off in the saved settings.
     loadFxSettings().then(refreshMusic, () => {});
     loadOptionsOff();
-    loadLang();
-    loadLook();
+    Promise.allSettled([loadLang(), loadLook(), loadProfile()]).then(() => setSaved(true));
     loadAge();
   }, []);
   // These can go online, so they wait for the age question.
@@ -56,6 +59,8 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {!known ? (
         <AgeGate />
+      ) : outdated ? (
+        <UpdateScreen />
       ) : (
         <Stack key={`${lang}-${look}`} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade' }}>
           <Stack.Screen name="room" options={{ gestureEnabled: false }} />

@@ -9,6 +9,7 @@ import { Avatar } from './Avatar.tsx';
 import { Icon } from './Badge.tsx';
 import { Confetti } from './Confetti.tsx';
 import { Fire } from './Fire.tsx';
+import { Num } from './Num.tsx';
 import { Plate } from './Plate.tsx';
 import { Txt, fitSize } from './Txt.tsx';
 import { Enter, LAND, POP, useAfter, useCountUp } from './motion.tsx';
@@ -84,7 +85,7 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
           face={p.rank === 1 && placed ? C.pop : C.surface}
           ring={me ? C.ink : undefined}
           style={{ height: h }}
-          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, overflow: 'hidden' }}
+          inner={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 16, overflow: 'hidden' }}
         >
           {lit && (
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, opacity: 0.22 }}>
@@ -95,7 +96,7 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
             {placed ? p.rank : first ? '-' : p.prevRank}
           </Txt>
           <Avatar avatar={p.avatar} size={h - 16} />
-          <View style={{ flex: 1, marginLeft: 10, flexDirection: h < 54 ? 'row' : 'column', alignItems: h < 54 ? 'center' : 'flex-start', columnGap: 6 }}>
+          <View style={{ flex: 1, marginLeft: 12, flexDirection: h < 54 ? 'row' : 'column', alignItems: h < 54 ? 'center' : 'flex-start', columnGap: 8 }}>
             <Txt f="m" size={18 * big} lines={1} style={{ flexShrink: 1 }}>
               {p.name}
               <Txt size={15} c={C.dim}>
@@ -120,9 +121,9 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
               </Enter>
             )}
           </View>
-          <Txt f="m" size={18 * big} style={{ minWidth: 54 * big, textAlign: 'right' }}>
-            {score.toLocaleString()}
-          </Txt>
+          <View style={{ minWidth: 54 * big, alignItems: 'flex-end' }}>
+            <Num size={18 * big}>{score.toLocaleString()}</Num>
+          </View>
         </Plate>
         {move === 'crash' && placed && <Confetti rx={190} ry={h * 1.1} count={26} colors={[C.surface, C.line, C.dim]} />}
       </Arrive>
@@ -175,7 +176,7 @@ export function Leaderboard({
     <Animated.View style={[{ width: '100%', gap: GAP }, knocked]}>
       {callout && (
         <Enter delay={newsAt} scale={0.6} spring={POP} style={{ marginBottom: 4 }}>
-          <Plate face={C.pop} inner={{ paddingVertical: 6, paddingHorizontal: 12 }}>
+          <Plate face={C.pop} inner={{ paddingVertical: 8, paddingHorizontal: 12 }}>
             <Txt f="m" size={fitSize(text, Math.min(width, 520) - 60, 1, 20)} center lines={1}>
               {text}
             </Txt>

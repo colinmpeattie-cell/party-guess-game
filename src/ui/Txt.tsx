@@ -30,11 +30,14 @@ export function Txt({
   return (
     <Text
       numberOfLines={lines}
+      // Keeps a lone short word off the last line.
+      textBreakStrategy="balanced"
+      lineBreakStrategyIOS="push-out"
       adjustsFontSizeToFit={lines === 1}
       minimumFontScale={0.6}
       // Big titles are already easy to read; the rest grows with the phone's text size.
       maxFontSizeMultiplier={size > 30 ? 1.15 : 1.5}
-      style={[{ color: c, fontFamily: F[f], fontSize: px, lineHeight: Math.round(px * (!block ? 1.28 : size > 30 ? 0.94 : 1.06)), textTransform: block ? 'uppercase' : undefined, textAlign: center ? 'center' : undefined }, style]}
+      style={[{ color: c, fontFamily: F[f], fontSize: px, lineHeight: Math.round(px * (!block ? 1.36 : size > 30 ? 0.94 : 1.06)), textTransform: block ? 'uppercase' : undefined, textAlign: center ? 'center' : undefined }, style]}
     >
       {children}
     </Text>
@@ -44,3 +47,12 @@ export function Txt({
 /** The font size that keeps `text` within `lines` lines of `width`. */
 export const fitSize = (text: string, width: number, lines: number, max: number, min = 15) =>
   Math.max(min, Math.min(max, (width * lines * (lines > 1 ? 0.86 : 0.98)) / (text.length * 0.58)));
+
+/** How wide Big Shoulders Black draws each capital, as a share of its size. */
+const WIDE: Record<string, number> = { ' ': 0.22, E: 0.44, F: 0.43, I: 0.25, J: 0.48, L: 0.41, M: 0.84, N: 0.61, T: 0.44, W: 0.86, X: 0.48, Y: 0.46, Z: 0.43, "'": 0.22, '’': 0.22 };
+
+/** The width of `text` in block capitals, as a share of the font size. */
+export function widthOf(text: string): number {
+  const caps = text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return [...caps].reduce((sum, ch) => sum + (WIDE[ch] ?? 0.53), 0);
+}

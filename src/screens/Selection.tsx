@@ -13,6 +13,7 @@ import { gameNow, myPicks, useNow } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
+import { Num } from '../ui/Num.tsx';
 import { Button } from '../ui/Button.tsx';
 import { OptionGrid } from '../ui/OptionGrid.tsx';
 import { Question } from '../ui/Question.tsx';
@@ -28,9 +29,7 @@ const INTRO_MS = 2500;
 function Clock({ endsAt }: { endsAt: number }) {
   const secs = Math.max(0, Math.ceil((endsAt - useNow(250)) / 1000));
   return (
-    <Txt f="m" size={18} c={C.ink} lines={1}>
-      {`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}
-    </Txt>
+    <Num size={18}>{`${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`}</Num>
   );
 }
 
@@ -38,12 +37,13 @@ function Clock({ endsAt }: { endsAt: number }) {
 export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   // Nothing is chosen until the player taps, so the first picture can't be locked in by accident.
   const [page, setPage] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Locked in on this phone, while the server hears about it.
+  const [sent, setSent] = useState<readonly number[]>([]);
 
   const mine = s.questions.filter((q) => q.round === s.round && q.driverId === game.playerId);
-  const todo = mine.filter((q) => !q.locked);
+  const todo = mine.filter((q) => !q.locked && !sent.includes(q.idx));
   const current = todo[0];
-  const waiting = waitingOn(s);
+  const waiting = waitingOn(s).filter((p) => p.id !== game.playerId);
 
   // A short intro card at the start of each round.
   const [introLeft] = useState(() => INTRO_MS - (gameNow() - s.phaseStartedAt));
@@ -65,16 +65,23 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const lock = async () => {
     if (!current || page === null) return;
-    setBusy(true);
+    const { round, idx } = current;
+    const key = `${round}:${idx}`;
+    // The next question comes up right away.
+    setSent((all) => [...all, idx]);
+    setPage(null);
+    myPicks.set(key, page);
+    feel('pop');
     try {
-      await game.lockPick(current.round, current.idx, page);
-      myPicks.set(`${current.round}:${current.idx}`, page);
-      setPage(null);
-      feel('pop');
+      await game.lockPick(round, idx, page);
     } catch (e: any) {
+      // An earlier try got through, only its answer was lost.
+      if (/Already locked/.test(e.message)) return;
+      // It never counted, so the question comes back.
+      myPicks.delete(key);
+      setSent((all) => all.filter((i) => i !== idx));
+      setPage(null);
       Alert.alert(t('Could not lock that in'), t(e.message ?? String(e)));
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -83,7 +90,7 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
   if (intro) {
     const blurb = [t('Easy ones to warm up'), t('Getting narrower'), t('Really know them? Fast and specific')][s.round - 1];
     return (
-      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <Enter y={-60}>
           <Txt f="m" size={26}>
             {t('Round {n}', { n: s.round })}
@@ -152,12 +159,12 @@ export function Selection({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       }
       right={clock}
-      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 10 }}
+      style={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 12 }}
       footer={
         <Button
           title={page === null ? t('Pick your answer') : t("That's me: {label}", { label: meta.options[page]!.label })}
-          onPress={lock}
-          busy={busy}
+          // Not handed to the button to wait for: the next pick may come before the server answers this one.
+          onPress={() => void lock()}
           disabled={page === null}
         />
       }

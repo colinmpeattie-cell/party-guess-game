@@ -6,6 +6,7 @@ import { LANGS, setLang, t, useLang } from '../i18n/index.ts';
 import { loadHidden, showHidden } from '../backend/customDecks.ts';
 import { useAge } from '../backend/age.ts';
 import { ADS_HERE, changeConsent, loadAdChoices, setPersonalAds, useAdChoices } from '../backend/ads.ts';
+import { TESTING } from '../backend/testRoom.ts';
 import { savedCreatorCode } from '../backend/creatorCodes.ts';
 import { loadProfile } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
@@ -68,7 +69,7 @@ export default function Settings() {
     ]);
 
   return (
-    <Screen scroll back title={t('Settings')} style={{ gap: 18 }}>
+    <Screen scroll back title={t('Settings')} style={{ gap: 16 }}>
       <Row
         title={profile?.name ?? t('Make your player')}
         sub={t('Your name and character')}
@@ -91,7 +92,7 @@ export default function Settings() {
             const on = l === look;
             return (
               // Like the language, this reloads every screen and lands on home.
-              <Tap key={l} onPress={() => !on && setLook(l)} accessibilityRole="button" accessibilityLabel={t(LOOK_NAMES[l])} accessibilityState={{ selected: on }} style={{ flex: 1, gap: 6 }}>
+              <Tap key={l} onPress={() => !on && setLook(l)} accessibilityRole="button" accessibilityLabel={t(LOOK_NAMES[l])} accessibilityState={{ selected: on }} style={{ flex: 1, gap: 8 }}>
                 <View style={{ height: 84, backgroundColor: c.bg, borderWidth: 5, borderColor: on ? C.ink : C.surface, flexDirection: 'row', alignItems: 'flex-end' }}>
                   {[c.ink, c.surface, c.pop].map((x) => (
                     <View key={x} style={{ flex: 1, height: 26, backgroundColor: x }} />
@@ -107,7 +108,7 @@ export default function Settings() {
       </Group>
 
       <Group title={t('Language')}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {LANGS.map((l) => (
             // Changing the language reloads every screen and lands on home.
             <Chip key={l.id} label={l.label} on={l.id === lang} onPress={() => l.id !== lang && setLang(l.id)} />
@@ -130,6 +131,8 @@ export default function Settings() {
 
       <Group title={t('Help')}>
         <Row title={t('How to play')} onPress={() => router.push('/how')} />
+        {/* Only in test builds, so one person can try a whole game. */}
+        {TESTING && <Row title="Play with fake players" onPress={() => router.push('/host')} />}
         {!!CONTACT_EMAIL && <Row title={t('Contact us')} sub={CONTACT_EMAIL} onPress={() => open(`mailto:${CONTACT_EMAIL}?subject=4cast`)} />}
         <Row title={t('Privacy')} onPress={() => router.push('/privacy')} />
         <Row title={t('Terms of use')} onPress={() => open(TERMS_URL)} />

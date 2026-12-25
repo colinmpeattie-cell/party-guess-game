@@ -48,6 +48,17 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+/** The oldest version that may still play, or null if the server doesn't say. */
+export async function minVersion(): Promise<string | null> {
+  if (!onlineConfigured) return null;
+  try {
+    const { data, error } = await db().rpc('min_version');
+    return error ? null : (data as string);
+  } catch {
+    return null;
+  }
+}
+
 interface Joined {
   code: string;
   player_id: string;

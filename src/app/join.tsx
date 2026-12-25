@@ -70,7 +70,7 @@ export default function Join() {
 
   if (scanning) {
     return (
-      <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 14 }}>
+      <Screen left={<BarLink title={t('Back')} onPress={() => setScanning(false)} />} style={{ gap: 16 }}>
         <Txt f="m" size={24} center>
           {t('Scan the host’s QR code')}
         </Txt>
@@ -95,8 +95,8 @@ export default function Join() {
   }
 
   return (
-    <Screen back style={{ gap: 18 }}>
-      <Txt f="l" size={30} center style={{ marginTop: 14 }}>
+    <Screen back style={{ gap: 16 }}>
+      <Txt f="l" size={30} center style={{ marginTop: 16 }}>
         {t('Enter the code')}
       </Txt>
       {/* Four boxes show the code; the real text field sits invisibly on top of them. */}
@@ -135,7 +135,7 @@ export default function Join() {
           style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.01, color: 'transparent', fontSize: 40 }}
         />
       </Pressable>
-      <View style={{ gap: 6 }}>
+      <View style={{ gap: 8 }}>
         <Button title={t('Join')} onPress={() => join()} disabled={code.length !== 4} busy={busy} />
         <Button title={t('Scan QR code')} kind="secondary" onPress={startScan} />
       </View>

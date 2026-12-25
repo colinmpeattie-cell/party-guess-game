@@ -6,6 +6,8 @@ import { loadProfile, markHowSeen, useGame } from '../backend/store.ts';
 import { optionArt } from '../game/content.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
 import { Avatar } from '../ui/Avatar.tsx';
+import { Confetti } from '../ui/Confetti.tsx';
+import { useFeelAt } from '../ui/Tap.tsx';
 import { Badge } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Meter } from '../ui/DrainBar.tsx';
@@ -43,7 +45,7 @@ export default function How() {
   };
 
   const picks = (chosen: boolean) => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, width: size * 2 + 10 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, width: size * 2 + 12 }}>
       {FOOD.map((k, n) => (
         <Enter key={k} delay={n * 70} scale={0.5} spring={POP}>
           <View style={{ width: size, height: size, overflow: 'hidden', borderWidth: chosen && n === 1 ? 5 : 0, borderColor: C.ink, opacity: chosen && n !== 1 ? 0.45 : 1 }}>
@@ -84,8 +86,8 @@ export default function How() {
       title: t('Find out who knows you best'),
       body: t('After 3 rounds, the most points wins. You also see how well your friends really know you.'),
       art: (
-        <Plate style={{ alignSelf: 'stretch' }} inner={{ padding: 18, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+        <Plate style={{ alignSelf: 'stretch' }} inner={{ padding: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
             <Avatar avatar={maya} size={84} />
             <Avatar avatar={dev} size={84} />
           </View>
@@ -99,19 +101,22 @@ export default function How() {
   ];
   const card = cards[i]!;
   const last = i === cards.length - 1;
+  // The last card ends on a small win.
+  useFeelAt('correct', 150, last);
 
   return (
     <Screen
       scroll
       left={i > 0 ? <BarLink title={t('Back')} onPress={() => setI(i - 1)} /> : <BarLink title={next ? t('Skip') : t('Close')} onPress={done} />}
       right={`${i + 1}/${cards.length}`}
-      style={{ gap: 22, justifyContent: 'center' }}
+      style={{ gap: 24, justifyContent: 'center' }}
       footer={<Button title={last ? (next ? t('Let’s play') : t('Got it')) : t('Next')} onPress={last ? done : () => setI(i + 1)} />}
     >
       <View key={i} style={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {last && <Confetti rx={width * 0.45} ry={170} />}
         {card.art}
       </View>
-      <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
+      <View style={{ gap: 12 }} accessibilityLiveRegion="polite">
         <Txt f="m" size={26} center>
           {card.title}
         </Txt>

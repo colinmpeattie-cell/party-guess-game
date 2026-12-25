@@ -34,16 +34,16 @@ export function OptionBrowser({
   const [deckId, setDeckId] = useState(decks[1]!.id);
   const deck = decks.find((d) => d.id === deckId)!;
   const lock = locked?.(deck.id);
-  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 20) / 3);
+  const w = Math.floor((Math.min(width, MAX_W) - 2 * GUTTER - 24) / 3);
   return (
-    <View style={{ gap: 14 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
+    <View style={{ gap: 16 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
         {decks.map((d) => {
           const n = count?.(d);
           return <Chip key={d.id} label={deckName(d) + (n ? ` · ${n}` : '')} on={d.id === deckId} faded={locked?.(d.id)} onPress={() => setDeckId(d.id)} />;
         })}
       </ScrollView>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {deckKeys(deck).map((k, i) => {
           const art = optionArt(k)!;
           const m = mark(k);

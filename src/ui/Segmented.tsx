@@ -28,7 +28,7 @@ export function Segmented<T extends string | number>({
             accessibilityState={{ selected: on }}
             style={{ flex: 1 }}
           >
-            <View style={{ minHeight: 44, paddingVertical: 6, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : undefined }}>
+            <View style={{ minHeight: 44, paddingVertical: 8, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : undefined }}>
               <Txt f="m" size={18} c={on ? C.surface : C.ink} center lines={1}>
                 {o.label}
               </Txt>
@@ -53,7 +53,7 @@ export function Chip({ label, on, faded, onPress }: { label: string; on: boolean
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={label}
-      style={{ opacity: faded ? 0.6 : 1, minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? C.ink : C.surface }}
+      style={{ opacity: faded ? 0.6 : 1, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: on ? C.ink : C.surface }}
     >
       <Txt f="m" size={17} c={on ? C.surface : C.ink}>
         {label}
