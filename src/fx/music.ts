@@ -1,7 +1,7 @@
 // Background music: one looping track at a time, faded in and out, and a tune per question that keeps to its timer.
 // The files are WAV on purpose. MP3 and AAC add a short silence at the loop point.
 
-import { fxSettings } from './feedback.ts';
+import { fxSettings, onBigSound } from './feedback.ts';
 import { makePlayer, type Player } from './player.ts';
 
 // The files are already as quiet as they should be, see scripts/moments.py.
@@ -20,12 +20,17 @@ const TIMED: Record<number, number> = {
 let keepPlace = false;
 
 const STEP_MS = 50;
-const FADE_MS = 500;
+const FADE_OUT_MS = 500;
+/** Music comes in slower than it goes, so it never jumps out. */
+const FADE_IN_MS = 1000;
+/** What is left of the music under a big sound. */
+const DIP = 0.4;
 const players = new Map<Track, Player>();
 const volumes = new Map<Track, number>();
 let track: Track | null = null;
 let duck = 1;
 let held = false;
+let dip: ReturnType<typeof setTimeout> | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 
 /**
@@ -38,6 +43,16 @@ export function setMusic(next: Track | null, loudness = 1, resume = false) {
   keepPlace = resume;
   refreshMusic();
 }
+
+// The music steps back under a big sound, and returns as it rings out.
+onBigSound((ms) => {
+  if (dip) clearTimeout(dip);
+  dip = setTimeout(() => {
+    dip = null;
+    refreshMusic();
+  }, ms);
+  refreshMusic();
+});
 
 /** Silences the music while something else makes sound, such as an ad. */
 export function holdMusic(on: boolean) {
@@ -66,9 +81,9 @@ export function refreshMusic() {
 function step() {
   let moving = false;
   for (const [name, p] of players) {
-    const goal = fxSettings.music && !held && name === track ? duck : 0;
-    const by = STEP_MS / FADE_MS;
+    const goal = fxSettings.music && !held && name === track ? duck * (dip ? DIP : 1) : 0;
     const was = volumes.get(name) ?? 0;
+    const by = STEP_MS / (goal > was ? FADE_IN_MS : FADE_OUT_MS);
     // The last step lands exactly on the goal, so silence is a real 0.
     const v = Math.abs(goal - was) < by * 1.5 ? goal : was + Math.sign(goal - was) * by;
     volumes.set(name, v);

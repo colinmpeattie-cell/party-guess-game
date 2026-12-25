@@ -1,5 +1,5 @@
 // Sounds and haptics for each moment in the design doc's feedback table.
-// How loud each sound is lives in its file (scripts/moments.py): iPhone browsers ignore a volume set in code.
+// How loud each sound is lives in its file (scripts/moments.py).
 // Sound follows the iPhone's silent switch; haptics still buzz, which suits a loud room.
 
 import { setAudioModeAsync } from 'expo-audio';
@@ -120,7 +120,15 @@ export type Moment =
 /** How far into crash.wav the hit is. */
 export const CRASH_MS = 300;
 
+/** Sounds that need room, and for how long the music steps back for them. */
+const BIG: Partial<Record<Moment, number>> = { round1: 1000, round2: 1200, round3: 1400, ready: 700, unlock: 1300, leader: 1100, crash: 800, streak: 700 };
+let onBig = (_ms: number) => {};
+export const onBigSound = (f: (ms: number) => void) => {
+  onBig = f;
+};
+
 export function feel(m: Moment) {
+  if (BIG[m] && fxSettings.sound) onBig(BIG[m]);
   switch (m) {
     case 'correct':
       play('right');

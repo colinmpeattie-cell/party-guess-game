@@ -6,31 +6,44 @@ import { loadTimed, setMusic, startTimed, stopTimed } from './music.ts';
 /** ending.wav plays alone, then the menu music comes back. */
 const ENDING_MS = 14000;
 
-/** Follows the game: menu music outside a game, on the leaderboard and between rounds, and a tune with every question's timer. */
+/** When the result has been heard, and the music may come back under what is left of the answer. */
+const RESULT_MS = 2100;
+/** The menu music leaves this long before the timer starts, so the question's tune takes over without a gap. */
+const HANDOVER_MS = 300;
+
+/** Follows the game: menu music everywhere, except while a question's own tune plays and in the quiet around its answer. */
 export function useMusic() {
   const { game, state } = useGame();
   const status = game && state ? state.status : 'lobby';
-  const board = status === 'playing' && state?.phase === 'leaderboard';
+  const phase = status === 'playing' ? (state?.phase ?? null) : null;
+  const endsAt = state?.phaseEndsAt ?? 0;
   useEffect(() => {
+    const later = (ms: number, f: () => void) => {
+      const id = setTimeout(f, ms);
+      return () => clearTimeout(id);
+    };
     if (status === 'finished') {
       setMusic(null);
-      const id = setTimeout(() => setMusic('home'), ENDING_MS);
-      return () => clearTimeout(id);
+      return later(ENDING_MS, () => setMusic('home'));
     }
-    // Questions have their own tunes, and the quiet after them lets the answer land. The tune is back for
-    // the leaderboard, and goes on from where the last one stopped.
-    if (status === 'playing') setMusic(board ? 'home' : null, 0.8, true);
-    else setMusic('home', status === 'lobby' ? 1 : 0.6);
-  }, [status, board]);
+    if (status !== 'playing') return setMusic('home', status === 'lobby' ? 1 : 0.8);
+    // It goes on from where it stopped each time, like one long song.
+    if (phase === 'leaderboard') return setMusic('home', 1, true);
+    if (phase === 'reveal') {
+      setMusic('home', 0.6, true);
+      return later(endsAt - gameNow() - HANDOVER_MS, () => setMusic(null, 1, true));
+    }
+    setMusic(null, 1, true);
+    if (phase === 'answer') return later(RESULT_MS, () => setMusic('home', 0.4, true));
+  }, [status, phase, endsAt]);
 
   const inGame = !!game && status !== 'lobby';
   useEffect(() => {
     if (inGame) loadTimed();
   }, [inGame]);
 
-  const guessing = !!game && status === 'playing' && state?.phase === 'guess';
+  const guessing = !!game && phase === 'guess';
   const seconds = GUESS_SECONDS[(state?.round ?? 1) - 1]!;
-  const endsAt = state?.phaseEndsAt ?? 0;
   useEffect(() => {
     if (!guessing) return;
     startTimed(seconds, seconds - (endsAt - gameNow()) / 1000);
