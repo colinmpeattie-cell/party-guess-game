@@ -1,14 +1,15 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { t } from '../i18n/index.ts';
 import { MAX_ASKS, MAX_ASK_LENGTH, askGuess, cleanAsks } from '../game/content.ts';
-import { Badge } from './Badge.tsx';
+import { Icon } from './Badge.tsx';
 import { Button } from './Button.tsx';
 import { Field } from './Field.tsx';
 import { Plate } from './Plate.tsx';
 import { Rules, useOwnContent } from './Rules.tsx';
+import { Tap } from './Tap.tsx';
 import { Txt } from './Txt.tsx';
-import { C } from './theme.ts';
+import { C, R } from './theme.ts';
 
 /** The questions a player writes for their own deck or pack. `locked` offers the shop instead. */
 export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange: (next: string[]) => void; locked?: boolean }) {
@@ -20,7 +21,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
   );
   if (locked) {
     return (
-      <Plate inner={{ padding: 12, gap: 8 }}>
+      <Plate inner={{ padding: 14, gap: 10 }}>
         {title}
         <Txt c={C.dim}>{t('Write your own questions for this pack. Without them it uses ours.')}</Txt>
         <Button title={t('See Custom Questions')} small onPress={() => router.push('/shop')} />
@@ -28,14 +29,16 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
     );
   }
   return (
-    <View style={{ gap: 10 }}>
-      {title}
-      <Txt c={C.dim}>{t('Ask it the way you would ask a friend. Yours come up first, and ours fill any gaps.')}</Txt>
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4 }}>
+        {title}
+        <Txt c={C.dim}>{t('Ask it the way you would ask a friend. Yours come up first, and ours fill any gaps.')}</Txt>
+      </View>
       {asks.map((ask, i) => {
         const clean = cleanAsks([ask])[0];
         return (
-          <View key={i} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Plate key={i} style={{ borderWidth: 0, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
               <Field
                 value={ask}
                 onChangeText={(v) => onChange(asks.map((a, j) => (j === i ? v : a)))}
@@ -43,18 +46,26 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
                 maxLength={MAX_ASK_LENGTH}
                 multiline
                 submitBehavior="blurAndSubmit"
-                style={{ flex: 1 }}
+                accessibilityLabel={t('Your question')}
+                style={{ flex: 1, minHeight: 56, borderWidth: 0, borderRadius: R.card, paddingVertical: 14 }}
               />
-              <Pressable onPress={() => onChange(asks.filter((_, j) => j !== i))} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Remove question')}>
-                <Badge name="cross" face={C.down} size={30} />
-              </Pressable>
+              <Tap
+                onPress={() => onChange(asks.filter((_, j) => j !== i))}
+                accessibilityRole="button"
+                accessibilityLabel={t('Remove question')}
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Icon name="cross" size={24} c={C.dim} />
+              </Tap>
             </View>
             {!!clean && (
-              <Txt size={15} c={C.dim}>
-                {t('Guessers see: {q}', { q: askGuess(clean).replace('{name}', 'Alex') })}
-              </Txt>
+              <View style={{ backgroundColor: C.soft, paddingHorizontal: 16, paddingVertical: 10 }}>
+                <Txt size={15} c={C.dim}>
+                  {t('Guessers see: {q}', { q: askGuess(clean).replace('{name}', 'Alex') })}
+                </Txt>
+              </View>
             )}
-          </View>
+          </Plate>
         );
       })}
       <Rules access={access} onAgree={agree} />
