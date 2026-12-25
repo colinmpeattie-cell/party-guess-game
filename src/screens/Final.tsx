@@ -80,7 +80,7 @@ export function Final({ game, s }: { game: GameBackend; s: RoomState }) {
 
   const winner = winners[0]!;
   const duoTitle = other && (winners.length > 1 ? t('Tied on points!') : t('{name} knows {other} better', { name: winner.name, other: (winner.id === me.id ? other : me).name }));
-  const headline = small ? 48 : 64;
+  const headline = small ? 44 : 52;
 
   return (
     <Screen
