@@ -41,7 +41,7 @@ Hosting and joining need Supabase, below.
 ## Turn on online play (Supabase, about 5 minutes)
 
 1. Create a free project at [supabase.com](https://supabase.com/dashboard).
-2. Open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. Then do the same with [`supabase/games.sql`](supabase/games.sql) and each file in [`supabase/games/`](supabase/games). (`schema.sql` deletes every room; the others are safe to run again.)
+2. Open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and press **Run**. Then do the same with [`supabase/photo_decks.sql`](supabase/photo_decks.sql), or photo decks can't be uploaded, and with [`supabase/games.sql`](supabase/games.sql) and each file in [`supabase/games/`](supabase/games), or only 4cast can be played. (`schema.sql` deletes every room; the games' files are safe to run again.)
 3. Open **Project Settings → API** (or **Data API**) and copy the Project URL and the anon / publishable key.
 4. Copy `.env.example` to `.env` and paste the two values in.
 5. Restart `npx expo start`. Host and Join are now enabled.
@@ -68,4 +68,5 @@ npm test             # rules engine tests
 node --experimental-strip-types scripts/test-db.mjs  # plays every game in a throwaway Postgres and in TypeScript, and compares
 npx tsc --noEmit     # typecheck
 npx expo lint        # lint
+npm run release-check  # what still has to be filled in before a build for the App Store
 ```

@@ -231,7 +231,7 @@ function Pair({ game, s, me, bar }: { game: GameBackend; s: RoomState; me: Playe
               </Enter>
             ))}
             {phase === 'pick' && (
-              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, alignItems: 'center' }}>
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: h - 20, paddingRight: across * 0.22, alignItems: 'flex-end' }}>
                 <Enter delay={250} scale={0.2} spring={POP}>
                   <View style={{ backgroundColor: C.ink, paddingHorizontal: 12, height: 48, justifyContent: 'center' }}>
                     <Txt f="l" size={26} c={C.surface}>
