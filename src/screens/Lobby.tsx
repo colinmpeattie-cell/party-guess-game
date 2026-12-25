@@ -225,7 +225,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               <GameArtView art={info.art} height={64} />
             </View>
             <View style={{ flex: 1 }}>
-              <Txt f="m" size={20} lines={1}>
+              <Txt f="m" size={20} lines={2}>
                 {info.name}
               </Txt>
               <Txt size={14} c={C.dim} lines={2} style={{ lineHeight: 18 }}>

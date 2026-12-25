@@ -77,7 +77,8 @@ function RoundCard({ s, me, group }: { s: RoomState; me: Player; group: (Player 
   const { width } = useWindowDimensions();
   const others = group.filter((p) => p?.id !== me.id);
   const size = group.length > 2 ? 92 : 120;
-  const title = t('You and {names}', { names: names(others) });
+  const [a, b] = others.map((p) => p?.name ?? '');
+  const title = b ? t('{a} and {b}', { a: `${t('You')}, ${a}`, b }) : t('You and {names}', { names: a ?? '' });
   return (
     <Screen style={{ alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <Enter y={-60}>
@@ -120,15 +121,13 @@ function Board({ s, me, bar }: { s: RoomState; me: string; bar: Bar }) {
 }
 
 /** The words of a try, sharing the height there is. */
-function Words({ group, words, most, children }: { group: (Player | undefined)[]; words: Record<string, string>; most: number; children?: ReactNode }) {
+function Words({ group, words, most }: { group: (Player | undefined)[]; /** Null shows the card face down. */ words: Record<string, string | null>; most: number }) {
   const [h, setH] = useState(0);
   const rows = group.filter((p) => p && words[p.id] !== undefined);
-  const n = rows.length + (children ? 1 : 0);
-  const each = Math.min(most, Math.floor((h - (n - 1) * 8) / Math.max(1, n)));
+  const each = Math.min(most, Math.floor((h - (rows.length - 1) * 8) / Math.max(1, rows.length)));
   return (
     <View style={{ flex: 1, justifyContent: 'center', gap: 8 }} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
-      {h > 0 && rows.map((p) => <WordRow key={p!.id} p={p} word={shown(words[p!.id]!, p!.id)} height={each} />)}
-      {h > 0 && children}
+      {h > 0 && rows.map((p) => <WordRow key={p!.id} p={p} word={words[p!.id] === null ? null : shown(words[p!.id]!, p!.id)} height={each} />)}
     </View>
   );
 }
@@ -182,7 +181,8 @@ function Typing({ game, s, me, group, tries, bar }: { game: GameBackend; s: Room
   }, [s.phaseEndsAt]);
   useCountdown(s.phaseEndsAt, locked === null);
 
-  const title = locked !== null ? t('Waiting for {names}', { names: names(group.filter((p) => p && !s.done.includes(p.id) && p.id !== me.id)) }) : last ? t('Find the word in between') : t('Say any word');
+  const slow = group.filter((p) => p && !s.done.includes(p.id) && p.id !== me.id);
+  const title = locked !== null ? (slow.length ? t('Waiting for {names}', { names: names(slow) }) : t('Waiting for the others')) : last ? t('Find the word in between') : t('Say any word');
   const note = error || (late.length ? t('Ran out of time: {names}. That used up a try.', { names: names(late) }) : used.length ? t('Already said: {words}', { words: used.reverse().join(', ') }) : '');
   return (
     <Screen {...bar} style={{ gap: 8, paddingTop: 0 }} over={<Heat endsAt={s.phaseEndsAt} />}>
@@ -190,7 +190,7 @@ function Typing({ game, s, me, group, tries, bar }: { game: GameBackend; s: Room
       <Txt f="l" size={fitSize(title, across(width), 1, 34, 20)} center lines={1}>
         {title}
       </Txt>
-      <Words group={group} words={last?.words ?? {}} most={110} />
+      <Words group={group} words={last?.words ?? Object.fromEntries(group.flatMap((p) => (p && p.id !== me.id ? [[p.id, null]] : [])))} most={110} />
       {locked !== null ? (
         <Enter scale={0.9} spring={POP}>
           <WordRow p={me} word={locked} height={76} pick />
@@ -220,13 +220,11 @@ function Typing({ game, s, me, group, tries, bar }: { game: GameBackend; s: Room
           </Tap>
         </View>
       )}
-      <View style={{ minHeight: 22, justifyContent: 'center' }}>
-        {!!note && locked === null && (
-          <Txt size={15} c={error ? C.ink : C.dim} center lines={error ? 2 : 1}>
-            {note}
-          </Txt>
-        )}
-      </View>
+      {!!note && locked === null && (
+        <Txt size={15} c={error ? C.ink : C.dim} center lines={error ? 2 : 1}>
+          {note}
+        </Txt>
+      )}
     </Screen>
   );
 }
@@ -330,7 +328,7 @@ function Watching({ s, me, at, tries, bar }: { s: RoomState; me: Player; at: num
 /** What every group said on the way, my own first. */
 function RoundEnd({ s, me, bar, report }: { s: RoomState; me: Player; bar: Bar; report: (ids: string[]) => void }) {
   const r: Round = dataOf(s).rounds.at(-1)!;
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const order = r.groups.map((_, i) => i).sort((a, b) => Number(r.groups[b]!.includes(me.id)) - Number(r.groups[a]!.includes(me.id)));
   const mine = r.solved[r.groups.findIndex((g) => g.includes(me.id))] ?? null;
   useFeelAt(mine ? 'points' : 'some', 700);
@@ -358,7 +356,7 @@ function RoundEnd({ s, me, bar, report }: { s: RoomState; me: Player; bar: Bar; 
             <View style={{ backgroundColor: C.surface }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                 <Faces players={players} size={40} />
-                <Txt f="m" size={18} lines={1} style={{ flex: 1 }}>
+                <Txt f="m" size={fitSize(names(players), across(width) - 84 - 48 * players.length, 1, 18, 13)} lines={1} style={{ flex: 1 }}>
                   {names(players)}
                 </Txt>
                 <Txt f="l" size={30}>

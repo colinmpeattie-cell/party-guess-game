@@ -536,4 +536,5 @@ export const UI_PT: Record<string, string> = {
   "Type a word first.": "Escreva uma palavra primeiro.",
   "That word is too long.": "Essa palavra é longa demais.",
   "Your group already used that word.": "Vocês já usaram essa palavra.",
+  "Waiting for the others": "Esperando os outros",
 };

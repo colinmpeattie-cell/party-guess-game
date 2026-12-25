@@ -27,7 +27,9 @@ async function bestBefore(partners: string, total: number): Promise<number> {
 /** The results when everyone was on the same side: how each round went, and the total to beat next time. */
 export function End({ s, meId }: { s: RoomState; meId: string }) {
   const { rounds } = dataOf(s);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // On a short phone the total has to fit above the buttons.
+  const small = height < 740;
   const total = s.players.find((p) => p.id === meId)!.score;
   const landed = useAfter(TOTAL_AT);
   const partners = s.players
@@ -44,20 +46,20 @@ export function End({ s, meId }: { s: RoomState; meId: string }) {
   const news = best === null || !total ? '' : best === 0 ? t('Your first score to beat') : total > best ? t('New best! It was {n}', { n: best }) : t('Your best is {n}', { n: best });
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <Faces players={s.players} size={84} />
+      <View style={{ alignItems: 'center', gap: small ? 4 : 8 }}>
+        <Faces players={s.players} size={small ? 52 : 84} />
         <Txt f="m" size={22} center lines={1}>
           {names(s.players)}
         </Txt>
       </View>
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: small ? 6 : 8 }}>
         {rounds.map((r, i) => {
           const at = r.groups.findIndex((g) => g.includes(meId));
           const n = r.solved[at] ?? null;
           const [by, word] = Object.entries((n && r.tries[at]?.[n - 1]?.words) || {})[0] ?? [];
           return (
             <Enter key={i} delay={ROUNDS_AT[i]} x={-300}>
-              <View style={{ backgroundColor: C.surface, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
+              <View style={{ backgroundColor: C.surface, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: small ? 3 : 8 }}>
                 <View style={{ flex: 1 }}>
                   <Txt size={15} c={C.dim}>
                     {n ? `${t('Round {n}', { n: i + 1 })} · ${t('Try {n}', { n })}` : t('Round {n}', { n: i + 1 })}
@@ -74,11 +76,11 @@ export function End({ s, meId }: { s: RoomState; meId: string }) {
           );
         })}
       </View>
-      <View style={{ minHeight: 128, zIndex: 1 }}>
+      <View style={{ minHeight: small ? 88 : 128, zIndex: 1 }}>
         {landed && <Confetti rx={Math.min(width, MAX_W) * 0.5} ry={170} />}
         <Enter delay={TOTAL_AT} scale={1.8} spring={POP}>
-          <View style={{ backgroundColor: C.pop, alignItems: 'center', paddingVertical: 12 }}>
-            <Txt f="l" size={64} lines={1}>
+          <View style={{ backgroundColor: C.pop, alignItems: 'center', paddingVertical: small ? 6 : 12 }}>
+            <Txt f="l" size={small ? 44 : 64} lines={1}>
               {t('{n} points', { n: total })}
             </Txt>
             {!!news && <Txt center>{news}</Txt>}
