@@ -2,10 +2,11 @@
 // How loud each sound is lives in its file (scripts/moments.py): iPhone browsers ignore a volume set in code.
 // Sound follows the iPhone's silent switch; haptics still buzz, which suits a loud room.
 
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { makePlayer, type Player } from './player.ts';
 
 const SOURCES = {
   right: require('../../assets/sounds/right.wav'),
@@ -44,7 +45,7 @@ const SOURCES = {
 };
 export type Sound = keyof typeof SOURCES;
 
-const players = new Map<Sound, AudioPlayer>();
+const players = new Map<Sound, Player>();
 
 // Player settings: effects, music and haptics can each be turned off.
 export const fxSettings = { sound: true, music: true, haptics: true };
@@ -65,14 +66,12 @@ export function initFeedback() {
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
   for (const [name, src] of Object.entries(SOURCES)) {
     try {
-      players.set(name as Sound, createAudioPlayer(src));
+      players.set(name as Sound, makePlayer(src));
     } catch (e) {
       console.warn('sound load failed', name, e);
     }
   }
 }
-
-export const soundPlayers = () => [...players.values()];
 
 export function play(name: Sound) {
   const p = players.get(name);

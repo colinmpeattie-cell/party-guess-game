@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { initFeedback, loadFxSettings } from '../fx/feedback.ts';
-import { refreshMusic, unlockSound } from '../fx/music.ts';
+import { refreshMusic } from '../fx/music.ts';
 import { useMusic } from '../fx/useMusic.ts';
 import { initPurchases } from '../backend/purchases.ts';
 import { loadCustomDecks } from '../backend/customDecks.ts';
@@ -40,7 +40,6 @@ export default function RootLayout() {
   }, [ready]);
   useEffect(() => {
     initFeedback();
-    unlockSound();
     // Music may be switched off in the saved settings.
     loadFxSettings().then(refreshMusic, () => {});
     loadOptionsOff();

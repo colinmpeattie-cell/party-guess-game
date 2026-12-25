@@ -1,9 +1,8 @@
 // Background music: one looping track at a time, faded in and out, and a tune per question that keeps to its timer.
 // The files are WAV on purpose. MP3 and AAC add a short silence at the loop point.
 
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { fxSettings, soundPlayers } from './feedback.ts';
-import { isBlocked, unlockOnTap } from './unlock.ts';
+import { fxSettings } from './feedback.ts';
+import { makePlayer, type Player } from './player.ts';
 
 // The files are already as quiet as they should be, see scripts/moments.py.
 const TRACKS = {
@@ -22,8 +21,7 @@ let keepPlace = false;
 
 const STEP_MS = 50;
 const FADE_MS = 500;
-const players = new Map<Track, AudioPlayer>();
-/** Kept here, since an iPhone browser always says a player's volume is 1 and the fade would never end. */
+const players = new Map<Track, Player>();
 const volumes = new Map<Track, number>();
 let track: Track | null = null;
 let duck = 1;
@@ -53,7 +51,7 @@ export function refreshMusic() {
   const want = fxSettings.music && !held ? track : null;
   if (want && !players.has(want)) {
     try {
-      const p = createAudioPlayer(TRACKS[want]);
+      const p = makePlayer(TRACKS[want]);
       p.loop = true;
       p.volume = 0;
       players.set(want, p);
@@ -90,29 +88,16 @@ function step() {
   }
 }
 
-/** Lets a browser play sound from the first tap on, and starts the music it blocked before that. */
-export function unlockSound() {
-  unlockOnTap(
-    () => {
-      loadTimed();
-      return [...soundPlayers(), ...players.values(), ...timed.values()];
-    },
-    () => {
-      const p = fxSettings.music && !held && track ? players.get(track) : null;
-      if (p && isBlocked(p)) p.play();
-    },
-  );
-}
-
-const timed = new Map<number, AudioPlayer>();
-let running: AudioPlayer | null = null;
+const timed = new Map<number, Player>();
+let running: Player | null = null;
+let fading: ReturnType<typeof setInterval> | null = null;
 
 /** Gets the tunes ready before the first question, so each starts right with its timer. */
 export function loadTimed() {
   for (const [seconds, src] of Object.entries(TIMED)) {
     if (timed.has(+seconds)) continue;
     try {
-      timed.set(+seconds, createAudioPlayer(src));
+      timed.set(+seconds, makePlayer(src));
     } catch (e) {
       console.warn('music load failed', seconds, e);
     }
@@ -124,17 +109,36 @@ export function startTimed(seconds: number, into: number) {
   stopTimed();
   if (!fxSettings.music || held) return;
   loadTimed();
-  running = timed.get(seconds) ?? null;
+  const p = timed.get(seconds) ?? null;
+  // Its last fade may still be going.
+  if (fading) clearInterval(fading);
+  fading = null;
+  for (const other of timed.values()) if (other !== p && other.playing) other.pause();
+  running = p;
   try {
+    if (p) p.volume = 1;
     running?.seekTo(into > 0.15 ? into : 0).catch(() => {});
     running?.play();
   } catch {}
 }
 
-/** Cuts the tune off at once, such as when everyone has answered. */
+/** Lets the tune go when everyone has answered: a quick fade, so it is out of the way of the answer. */
 export function stopTimed() {
-  try {
-    running?.pause();
-  } catch {}
+  const p = running;
   running = null;
+  if (!p) return;
+  let v = 1;
+  const end = () => {
+    if (fading) clearInterval(fading);
+    fading = null;
+  };
+  end();
+  fading = setInterval(() => {
+    v -= 0.2;
+    try {
+      if (v > 0.01) p.volume = v;
+      else p.pause();
+    } catch {}
+    if (v <= 0.01) end();
+  }, 40);
 }
