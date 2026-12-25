@@ -33,7 +33,7 @@ function RoomScreen() {
     if (!qids) return;
     let timer: ReturnType<typeof setTimeout>;
     let left = false;
-    // Without a friend's photos the cards stay blank, so a failed download is tried again.
+    // Without a friend's photos the cards show stand-ins, so a failed download is tried again.
     const load = async () => {
       const ok = await ensureDecks(qids.split('|'));
       if (!ok && !left) timer = setTimeout(load, 3000);
