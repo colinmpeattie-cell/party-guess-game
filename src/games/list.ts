@@ -48,12 +48,10 @@ export const gameInfo = (id: RoomGameId): Game => GAMES.find((g) => g.id === id)
 
 /** The finished games a room can play, the original first. `builtIn`: someone in it is under 13. */
 export const roomGames = (builtIn: boolean): Game[] =>
-  [FOURCAST, ...GAMES].filter((g) => !!g.open && !(builtIn && g.notForKids));
-export const roomGames = (builtIn: boolean): Game<RoomGameId>[] =>
-  [FOURCAST, ...GAMES].filter((g): g is Game<RoomGameId> => g.id !== 'daily' && !!g.open && !(builtIn && g.notForKids) && spoken(g));
+  [FOURCAST, ...GAMES].filter((g) => !!g.open && !(builtIn && g.notForKids) && spoken(g));
 
 /** The game with this id, or the original. */
-export const gameFrom = (id: string | undefined): RoomGameId => (GAMES.find((g): g is Game<RoomGameId> => g.id === id && g.id !== 'daily' && !!g.open)?.id ?? '4cast');
+export const gameFrom = (id: string | undefined): RoomGameId => (GAMES.find((g) => g.id === id && !!g.open)?.id ?? '4cast');
 
 /** Games that run on the original's engine: 4 pictures, a player who picks and others who guess. The rest go by steps (src/game/play.ts). */
 export const asksQuestions = (id: RoomGameId) => id === '4cast' || id === 'onehastogo';

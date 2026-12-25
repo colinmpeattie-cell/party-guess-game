@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
-import { gameInfo } from '../games/list.ts';
+import { asksQuestions, gameInfo } from '../games/list.ts';
 import type { RoomState } from '../game/types.ts';
 import { bestAtKnowing, knowsPct, partner, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
