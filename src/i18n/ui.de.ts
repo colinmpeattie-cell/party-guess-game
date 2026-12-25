@@ -430,4 +430,7 @@ export const UI_DE: Record<string, string> = {
   "In 3 days": "In 3 Tagen",
   "You pay {price} for the year, unless you cancel before.": "Du zahlst {price} für das Jahr, außer du kündigst vorher.",
   "Try 3 days free": "3 Tage gratis testen",
+  "Decks from your photos": "Decks aus deinen Fotos",
+  "Unlock every pack": "Alle Pakete",
+  "No ads in your room": "Keine Werbung im Raum",
 };
