@@ -40,6 +40,8 @@ function silence() {
   return el;
 }
 
+const all = new Set<WebPlayer>();
+
 let shared: { ctx: AudioContext; out: AudioNode } | null = null;
 
 function output() {
@@ -63,9 +65,22 @@ function output() {
   const hush = silence();
   const wake = () => {
     if (hush.paused && !document.hidden) hush.play().catch(() => {});
-    if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
+    if (ctx.state === 'running' || document.hidden) return;
+    ctx.resume().catch(() => {});
+    // An iPhone may look at resume() only after the tap is over, but it always counts a sound started during one.
+    const blip = ctx.createBufferSource();
+    blip.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    blip.connect(ctx.destination);
+    blip.start();
   };
-  for (const e of ['touchend', 'click', 'keydown']) document.addEventListener(e, wake, true);
+  ctx.addEventListener('statechange', () => {
+    if (ctx.state === 'running') for (const p of all) p.go();
+  });
+  const tapped = () => {
+    wake();
+    for (const p of all) p.unlock();
+  };
+  for (const e of ['touchend', 'click', 'keydown']) document.addEventListener(e, tapped, true);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return wake();
     hush.pause();
@@ -85,24 +100,44 @@ class WebPlayer implements Player {
   private now: { source: AudioBufferSourceNode; edge: GainNode; at: number } | null = null;
   private from = 0;
   private asked = 0;
+  private unlocked = false;
 
   constructor(source: number) {
     const { ctx, out } = output();
     this.level = ctx.createGain();
     this.level.connect(out);
+    all.add(this);
     this.load(ctx, source);
   }
 
+  /** For a plain player: a phone wants each one touched by a tap before it plays on its own. */
+  unlock() {
+    const media = (this.plain as unknown as { media?: HTMLMediaElement } | null)?.media;
+    if (!media?.paused) return;
+    if (!this.unlocked) media.load();
+    this.unlocked = true;
+    if (this.playing && this.loop) this.plain?.play();
+  }
+
+  /** The browser lets sound through now. Music that waited for it starts. An effect only waits for the tap it belongs to, or they would all go off at once. */
+  go() {
+    if (!this.playing || this.now || this.plain) return;
+    if (this.loop || performance.now() - this.asked < 250) this.start();
+    else this.end();
+  }
+
   private async load(ctx: AudioContext, source: number) {
+    let file: Blob | null = null;
     try {
-      const file = await fetch(Asset.fromModule(source).uri);
+      file = await (await fetch(Asset.fromModule(source).uri)).blob();
       this.data = await ctx.decodeAudioData(await file.arrayBuffer());
     } catch (e) {
       console.warn('web audio failed, using a plain player', e);
-      this.plain = createAudioPlayer(source);
+      this.plain = createAudioPlayer(file ? { uri: URL.createObjectURL(file) } : source);
+      this.plain.volume = this.loud;
       this.plain.loop = this.loop;
     }
-    if (this.playing) this.start();
+    if (this.plain ? this.playing : this.level.context.state === 'running') this.start();
   }
 
   get volume() {
@@ -115,21 +150,13 @@ class WebPlayer implements Player {
   }
 
   play() {
-    if (this.playing) return;
+    if (this.playing && !this.plain) return;
     this.playing = true;
     this.asked = performance.now();
+    if (this.plain) return this.plain.play();
     if (this.level.context.state === 'running') return this.start();
-    // Held back by the browser. Music waits for a tap. An effect only waits for the tap it belongs to, or
-    // they would all go off at once.
-    const asked = this.asked;
-    (this.level.context as AudioContext).resume().then(
-      () => {
-        if (this.asked !== asked) return;
-        if (this.loop || performance.now() - asked < 250) this.start();
-        else if (!this.now) this.end();
-      },
-      () => {},
-    );
+    // Held back by the browser until the first tap, see go().
+    (this.level.context as AudioContext).resume().catch(() => {});
   }
 
   private start() {
