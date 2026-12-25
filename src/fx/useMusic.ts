@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { gameNow, useGame } from '../backend/store.ts';
-import { GUESS_SECONDS } from '../game/rules.ts';
+import { quietAnswer, tuneOf } from '../games/music.ts';
 import { loadTimed, setMusic, startTimed, stopTimed } from './music.ts';
 
 /** ending.wav plays alone, then the menu music comes back. */
@@ -17,6 +17,8 @@ export function useMusic() {
   const status = game && state ? state.status : 'lobby';
   const phase = status === 'playing' ? (state?.phase ?? null) : null;
   const endsAt = state?.phaseEndsAt ?? 0;
+  const seconds = tuneOf(state);
+  const quiet = quietAnswer(state);
   useEffect(() => {
     const later = (ms: number, f: () => void) => {
       const id = setTimeout(f, ms);
@@ -33,20 +35,20 @@ export function useMusic() {
       setMusic('home', 0.6, true);
       return later(endsAt - gameNow() - HANDOVER_MS, () => setMusic(null, 1, true));
     }
+    // Phases of the newer games without a tune of their own.
+    if (!seconds && phase !== 'answer') return setMusic('home', 0.6, true);
     setMusic(null, 1, true);
-    if (phase === 'answer') return later(RESULT_MS, () => setMusic('home', 0.4, true));
-  }, [status, phase, endsAt]);
+    if (phase === 'answer' && !quiet) return later(RESULT_MS, () => setMusic('home', 0.4, true));
+  }, [status, phase, endsAt, seconds, quiet]);
 
   const inGame = !!game && status !== 'lobby';
   useEffect(() => {
     if (inGame) loadTimed();
   }, [inGame]);
 
-  const guessing = !!game && phase === 'guess';
-  const seconds = GUESS_SECONDS[(state?.round ?? 1) - 1]!;
   useEffect(() => {
-    if (!guessing) return;
+    if (!game || !seconds) return;
     startTimed(seconds, seconds - (endsAt - gameNow()) / 1000);
     return stopTimed;
-  }, [guessing, seconds, endsAt]);
+  }, [game, seconds, endsAt]);
 }

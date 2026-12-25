@@ -1,0 +1,161 @@
+// Plays whole games in a throwaway Postgres on this computer and checks that the database scores
+// them exactly like the TypeScript rules. Never touches a real database.
+//   node --experimental-strip-types scripts/test-db.mjs [game id]
+// Needs Postgres 15 or newer installed. As root it runs Postgres as the "postgres" user.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, chmodSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import assert from 'node:assert/strict';
+import * as engine from '../src/game/engine.ts';
+import * as play from '../src/game/play.ts';
+import { RULES } from '../src/games/rules.ts';
+import { SETUPS } from '../src/games/setups.ts';
+import { roomGames, asksQuestions } from '../src/games/list.ts';
+
+const root = new URL('..', import.meta.url).pathname;
+const bins = (() => {
+  try {
+    const base = '/usr/lib/postgresql';
+    return `${base}/${readdirSync(base).sort((a, b) => b - a)[0]}/bin/`;
+  } catch {
+    return '';
+  }
+})();
+const dir = mkdtempSync(`${tmpdir()}/4cast-db-`);
+chmodSync(dir, 0o777);
+const asPg = process.getuid?.() === 0 ? ['setpriv', '--reuid=postgres', '--regid=postgres', '--clear-groups'] : [];
+const pg = (cmd, args) => {
+  const [bin, ...rest] = [...asPg, bins + cmd, ...args];
+  return execFileSync(bin, rest, { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
+};
+const psql = (sql) => execFileSync('psql', ['-h', dir, '-U', 'postgres', '-qAtX', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+const json = (v) => ({ json: JSON.stringify(v) });
+const lit = (v) => (v === null ? 'null' : v.json ? `'${v.json.replaceAll("'", "''")}'::jsonb` : typeof v === 'object' ? `'${JSON.stringify(v).replaceAll("'", "''")}'::jsonb` : typeof v === 'string' ? `'${v.replaceAll("'", "''")}'` : String(v));
+// Everything a phone does runs as "anon", with only the rights a phone has.
+const rpc = (fn, ...args) => {
+  const out = psql(`set role anon; select to_json(x) from public.${fn}(${args.map(lit).join(', ')}) x;`);
+  return out ? JSON.parse(out) : null;
+};
+const refused = (fn, ...args) => assert.throws(() => rpc(fn, ...args), `${fn} should be refused`);
+
+pg('initdb', ['-D', `${dir}/data`, '-U', 'postgres', '-A', 'trust']);
+pg('pg_ctl', ['-D', `${dir}/data`, '-o', `-k ${dir} -c listen_addresses='' -c fsync=off`, '-l', `${dir}/log`, '-w', 'start']);
+try {
+  // Stand-ins for what Supabase brings along.
+  psql(`create role anon; create role authenticated; create schema realtime; create schema storage;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit int, allowed_mime_types text[]);
+    create table storage.objects (bucket_id text, name text);
+    create function realtime.send(jsonb, text, text, boolean) returns void language sql as 'select null::void';`);
+  const file = (f) => psql(readFileSync(root + f, 'utf8'));
+  const added = ['supabase/games.sql', ...readdirSync(`${root}supabase/games`).map((f) => `supabase/games/${f}`)];
+  file('supabase/schema.sql');
+  added.forEach(file);
+  // A room that is open while the update runs again must survive it.
+  const old = rpc('create_room', 'Old', { face: 'cat' }, 'party', false);
+  added.forEach(file);
+  assert.equal(rpc('room_state', old.player_id, old.token).room.game, '4cast');
+  for (const t of ['rooms', 'players', 'moves', 'secrets', 'games', 'player_secrets']) assert.throws(() => psql(`set role anon; select * from public.${t}`), /permission denied/);
+  // Nothing but the app's own functions may be called by a phone.
+  const open = psql(`select string_agg(p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like '\\_%' and has_function_privilege('anon', p.oid, 'execute')`);
+  assert.equal(open, '', 'helper functions a phone can call');
+
+  const wanted = process.argv[2];
+  const games = Object.keys(RULES).filter((g) => (wanted ? g === wanted : true));
+  assert.ok(games.length, `no such game: ${wanted}`);
+  for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
+  if (games.includes('thisorthat')) leaving();
+  assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
+} finally {
+  pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
+  rmSync(dir, { recursive: true, force: true });
+}
+
+function playBoth(game, n) {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < n; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const code = seats[0].code;
+  const ids = seats.map((s) => s.player_id);
+  const seat = Object.fromEntries(seats.map((s) => [s.player_id, [s.player_id, s.token]]));
+  const host = seat[ids[0]];
+  refused('set_game', ...seat[ids[1]], game);
+  rpc('set_game', ...host, game);
+  const room = engine.createRoom(code, ids[0], 'P0', { face: 'cat' }, 'party', game);
+  for (let i = 1; i < n; i++) engine.joinRoom(room, ids[i], `P${i}`, { face: 'dog' });
+  const rules = RULES[game];
+  const { send: setup } = SETUPS[game](room.state, []);
+  refused('start_play', ...seat[ids[1]], setup, false);
+  refused('start_play', ...host, {}, false);
+  let now = 1_000_000;
+  play.startPlay(rules, room, ids[0], setup, now);
+  rpc('start_play', ...host, setup, false);
+
+  const compare = () => {
+    const db = rpc('room_state', ...host);
+    const s = room.state;
+    const mine = { data: s.data, done: [...s.done].sort(), movers: s.movers, need: s.need, step: s.step, phase: s.phase, round: s.round, status: s.status, my: (s.step && room.moves[s.step]?.[ids[0]]) ?? null, secret: s.status === 'finished' ? null : (room.mine[ids[0]] ?? null), ms: s.status !== 'playing' ? 0 : s.phaseEndsAt - s.phaseStartedAt, players: s.players.map((p) => [p.id, p.score, p.rank, p.prevRank, p.lastDelta, p.streak]) };
+    const r = db.room;
+    const theirs = { data: r.data, done: [...db.done].sort(), movers: r.movers, need: r.need, step: r.step, phase: r.phase, round: r.round, status: r.status, my: db.my_move, secret: r.status === 'finished' ? null : db.mine, ms: r.status !== 'playing' ? 0 : Math.round(Date.parse(r.phase_ends_at) - Date.parse(r.phase_started_at)), players: db.players.map((p) => [p.id, p.score, p.rank, p.prev_rank, p.last_delta, p.streak]) };
+    // Lists of players may come in any order.
+    const sorted = (x) => JSON.parse(JSON.stringify(x), (_, v) => (Array.isArray(v) && v.length && v.every((e) => ids.includes(e)) ? [...v].sort() : v));
+    assert.deepEqual(sorted(theirs), sorted(mine), `${game} with ${n} at ${s.step}`);
+  };
+  compare();
+  let steps = 0;
+  while (room.state.status === 'playing') {
+    assert.ok(++steps < 500, 'the game never ends');
+    const { step } = room.state;
+    const movers = [...(room.state.movers ?? ids)].sort(() => Math.random() - 0.5);
+    for (const id of movers) {
+      // Now and then someone runs out of time.
+      if (room.state.step !== step || Math.random() < 0.12) continue;
+      const { move } = rules.fake(room, id);
+      if (move === undefined) continue;
+      play.makeMove(rules, room, id, step, move, now);
+      rpc('make_move', ...seat[id], step, json(move));
+      if (room.state.step === step) {
+        refused('make_move', ...seat[id], step, json(move));
+        compare();
+      }
+    }
+    if (room.state.step === step) {
+      now = room.state.phaseEndsAt + 1000;
+      play.tickPlay(rules, room, now);
+      psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${code}'`);
+      rpc('tick', code);
+    }
+    compare();
+  }
+  engine.playAgain(room, ids[0]);
+  rpc('play_again', ...host);
+  compare();
+  console.log(`${game} with ${n} players: ${steps} steps, same in both`);
+}
+
+/** Someone who leaves is no longer waited for, and a screen that waits for nobody keeps its time. */
+function leaving() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 4; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third, fourth] = seats.map((s) => [s.player_id, s.token]);
+  const phase = () => rpc('room_state', ...second).room.phase;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'thisorthat');
+  rpc('start_play', ...host, SETUPS.thisorthat({}, []).send, false);
+  rpc('leave_room', ...fourth);
+  assert.equal(phase(), 'reveal');
+  skip();
+  for (const p of [host, second]) rpc('make_move', ...p, '0:pick', json(0));
+  assert.equal(phase(), 'pick');
+  rpc('leave_room', ...third);
+  assert.equal(phase(), 'guess');
+  rpc('make_move', ...second, '0:guess', json(2));
+  rpc('leave_room', ...host);
+  assert.equal(phase(), 'answer');
+  const { room, players } = rpc('room_state', ...second);
+  assert.equal(room.host_id, second[0]);
+  assert.equal(players.find((p) => p.id === second[0]).score, 1000);
+  console.log('leaving mid-game: nobody is waited for');
+}

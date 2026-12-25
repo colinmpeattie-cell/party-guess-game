@@ -12,7 +12,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
-import { openGames } from '../games/list.ts';
+import { gameIn, openGames } from '../games/list.ts';
 import { DailyCard } from '../ui/DailyCard.tsx';
 import { GameTile, PhotoStrip } from '../ui/GameTile.tsx';
 import { PlusTeaser } from '../ui/PlusTeaser.tsx';
@@ -61,12 +61,12 @@ export default function Home() {
     if (going.current) return;
     going.current = true;
     // The first time, a quick look at the rules comes before the name and icon.
-    if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
+    if (!(await howSeen(gameIn(path)))) router.push({ pathname: '/how', params: { next: path } });
     else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
     else router.push(path as Href);
   };
 
-  const games = openGames();
+  const games = openGames(kid);
   const rejoinable = !!seat && onlineConfigured;
 
   return (

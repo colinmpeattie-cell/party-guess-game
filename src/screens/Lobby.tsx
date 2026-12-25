@@ -1,9 +1,11 @@
 import { t } from '../i18n/index.ts';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import QRCode from 'react-native-qrcode-svg';
+import { asksQuestions, gameInfo, roomGames, type RoomGameId } from '../games/list.ts';
+import { SETUPS } from '../games/setups.ts';
 import type { Mode, RoomState } from '../game/types.ts';
 import type { GameBackend } from '../backend/types.ts';
 import { startError } from '../game/engine.ts';
@@ -18,10 +20,12 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
+import { GameArtView, GameTile } from '../ui/GameTile.tsx';
 import { Roll } from '../ui/Num.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
+import { Sheet } from '../ui/Sheet.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
@@ -47,18 +51,39 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
       Alert.alert(t('Could not change mode'), t(e.message));
     });
   };
-  const missing = GAME_CATEGORIES - playing.length;
+  // Games that go by steps have no categories, and play with however many are here.
+  const asks = asksQuestions(s.game);
+  const info = gameInfo(s.game);
+  const others = roomGames(s.builtIn).filter((g) => g.id !== s.game);
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
+  const [choosing, setChoosing] = useState(isHost && pick === '1');
+  useEffect(() => {
+    if (pick) router.setParams({ pick: undefined });
+  }, [pick]);
+  const changeGame = (to: RoomGameId) => {
+    setChoosing(false);
+    game.setGame(to).catch((e) => Alert.alert(t('Could not change the game'), t(e.message)));
+  };
+  const missing = asks ? GAME_CATEGORIES - playing.length : 0;
   const short = questionsAvailable(playing, canWrite) < 8;
   const here = s.players.filter((p) => !p.away);
   // Phones that wandered off don't count toward the player minimum.
   const err = startError({ ...s, mode, players: here });
   // Until enough people are in, the thing to do is invite them, not start.
-  const alone = here.length < MIN_PLAYERS[mode];
+  const alone = here.length < (asks ? MIN_PLAYERS[mode] : info.min);
   const joinUrl = Linking.createURL('join', { queryParams: { code: s.code } });
 
   const start = async () => {
     setBusy(true);
     try {
+      if (!asks) {
+        const setup = SETUPS[s.game];
+        if (!setup) throw new Error('That game is not ready yet.');
+        const { send, remember } = setup({ ...s, players: here }, await loadRecent());
+        await game.startPlay(send, adFree(owned));
+        rememberQuestions(remember);
+        return;
+      }
       const ids = pickGameQuestions(playing, await loadRecent(), QUESTIONS_PER_ROUND, canWrite, s.builtIn);
       await game.startGame(ids, adFree(owned));
       rememberQuestions(ids);
@@ -98,7 +123,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
     router.replace('/');
   };
 
-  const max = mode === 'duos' ? 2 : 8;
+  const max = asks && mode === 'duos' ? 2 : info.max;
   const note = err ? t(err) : missing > 0 ? t(missing === 1 ? 'Pick 1 more category' : 'Pick {n} more categories', { n: missing }) : '';
 
   // Who is in matters most, so on a short phone the players go above the settings instead of below the edge.
@@ -187,13 +212,48 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         </Plate>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {!(isHost && alone) && s.players.length < max && <Button title={t('Invite friends')} kind="secondary" small style={{ flex: 1 }} onPress={() => invite(s.code)} />}
-          <Button title={t('How to play')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push('/how')} />
+          <Button title={t('How to play')} kind="ghost" style={{ flex: 1 }} onPress={() => router.push({ pathname: '/how', params: { game: s.game } })} />
         </View>
       </Enter>
 
       {low && players}
 
-      {isHost && (
+      {(others.length > 0 || !asks) && (
+        <Tap disabled={!isHost || !others.length} onPress={() => setChoosing(true)} accessibilityRole="button" accessibilityLabel={`${info.name}. ${t(info.line)}`} squeeze={0.97}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, padding: 6, paddingRight: 12 }}>
+            <View style={{ width: 104 }}>
+              <GameArtView art={info.art} height={64} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt f="m" size={20} lines={1}>
+                {info.name}
+              </Txt>
+              <Txt size={14} c={C.dim} lines={2} style={{ lineHeight: 18 }}>
+                {t(info.line)}
+              </Txt>
+            </View>
+            {isHost && others.length > 0 && (
+              <Txt f="m" size={16}>
+                {t('Change')}
+              </Txt>
+            )}
+          </View>
+        </Tap>
+      )}
+      {choosing && (
+        <Sheet close={() => setChoosing(false)}>
+          <Txt f="m" size={24}>
+            {t('Pick a game')}
+          </Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {others.map((g) => (
+              <GameTile key={g.id} game={g} onPress={() => changeGame(g.id)} />
+            ))}
+          </View>
+        </Sheet>
+      )}
+
+      {isHost && asks && (
         <Segmented
           value={mode}
           onChange={(m) => m !== mode && changeMode(m)}
@@ -204,7 +264,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
         />
       )}
 
-      {isHost && (
+      {isHost && asks && (
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Txt f="m" size={20}>
