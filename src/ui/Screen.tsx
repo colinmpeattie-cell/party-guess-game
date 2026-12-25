@@ -96,7 +96,7 @@ export function Screen({
         )}
         {footer && (
           <View style={{ borderTopWidth: scroll ? 2 : 0, borderTopColor: C.line }}>
-            <View style={{ ...column, paddingHorizontal: GUTTER, paddingTop: 10, paddingBottom: end, gap: 8 }}>{footer}</View>
+            <View style={{ ...column, paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: end, gap: 8 }}>{footer}</View>
           </View>
         )}
       </KeyboardAvoidingView>

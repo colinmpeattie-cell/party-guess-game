@@ -20,7 +20,7 @@ import { Tap } from '../ui/Tap.tsx';
 import { Bump, Enter, POP } from '../ui/motion.tsx';
 
 const PARTS = ['Hair', 'Skin', 'Eyes', 'Shirt', 'Face', 'Background'] as const;
-const GAP = 10;
+const GAP = 12;
 
 /** Your name, and the person or animal that stands for you. */
 export default function ProfileScreen() {
@@ -113,7 +113,7 @@ export default function ProfileScreen() {
           </Tap>
         )
       }
-      style={{ gap: 14 }}
+      style={{ gap: 16 }}
       footer={<Button title={t('Save')} onPress={save} disabled={!name.trim()} />}
     >
       <Bump on={face + color} by={1.05} style={{ alignSelf: 'center' }}>

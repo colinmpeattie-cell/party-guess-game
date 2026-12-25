@@ -3,6 +3,7 @@ import { Image as RNImage, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { OptionArt } from '../game/content.ts';
 import { IMAGES } from '../game/images.ts';
+import { widthOf } from './Txt.tsx';
 import { C, F } from './theme.ts';
 
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -44,7 +45,7 @@ export function Stage({ art }: { art: OptionArt | undefined }) {
 }
 
 /** Text size that keeps a label in block capitals on one line of `width`. */
-export const labelSize = (label: string, width: number, max: number) => Math.min(max, width / (label.length * 0.49));
+export const labelSize = (label: string, width: number, max: number) => Math.min(max, (width * 0.97) / widthOf(label));
 
 /** One answer: its photo, with the name on a tag in the corner. */
 export function OptionCard({ art, size, height = size, picked }: { art: OptionArt; size: number; /** Card height, if not square. */ height?: number; picked?: boolean }) {

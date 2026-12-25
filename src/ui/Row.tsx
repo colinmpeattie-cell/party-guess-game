@@ -21,8 +21,8 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 /** The iPhone-style switch. */
 function Toggle({ on }: { on: boolean }) {
   return (
-    <View style={{ width: 54, height: 32, padding: 3, backgroundColor: on ? C.ink : C.line, alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 26, height: 26, backgroundColor: on ? C.pop : C.surface }} />
+    <View style={{ width: 54, height: 32, padding: 4, backgroundColor: on ? C.ink : C.line, alignItems: on ? 'flex-end' : 'flex-start' }}>
+      <View style={{ width: 24, height: 24, backgroundColor: on ? C.pop : C.surface }} />
     </View>
   );
 }

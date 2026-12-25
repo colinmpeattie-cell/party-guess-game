@@ -64,12 +64,12 @@ function Sheet({ about, close }: { about: string; close: () => void }) {
   return (
     <Modal visible animationType="fade" transparent onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: GUTTER, paddingVertical: 60, gap: 14 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: MAX_W, alignSelf: 'center', padding: GUTTER, paddingVertical: 60, gap: 16 }}>
           <Txt f="m" size={26} center>
             {t(deck?.typed ? 'Report question' : 'Report photos')}
           </Txt>
           <Txt center>{t('We hide it on your phone right away. What is wrong with it?')}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
             {REASONS.map(([id, label]) => (
               <Chip key={id} label={t(label)} on={reason === id} onPress={() => setReason(id)} />
             ))}

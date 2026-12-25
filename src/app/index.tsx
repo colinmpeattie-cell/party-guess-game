@@ -1,9 +1,9 @@
 import { t, useLang } from '../i18n/index.ts';
 import { RELATIONS, wordsFor } from '../i18n/relations.ts';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { howSeen, loadProfile, setGame } from '../backend/store.ts';
+import { howSeen, knownProfile, loadProfile, setGame } from '../backend/store.ts';
 import type { Profile } from '../backend/types.ts';
 import { onlineConfigured, resumeOnline, savedSeat } from '../backend/online.ts';
 import { useAge } from '../backend/age.ts';
@@ -13,7 +13,7 @@ import { Icon } from '../ui/Badge.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Logo } from '../ui/Logo.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
-import { Txt } from '../ui/Txt.tsx';
+import { Txt, widthOf } from '../ui/Txt.tsx';
 import { C, F } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
 import { Enter, POP } from '../ui/motion.tsx';
@@ -21,12 +21,14 @@ import { Enter, POP } from '../ui/motion.tsx';
 export default function Home() {
   const owned = useOwnership();
   const kid = useAge() === 'kid';
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
+  const [profile, setProfile] = useState<Profile | null>(knownProfile);
+  const going = useRef(false);
   const [seat, setSeat] = useState<string | null>(null);
   const [rejoining, setRejoining] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
+      going.current = false;
       loadProfile().then(setProfile);
       savedSeat().then((s) => setSeat(s?.code ?? null));
     }, []),
@@ -48,6 +50,9 @@ export default function Home() {
   };
 
   const go = async (path: '/host?mode=duos' | '/host?mode=party' | '/join') => {
+    // A quick double tap would open two rooms.
+    if (going.current) return;
+    going.current = true;
     // The first time, a quick look at the rules comes before the name and icon.
     if (!(await howSeen())) router.push({ pathname: '/how', params: { next: path } });
     else if (!profile) router.push({ pathname: '/profile', params: { next: path } });
@@ -80,11 +85,11 @@ export default function Home() {
 
       <RelationTagline kid={kid} />
 
-      <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 14 }}>
+      <Enter delay={260} y={160} style={{ gap: 8, paddingTop: 16 }}>
         {rejoinable && <Button title={t('Rejoin room {code}', { code: seat! })} onPress={rejoin} busy={rejoining} />}
         <Button title={t('Play as two')} kind={rejoinable ? 'secondary' : 'primary'} onPress={() => go('/host?mode=duos')} disabled={!onlineConfigured} />
         <Button title={t('Play with a group')} kind="secondary" onPress={() => go('/host?mode=party')} disabled={!onlineConfigured} />
-        <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 22, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', columnGap: 24, flexWrap: 'wrap' }}>
           {onlineConfigured && <BarLink title={t('Join a game')} onPress={() => go('/join')} />}
           {!kid && <BarLink title={t('Your packs')} onPress={() => router.push('/decks')} />}
           {!kid && <BarLink title={owned.plus ? t('4cast+ member') : t('Get 4cast+')} onPress={() => router.push('/shop')} />}
@@ -145,14 +150,6 @@ function RelationTagline({ kid }: { kid: boolean }) {
 
 /** The space between lines, as a share of the letters' size. */
 const LINE = 0.86;
-/** How wide Big Shoulders Black draws each capital, as a share of its size. */
-const WIDE: Record<string, number> = { ' ': 0.22, E: 0.44, F: 0.43, I: 0.25, J: 0.48, L: 0.41, M: 0.84, N: 0.61, T: 0.44, W: 0.86, X: 0.48, Y: 0.46, Z: 0.43, "'": 0.22, '’': 0.22 };
-
-function widthOf(text: string): number {
-  const caps = text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return [...caps].reduce((sum, ch) => sum + (WIDE[ch] ?? 0.53), 0);
-}
-
 /** The largest size, and its lines, at which `text` and one more line below it fit in the box. */
 function posterFit(text: string, w: number, h: number): { size: number; lines: string[] } {
   for (let size = 88; ; size -= 2) {

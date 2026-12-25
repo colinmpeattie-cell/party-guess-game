@@ -51,14 +51,23 @@ export function useNow(everyMs = 100): number {
 
 const PROFILE_KEY = 'profile.v1';
 
+let profile: Profile | null = null;
+
 export async function loadProfile(): Promise<Profile | null> {
   const raw = await AsyncStorage.getItem(PROFILE_KEY);
-  const p = raw ? (JSON.parse(raw) as Profile) : null;
+  profile = raw ? (JSON.parse(raw) as Profile) : null;
+  return knownProfile();
+}
+
+/** The profile as last read, for drawing a screen right away. The app reads it before its first screen. */
+export function knownProfile(): Profile | null {
+  const p = profile;
   // In safe kids mode a name someone typed is never used.
   return p && isKid() && !(KID_NAMES as readonly string[]).includes(p.name) ? null : p;
 }
 
 export async function saveProfile(p: Profile): Promise<void> {
+  profile = p;
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(p));
 }
 

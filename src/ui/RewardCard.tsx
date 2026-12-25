@@ -24,7 +24,7 @@ export function RewardCard() {
       { text: t('Take it'), onPress: () => claimPack(id) },
     ]);
   return (
-    <Plate inner={{ padding: 14, gap: 12 }}>
+    <Plate inner={{ padding: 16, gap: 12 }}>
       <Txt f="m" size={20}>
         {left > 1 ? t('{n} more games for a free pack', { n: left }) : left === 1 ? t('One more game for a free pack') : t('Pick your free pack')}
       </Txt>

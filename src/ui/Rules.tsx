@@ -25,7 +25,7 @@ export function useOwnContent(wanted = true): [Access, () => void] {
 export function Rules({ access, onAgree }: { access: Access; onAgree: () => void }) {
   if (access !== 'ask') return null;
   return (
-    <Plate inner={{ padding: 14, gap: 12 }}>
+    <Plate inner={{ padding: 16, gap: 12 }}>
       <Txt f="m" size={20}>
         {t('Before you add your own')}
       </Txt>

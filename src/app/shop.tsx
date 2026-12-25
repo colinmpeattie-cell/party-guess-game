@@ -33,7 +33,7 @@ const PERKS = ['Every deck pack, including new ones', 'Make custom decks with yo
 /** One thing to buy: a picture, what it is, and its price. */
 function Item({ art, title, sub, owned, price, busy, onBuy }: { art?: OptionArt; title: string; sub: string; owned: string | null; price: string; busy: boolean; onBuy: () => void }) {
   return (
-    <Plate inner={{ padding: 9, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <Plate inner={{ padding: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ width: 60, height: 60, overflow: 'hidden' }}>
         {art ? <Stage art={art} /> : <Logo size={60} />}
       </View>
@@ -67,21 +67,30 @@ export default function Shop() {
     try {
       await buy(id);
     } catch (e) {
-      Alert.alert('Purchase failed', t((e as Error).message));
+      Alert.alert(t('Purchase failed'), t((e as Error).message));
     } finally {
       setBusy(null);
     }
   };
 
-  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER - 28 - 20) / 3);
+  const bringBack = async () => {
+    try {
+      const found = await restore();
+      Alert.alert(t(found ? 'Your purchases are back' : 'No purchases found'), found ? undefined : t('Nothing was bought with this store account.'));
+    } catch (e) {
+      Alert.alert(t('Restore failed'), t((e as Error).message));
+    }
+  };
+
+  const w = Math.floor((Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER - 40 - 24) / 3);
 
   return (
-    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} title="4cast+" style={{ gap: 10 }}>
-      <Plate inner={{ padding: 14, gap: 12 }}>
+    <Screen scroll left={<BarLink title={t('Close')} onPress={() => router.back()} />} title="4cast+" style={{ gap: 12 }}>
+      <Plate inner={{ padding: 16, gap: 12 }}>
         <Txt f="m" size={26} center>
           {owned.plus ? t("You're a 4cast+ member") : t('Unlock everything')}
         </Txt>
-        <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'center' }}>
           <Cover title={t('Packs')} art={optionArt('pizza/pepperoni')} width={w} order={0} />
           <Cover title={t('Photos')} art={optionArt('dogs/corgi')} width={w} order={3} />
           <Cover title={HAS_ADS ? t('No ads') : t('Questions')} art={optionArt(HAS_ADS ? 'music/rock' : 'powers/mind')} width={w} order={6} />
@@ -94,7 +103,7 @@ export default function Shop() {
           ))}
         </View>
         {!owned.plus && (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: 8 }}>
             <Button title={t('Try 3 days free, then {price}/year', { price: price(PRODUCTS.plusYearly) })} onPress={() => purchase(PRODUCTS.plusYearly)} busy={busy === PRODUCTS.plusYearly} />
             {saving > 0 && (
               <Txt c={C.ink} center>
@@ -148,11 +157,11 @@ export default function Shop() {
         );
       })}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 10 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28, paddingVertical: 12 }}>
         <BarLink title={t('Privacy')} onPress={() => router.push('/privacy')} />
         <BarLink title={t('Terms of use')} onPress={() => open(TERMS_URL)} />
       </View>
-      <Button title={t('Restore purchases')} kind="ghost" onPress={() => restore().catch((e) => Alert.alert('Restore failed', t((e as Error).message)))} />
+      <Button title={t('Restore purchases')} kind="ghost" onPress={bringBack} />
       {!storeLive && (
         <Pressable onLongPress={resetTestPurchases}>
           <Txt size={15} c={C.dim} center>

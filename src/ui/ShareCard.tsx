@@ -137,7 +137,7 @@ export function ShareButton({ s, meId, onOpen }: { s: RoomState; meId: string; o
       if (Platform.OS !== 'web' && (await Sharing.isAvailableAsync())) {
         await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: t('Share your result') });
       } else {
-        Alert.alert('Sharing works on the phone app');
+        Alert.alert(t('Sharing works on the phone app'));
       }
     } catch (e: any) {
       Alert.alert(t('Could not share'), t(e.message ?? String(e)));

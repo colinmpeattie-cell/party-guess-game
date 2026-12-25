@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { ActivityIndicator, type ViewStyle } from 'react-native';
+import { useRef, useState } from 'react';
+import type { ViewStyle } from 'react-native';
+import { Loader } from './Loader.tsx';
 import { Txt, fitSize } from './Txt.tsx';
 import { Bump } from './motion.tsx';
 import { C } from './theme.ts';
@@ -23,7 +24,8 @@ export function Button({
   style,
 }: {
   title: string;
-  onPress: () => void;
+  /** If it returns a promise, more presses are ignored until that settles, so a double tap can't make two rooms. */
+  onPress: () => unknown;
   kind?: keyof typeof LOOK;
   small?: boolean;
   disabled?: boolean;
@@ -31,6 +33,16 @@ export function Button({
   style?: ViewStyle;
 }) {
   const [w, setW] = useState(0);
+  const working = useRef(false);
+  const press = async () => {
+    if (working.current) return;
+    working.current = true;
+    try {
+      await onPress();
+    } finally {
+      working.current = false;
+    }
+  };
   const size = small ? 18 : 25;
   const fit = w ? fitSize(title, w - 34, 1, size, 14) : size;
   // Words too long even at the smallest size take two lines, so a price is never cut off.
@@ -39,7 +51,7 @@ export function Button({
   const words = C[LOOK[kind][1]];
   return (
     <Tap
-      onPress={onPress}
+      onPress={press}
       disabled={disabled || busy}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled, busy: !!busy }}
@@ -63,7 +75,7 @@ export function Button({
           }}
         >
           {busy ? (
-            <ActivityIndicator color={words} />
+            <Loader color={words} />
           ) : (
             <Txt f="m" size={fit} c={words} center lines={lines}>
               {title}

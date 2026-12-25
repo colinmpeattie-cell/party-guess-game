@@ -21,7 +21,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
   );
   if (locked) {
     return (
-      <Plate inner={{ padding: 14, gap: 10 }}>
+      <Plate inner={{ padding: 16, gap: 12 }}>
         {title}
         <Txt c={C.dim}>{t('Write your own questions for this pack. Without them it uses ours.')}</Txt>
         <Button title={t('See Custom Questions')} small onPress={() => router.push('/shop')} />
@@ -47,7 +47,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
                 multiline
                 submitBehavior="blurAndSubmit"
                 accessibilityLabel={t('Your question')}
-                style={{ flex: 1, minHeight: 56, borderWidth: 0, paddingHorizontal: 13, paddingVertical: 14 }}
+                style={{ flex: 1, minHeight: 56, borderWidth: 0, paddingHorizontal: 12, paddingVertical: 16 }}
               />
               <Tap
                 onPress={() => onChange(asks.filter((_, j) => j !== i))}
@@ -59,7 +59,7 @@ export function AskEditor({ asks, onChange, locked }: { asks: string[]; onChange
               </Tap>
             </View>
             {!!clean && (
-              <View style={{ backgroundColor: C.ink, paddingHorizontal: 13, paddingVertical: 10 }}>
+              <View style={{ backgroundColor: C.ink, paddingHorizontal: 12, paddingVertical: 12 }}>
                 <Txt size={15} c={C.surface}>
                   {t('Guessers see: {q}', { q: askGuess(clean).replace('{name}', 'Alex') })}
                 </Txt>

@@ -174,10 +174,11 @@ export async function buy(productId: string): Promise<boolean> {
   }
 }
 
-export async function restore(): Promise<void> {
+/** Brings back what this store account bought before. Resolves false if there was nothing. */
+export async function restore(): Promise<boolean> {
   await initPurchases();
-  if (!rc) return;
-  emit(fromCustomerInfo(await rc.restorePurchases()));
+  if (rc) emit(fromCustomerInfo(await rc.restorePurchases()));
+  return owned.plus || owned.hostUnlock || owned.questions || owned.packs.length > 0;
 }
 
 /** Test mode only: clears simulated purchases. */
