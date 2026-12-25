@@ -63,8 +63,10 @@ function Row({ p, me, animate, h, i, from, first }: { p: Player; me: boolean; an
   const flames = Math.min(1, h / 78);
   const streak = p.streak >= 2 && !p.away && (
     <Enter delay={animate && p.lastDelta > 0 ? LIGHT_AT : 0} scale={0.3} spring={POP} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' }}>
-      <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
-      <Txt f="m" size={15} c={C.ink} lines={1} accessibilityLabel={t('{n} in a row', { n: p.streak })}>
+      <View accessible accessibilityLabel={t('{n} in a row', { n: p.streak })}>
+        <Icon name="flame" size={h < 54 ? 16 : 18} c={C.ink} />
+      </View>
+      <Txt f="m" size={15} c={C.ink} lines={1}>
         {`x${p.streak}`}
       </Txt>
     </Enter>
