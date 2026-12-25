@@ -4,6 +4,7 @@ import { Alert, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '../ui/grow.tsx';
 import type { Mode } from '../game/types.ts';
+import { asksQuestions, gameFrom } from '../games/list.ts';
 import { createOnline } from '../backend/online.ts';
 import { TESTING, createTestRoom } from '../backend/testRoom.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
@@ -19,20 +20,23 @@ import { Bump, Enter } from '../ui/motion.tsx';
 
 /** Opens a room. Home already asks who is playing (`mode`), so this only asks when it wasn't told. */
 export default function Host() {
-  const { test, mode: asked } = useLocalSearchParams<{ test?: string; mode?: string }>();
+  const { test, mode: asked, game: named } = useLocalSearchParams<{ test?: string; mode?: string; game?: string }>();
+  const which = gameFrom(named);
   const [mode, setMode] = useState<Mode>(asked === 'duos' ? 'duos' : 'party');
   const [busy, setBusy] = useState(false);
 
-  const known = asked === 'duos' || asked === 'party';
+  // Only games on the original's engine ask who is playing.
+  const known = asked === 'duos' || asked === 'party' || !asksQuestions(which);
+  const here = `/host?game=${which}${asked ? `&mode=${asked}` : ''}`;
   const left = useRef(false);
   const create = async (fakes = Number(test) || 0) => {
     const profile = await loadProfile();
-    if (!profile) return router.replace({ pathname: '/profile', params: { next: known ? `/host?mode=${asked}` : '/host' } });
+    if (!profile) return router.replace({ pathname: '/profile', params: { next: here } });
     setBusy(true);
     try {
       const game = TESTING && fakes
-        ? createTestRoom(profile.name, profile.avatar, mode, mode === 'duos' ? 1 : fakes)
-        : await createOnline(profile.name, profile.avatar, mode);
+        ? createTestRoom(profile.name, profile.avatar, mode, mode === 'duos' ? 1 : fakes, which)
+        : await createOnline(profile.name, profile.avatar, mode, which);
       // They went back while the room was being made.
       if (left.current) return void game.leave();
       setGame(game);

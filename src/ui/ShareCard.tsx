@@ -6,8 +6,9 @@ import * as Sharing from 'expo-sharing';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
+import { asksQuestions, gameInfo } from '../games/list.ts';
 import type { RoomState } from '../game/types.ts';
-import { bestAtKnowing, knowsPct, standings } from '../game/highlights.ts';
+import { bestAtKnowing, knowsPct, partner, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
 import { Button } from './Button.tsx';
 import { Meter } from './DrainBar.tsx';
@@ -23,7 +24,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   const h = (width * 16) / 9;
   const u = width / 360; // scale unit
   const me = s.players.find((p) => p.id === meId)!;
-  const other = s.mode === 'duos' ? s.players.find((p) => p.id !== meId) : undefined;
+  const other = partner(s, meId);
   const top = standings(s.players).slice(0, 3);
   const knower = other ? null : bestAtKnowing(s, meId);
   // The extra row needs space, so the logo and icons give some up.
@@ -41,7 +42,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
           4cast
         </Txt>
         <Txt f="m" size={27 * u} center>
-          {other ? t('How well do we know each other?') : t('Who knows the group best?')}
+          {!asksQuestions(s.game) ? gameInfo(s.game).name : other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Txt>
       </View>
 
@@ -110,7 +111,7 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
         )}
         <View style={{ flexShrink: 1, alignItems: storeUrl ? 'flex-start' : 'center' }}>
           <Txt size={14 * u} c={C.dim}>
-            {t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length })}
+            {asksQuestions(s.game) ? t('{p} players · {q} questions', { p: s.players.length, q: s.questions.filter((q) => !q.dropped).length }) : `${gameInfo(s.game).name} · ${t('{n} players', { n: s.players.length })}`}
           </Txt>
           <Txt size={16 * u} center={!storeUrl}>
             {t('Think you know your friends? Play us.')}
@@ -145,7 +146,12 @@ function Printer({ width, children }: { width: number; children: ReactNode }) {
 }
 const LINES = 18;
 
-export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+export function ShareButton({ s, meId, ...rest }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+  return <SharePicture card={(width) => <Card s={s} meId={meId} width={width} />} {...rest} />;
+}
+
+/** A button that shows a 9:16 card and shares it as a picture. */
+export function SharePicture({ card, onOpen, small, style }: { card: (width: number) => ReactNode; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HostInstance>(null);
@@ -176,7 +182,7 @@ export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; m
           <Dim close={() => setOpen(false)} by={0.97} />
           <Printer width={cardW}>
             <View ref={ref} collapsable={false}>
-              <Card s={s} meId={meId} width={cardW} />
+              {card(cardW)}
             </View>
           </Printer>
           <View style={{ width: cardW, gap: 10 }}>

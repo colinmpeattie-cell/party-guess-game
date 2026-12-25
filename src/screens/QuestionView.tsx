@@ -209,7 +209,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   );
 }
 
-function Points({ from, to, delay }: { from: number; to: number; delay: number }) {
+export function Points({ from, to, delay }: { from: number; to: number; delay: number }) {
   const n = useCountUp(from, to, delay);
   return (
     <Num size={18}>{t('{n} pts', { n: n.toLocaleString() })}</Num>

@@ -10,6 +10,8 @@ import { Selection } from '../screens/Selection.tsx';
 import { QuestionView } from '../screens/QuestionView.tsx';
 import { Recap } from '../screens/Recap.tsx';
 import { Final } from '../screens/Final.tsx';
+import { asksQuestions } from '../games/list.ts';
+import { SCREENS } from '../games/screens.tsx';
 import { ReportHost } from '../ui/ReportPhotos.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Screen } from '../ui/Screen.tsx';
@@ -53,7 +55,7 @@ function RoomScreen() {
   const was = useRef(status);
   const real = game?.kind === 'online';
   useEffect(() => {
-    if (real && was.current === 'lobby' && status === 'selecting') count('started');
+    if (real && was.current === 'lobby' && (status === 'selecting' || status === 'playing')) count('started');
     was.current = status;
   }, [real, status]);
   if (!game) return <Redirect href="/" />;
@@ -75,6 +77,11 @@ function RoomScreen() {
       </Screen>
     );
   }
+  // Games that go by steps bring their own screen for the whole game.
+  const screens = SCREENS[state.game];
+  if (state.status === 'playing' && !asksQuestions(state.game)) {
+    return screens ? <screens.Play key={state.game} game={game} s={state} /> : <TooOld />;
+  }
   switch (state.status) {
     case 'lobby':
       return <Lobby game={game} s={state} />;
@@ -87,4 +94,15 @@ function RoomScreen() {
     case 'finished':
       return <Final game={game} s={state} />;
   }
+}
+
+/** The host picked a game this version of the app doesn't have. */
+function TooOld() {
+  return (
+    <Screen style={{ justifyContent: 'center' }}>
+      <Txt size={20} center>
+        {t('Update 4cast to play this game.')}
+      </Txt>
+    </Screen>
+  );
 }

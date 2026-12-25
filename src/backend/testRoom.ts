@@ -3,6 +3,9 @@
 // at /host?test=3 (the number is how many players), and the code below.
 
 import * as engine from '../game/engine.ts';
+import * as play from '../game/play.ts';
+import { asksQuestions, type RoomGameId } from '../games/list.ts';
+import { RULES } from '../games/rules.ts';
 import type { Avatar, Mode } from '../game/types.ts';
 import { guessMs } from '../game/rules.ts';
 import { isKid } from './age.ts';
@@ -29,16 +32,21 @@ export const DEMO_CODE = 'DEMO';
 
 export const TESTING = process.env.EXPO_PUBLIC_TEST_ROOM === '1';
 
-export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: number): GameBackend {
+export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: number, game: RoomGameId = '4cast'): GameBackend {
   const me = 'me';
-  const room = engine.createRoom('TEST', me, name, avatar, mode);
+  const room = engine.createRoom('TEST', me, name, avatar, mode, game);
 
   room.state.builtIn = isKid();
 
   const listeners = new Set<() => void>();
-  let snapshot = engine.cloneState(room.state);
+  /** The room as this phone may see it. */
+  const view = () => {
+    const { state, moves, mine } = room;
+    return engine.cloneState({ ...state, myMove: (state.step && moves[state.step]?.[me]) ?? null, mine: mine[me] ?? null });
+  };
+  let snapshot = view();
   const emit = () => {
-    snapshot = engine.cloneState(room.state);
+    snapshot = view();
     listeners.forEach((l) => l());
   };
 
@@ -53,13 +61,33 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
 
   // Each player gets a random delay per phase, decided once.
   const delays = new Map<string, number>();
+  const plans = new Map<string, ReturnType<play.RoomGame['fake']>>();
   const delay = (k: string, max: number) => {
     if (!delays.has(k)) delays.set(k, 600 + Math.random() * max);
     return delays.get(k)!;
   };
 
+  const rules = () => {
+    const r = RULES[room.state.game];
+    if (!r) throw new engine.GameError('That game is not ready yet.');
+    return r;
+  };
+
   const runPlayers = (now: number) => {
     const s = room.state;
+    if (s.status === 'playing' && !asksQuestions(s.game)) {
+      const step = s.step!;
+      for (const { id } of s.players) {
+        if (!id.startsWith('fake') || s.done.includes(id) || (s.movers && !s.movers.includes(id))) continue;
+        if (!plans.has(`${step}:${id}`)) plans.set(`${step}:${id}`, rules().fake(room, id));
+        const { move, after } = plans.get(`${step}:${id}`)!;
+        if (now - s.phaseStartedAt > after) {
+          play.makeMove(rules(), room, id, step, move, now);
+          return true;
+        }
+      }
+      return false;
+    }
     if (s.status === 'selecting') {
       for (const q of s.questions) {
         if (q.round !== s.round || q.locked || !q.driverId.startsWith('fake')) continue;
@@ -89,7 +117,7 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
     let changed = false;
     try {
       // The clock first: after a pause, time may already be up for a guess.
-      changed = engine.tick(room, now) || changed;
+      changed = (asksQuestions(room.state.game) ? engine.tick(room, now) : play.tickPlay(rules(), room, now)) || changed;
       changed = runPlayers(now) || changed;
     } catch (e) {
       console.warn('test room loop', e);
@@ -112,7 +140,15 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
       return () => listeners.delete(cb);
     },
     now: () => Date.now(),
+    // Nobody's phone dies in a pretend room.
+    takeHost: async () => {},
     setMode: (m) => act(() => engine.setMode(room, me, m)),
+    setGame: (g) => act(() => engine.setGame(room, me, g)),
+    startPlay: (setup, adFree) => act(() => {
+      room.state.adFree = adFree;
+      play.startPlay(rules(), room, me, setup, Date.now());
+    }),
+    move: (step, move) => act(() => play.makeMove(rules(), room, me, step, move, Date.now())),
     removePlayer: (id) => act(() => engine.removePlayer(room, me, id)),
     startGame: (ids, adFree) => act(() => {
       room.state.adFree = adFree;
@@ -124,6 +160,7 @@ export function createTestRoom(name: string, avatar: Avatar, mode: Mode, count: 
       act(() => {
         engine.playAgain(room, me);
         delays.clear();
+        plans.clear();
       }),
     async leave() {
       clearInterval(loop);

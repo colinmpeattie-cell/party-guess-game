@@ -1,6 +1,9 @@
+import type { RoomGameId } from '../games/list.ts';
+
 export type Mode = 'party' | 'duos';
 export type Status = 'lobby' | 'selecting' | 'playing' | 'recap' | 'finished';
-export type Phase = 'reveal' | 'guess' | 'answer' | 'leaderboard';
+/** The original game's phases, plus whatever a newer game calls its own. */
+export type Phase = 'reveal' | 'guess' | 'answer' | 'leaderboard' | (string & {});
 
 export interface Avatar {
   /** Letter fallback (older profiles stored an emoji here). */
@@ -54,6 +57,8 @@ export interface RoundQuestion {
 export interface RoomState {
   code: string;
   hostId: string;
+  /** Which game the room plays. The host can change it in the lobby. */
+  game: RoomGameId;
   mode: Mode;
   status: Status;
   round: number;
@@ -67,5 +72,21 @@ export interface RoomState {
   /** The host paid for no ads, so nobody here sees any. */
   adFree: boolean;
   players: Player[];
+  /** The original game only. */
   questions: RoundQuestion[];
+  // The rest below is for every other game (src/game/play.ts).
+  /** Names the step being played, such as '2:4:pick'. Each player makes one move per step. */
+  step: string | null;
+  /** Who the step waits for. Null means everyone, an empty list means nobody: it just runs. */
+  movers: string[] | null;
+  /** The step ends after this many moves. Null means once everyone it waits for has moved. */
+  need: number | null;
+  /** Who has made their move in this step. What they did stays secret. */
+  done: string[];
+  /** This phone's own move in this step. */
+  myMove: unknown;
+  /** What the game shows only this player. */
+  mine: unknown;
+  /** What the game shows everyone. Its shape is up to the game. */
+  data: unknown;
 }

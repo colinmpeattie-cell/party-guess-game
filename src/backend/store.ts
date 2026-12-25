@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { RoomGameId } from '../games/list.ts';
 import type { RoomState } from '../game/types.ts';
 import { KID_NAMES } from '../game/kids.ts';
 import { isKid } from './age.ts';
@@ -17,7 +18,8 @@ export const myPicks = new Map<string, number>();
 export function setGame(g: GameBackend | null) {
   if (current && current !== g) current.leave();
   current = g;
-  myPicks.clear();
+  // An online room has already filled in the picks made before the phone came back.
+  if (g?.kind !== 'online') myPicks.clear();
   currentListeners.forEach((l) => l());
 }
 
@@ -125,11 +127,13 @@ export async function saveOptionsOff(keys: Iterable<string>): Promise<void> {
 
 const HOW_KEY = 'howSeen.v1';
 
-/** Whether this phone has been shown how to play. */
-export async function howSeen(): Promise<boolean> {
-  return (await AsyncStorage.getItem(HOW_KEY)) === '1';
+const howKey = (game: RoomGameId) => (game === '4cast' ? HOW_KEY : `${HOW_KEY}.${game}`);
+
+/** Whether this phone has been shown how to play a game. */
+export async function howSeen(game: RoomGameId = '4cast'): Promise<boolean> {
+  return (await AsyncStorage.getItem(howKey(game))) === '1';
 }
 
-export async function markHowSeen(): Promise<void> {
-  await AsyncStorage.setItem(HOW_KEY, '1');
+export async function markHowSeen(game: RoomGameId = '4cast'): Promise<void> {
+  await AsyncStorage.setItem(howKey(game), '1');
 }
