@@ -4,6 +4,7 @@ import { Alert, Linking, Pressable, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { joinOnline } from '../backend/online.ts';
+import { DEMO_CODE, createTestRoom } from '../backend/testRoom.ts';
 import { loadProfile, setGame } from '../backend/store.ts';
 import { feel } from '../fx/feedback.ts';
 import { Button } from '../ui/Button.tsx';
@@ -32,7 +33,7 @@ export default function Join() {
     if (!profile) return router.replace({ pathname: '/profile', params: { next: `/join?code=${c}` } });
     setBusy(true);
     try {
-      const game = await joinOnline(c, profile.name, profile.avatar);
+      const game = c === DEMO_CODE ? createTestRoom(profile.name, profile.avatar, 'party', 3) : await joinOnline(c, profile.name, profile.avatar);
       setGame(game);
       router.replace('/room');
     } catch (e: any) {

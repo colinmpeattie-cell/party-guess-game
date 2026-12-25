@@ -34,6 +34,7 @@ export function RewardCard() {
           <View key={i} style={{ flex: 1, height: 18, backgroundColor: i < done ? C.ink : C.line }} />
         ))}
       </View>
+      {left > 1 && <Txt size={16}>{t('Playing with someone new counts twice.')}</Txt>}
       {!left && (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {packs.map((p) => (

@@ -1,8 +1,9 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Redirect, router } from 'expo-router';
 import { setGame, useGame } from '../backend/store.ts';
 import { ensureDecks } from '../backend/customDecks.ts';
 import { preloadPictures } from '../backend/preload.ts';
+import { count } from '../backend/stats.ts';
 import { getDeckVersion, subscribeDecks } from '../game/content.ts';
 import { Lobby } from '../screens/Lobby.tsx';
 import { Selection } from '../screens/Selection.tsx';
@@ -47,6 +48,14 @@ function RoomScreen() {
   useEffect(() => {
     if (qids) preloadPictures(qids.split('|'));
   }, [qids, decks]);
+  // Going from the lobby into the first round is a game started. Rejoining one halfway is not.
+  const status = state?.status;
+  const was = useRef(status);
+  const real = game?.kind === 'online';
+  useEffect(() => {
+    if (real && was.current === 'lobby' && status === 'selecting') count('started');
+    was.current = status;
+  }, [real, status]);
   if (!game) return <Redirect href="/" />;
   if (!state) return <RoomSkeleton />;
   // Taken out by the host, or by starting the game while this phone was asleep.

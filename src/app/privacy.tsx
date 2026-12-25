@@ -15,7 +15,8 @@ const PARTS = [
   ['Purchases', 'Apple or Google handles your payment, so we never see your card. RevenueCat, the service that checks purchases for us, receives your purchase history, a random ID and your country.'],
   ['Ads', 'Google shows the ads. For players 18 and over who allow it, Google can use what they do in other apps to choose them. Ads for players under 18 are not personalized, and for under 13s the phone’s advertising ID is not sent. Google gets your age group, a rough location, and the ads you see and tap. Change this any time in Ad choices, in Settings.'],
   ['Creator codes', 'If you enter a creator’s code, we save that code with a random ID so we can count how many players each creator brought.'],
-  ['What stays on your phone', 'Your settings, category picks and recent questions stay on your phone. The camera is only used to scan a room’s QR code.'],
+  ['Counting games', 'To see where people stop playing, we count the days a phone opened 4cast and how many games it started and finished, with a random ID. We don’t save names or answers with it, and we delete it after a year. We don’t count players under 13, or phones set to a time zone in Europe.'],
+  ['What stays on your phone', 'Your settings, category picks, recent questions and the names you have played with stay on your phone. The camera is only used to scan a room’s QR code.'],
   ['Who helps us run 4cast', 'Supabase runs our game server and stores the photos. RevenueCat checks purchases. Like any online service, they see your internet address when your phone connects. They work for us and may only use this information to do that.'],
   ['Children', 'Players under 13 pick a name from a list. They can’t add photos, type questions or buy anything, and their rooms use only our own decks. The birth year stays on the phone. Parents can write to us to ask what we have or have it deleted.'],
 ] as const;
@@ -42,7 +43,7 @@ export default function Privacy() {
         </View>
       )}
       <Txt size={15} c={C.dim}>
-        {t('Last updated {date}', { date: '2026-12-24' })}
+        {t('Last updated {date}', { date: '2026-12-25' })}
       </Txt>
     </Screen>
   );

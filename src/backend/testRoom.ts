@@ -1,7 +1,6 @@
 // A pretend room for checking the game without a second phone: made-up players
-// pick and guess on their own. It only works in a build made with
-// EXPO_PUBLIC_TEST_ROOM=1, at /host?test=3 (the number is how many players). It is
-// never on in the app people get.
+// pick and guess on their own. Two ways in: a build made with EXPO_PUBLIC_TEST_ROOM=1,
+// at /host?test=3 (the number is how many players), and the code below.
 
 import * as engine from '../game/engine.ts';
 import type { Avatar, Mode } from '../game/types.ts';
@@ -21,6 +20,12 @@ const PLAYERS: { name: string; avatar: Avatar }[] = [
 
 /** How often they guess right. */
 const ACCURACY = 0.45;
+
+/**
+ * Joining with this code opens a pretend room, so Apple's reviewer can play a whole game with one phone.
+ * Nothing in the app mentions it, so the App Review notes must. A real room can't get it: their codes have no O.
+ */
+export const DEMO_CODE = 'DEMO';
 
 export const TESTING = process.env.EXPO_PUBLIC_TEST_ROOM === '1';
 

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { LANGS, setLang, t, useLang } from '../i18n/index.ts';
 import { loadHidden, showHidden } from '../backend/customDecks.ts';
 import { useAge } from '../backend/age.ts';
 import { ADS_HERE, changeConsent, loadAdChoices, setPersonalAds, useAdChoices } from '../backend/ads.ts';
+import { CAN_CHANGE_ICON, appIcon, setAppIcon } from '../backend/appIcon.ts';
 import { TESTING } from '../backend/testRoom.ts';
 import { savedCreatorCode } from '../backend/creatorCodes.ts';
 import { loadProfile } from '../backend/store.ts';
@@ -25,6 +27,8 @@ import { Tap } from '../ui/Tap.tsx';
 
 const LOOK_NAMES: Record<Look, string> = { orange: 'Orange', blue: 'Baby blue', pink: 'Light pink' };
 
+const ICONS: Record<Look, number> = { orange: require('../../assets/icon.png'), blue: require('../../assets/icon-blue.png'), pink: require('../../assets/icon-pink.png') };
+
 const FX = [
   ['sound', 'Sound effects'],
   ['music', 'Music'],
@@ -39,6 +43,7 @@ export default function Settings() {
   const ads = useAdChoices();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [icon, setIcon] = useState<Look>(appIcon);
   const [hiding, setHiding] = useState(false);
   const [fx, setFx] = useState({ ...fxSettings });
 
@@ -106,6 +111,20 @@ export default function Settings() {
           })}
         </View>
       </Group>
+
+      {CAN_CHANGE_ICON && (
+        <Group title={t('App icon')}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {LOOK_IDS.map((l) => (
+              <Tap key={l} onPress={() => l !== icon && setAppIcon(l).then(() => setIcon(l), (e) => console.warn('no new icon', e))} accessibilityRole="button" accessibilityLabel={t(LOOK_NAMES[l])} accessibilityState={{ selected: l === icon }} style={{ flex: 1, alignItems: 'center' }}>
+                <View style={{ borderWidth: 5, borderColor: l === icon ? C.ink : C.bg }}>
+                  <Image source={ICONS[l]} style={{ width: 84, height: 84 }} />
+                </View>
+              </Tap>
+            ))}
+          </View>
+        </Group>
+      )}
 
       <Group title={t('Language')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
