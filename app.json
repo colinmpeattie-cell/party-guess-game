@@ -97,7 +97,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Pick photos for your own 4cast decks.",
-          "cameraPermission": false
+          "cameraPermission": "Scan a room QR code to join a game."
         }
       ],
       "expo-localization",
