@@ -192,9 +192,11 @@ const useWide = () => Math.min(useWindowDimensions().width, MAX_W) - 2 * GUTTER;
 /** Words as large as fit, on as few lines as look good. */
 function Headline({ children, center }: { children: string; center?: boolean }) {
   const wide = useWide();
+  const small = useWindowDimensions().height < 700;
   const longest = Math.max(...children.split(' ').map(widthOf));
   // Block letters are drawn 1.2 times as large as the size asked for.
-  const size = Math.min(64, wide / (longest * 1.25), children.length > 24 ? 46 : 64);
+  const most = children.length > 24 ? 46 : small ? 50 : 64;
+  const size = Math.min(most, wide / (longest * 1.25));
   return (
     <Txt f="l" size={size} center={center} lines={4}>
       {children}
@@ -205,9 +207,9 @@ function Headline({ children, center }: { children: string; center?: boolean }) 
 /** Icons, a few huge words, and what to do at the bottom. */
 function Stage({ bar, faces, hop, title, sub, children }: { bar?: Bar; faces: Player[]; hop?: boolean; title: string; sub?: string; children?: ReactNode }) {
   const small = useWindowDimensions().height < 700;
-  const size = (faces.length > 1 ? 112 : 148) * (small ? 0.75 : 1);
+  const size = (faces.length > 1 ? 112 : 148) * (small ? 0.65 : 1);
   return (
-    <Screen {...bar} footer={children} style={{ justifyContent: 'center', alignItems: 'center', gap: 20 }}>
+    <Screen {...bar} footer={children} style={{ justifyContent: 'center', alignItems: 'center', gap: small ? 12 : 20 }}>
       <View style={{ flexDirection: 'row', gap: 16 }}>
         {faces.map((p, i) => (
           <Enter key={p.id} delay={i * 90} scale={0.2} spring={POP}>

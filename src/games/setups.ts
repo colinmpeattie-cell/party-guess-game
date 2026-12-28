@@ -4,6 +4,7 @@ import type { RoomGameId } from './list.ts';
 import { chooseTopics } from './blindranking/topics.ts';
 import { setUpBackwards } from './backwards/setup.ts';
 import { choosePairs } from './thisorthat/pairs.ts';
+import { chooseChains, played } from './wordchain/chains.ts';
 
 /** `recent`: what this phone played lately, newest first. `send` goes to the game's `start`, and `remember` joins that list. */
 export type Setup = (s: RoomState, recent: readonly string[]) => { send: unknown; remember: string[] };
@@ -20,4 +21,8 @@ export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
     return { send: { topics }, remember: topics.flat() };
   },
   backwards: setUpBackwards,
+  wordchain: (_s, recent) => {
+    const chains = chooseChains(recent);
+    return { send: { chains, first: Math.random() < 0.5 ? 0 : 1 }, remember: played(chains) };
+  },
 };

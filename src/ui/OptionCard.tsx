@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Image as RNImage, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { OptionArt } from '../game/content.ts';
@@ -48,7 +48,7 @@ export function Stage({ art }: { art: OptionArt | undefined }) {
 export const labelSize = (label: string, width: number, max: number) => Math.min(max, (width * 0.97) / widthOf(label));
 
 /** One answer: its photo, with the name on a tag in the corner. */
-export function OptionCard({ art, size, height = size, picked }: { art: OptionArt; size: number; /** Card height, if not square. */ height?: number; picked?: boolean }) {
+export function OptionCard({ art, size, height = size, picked, over }: { art: OptionArt; size: number; /** Card height, if not square. */ height?: number; picked?: boolean; /** Drawn on the photo, under the name. */ over?: ReactNode }) {
   const max = Math.min(30, size * 0.14);
   // A long name goes on two lines instead of shrinking until it can't be read.
   const one = labelSize(art.label, size * 0.88, max);
@@ -57,6 +57,7 @@ export function OptionCard({ art, size, height = size, picked }: { art: OptionAr
   return (
     <View style={{ width: size, height, overflow: 'hidden', backgroundColor: C.ink }}>
       <Stage art={art} />
+      {over}
       {picked && <View pointerEvents="none" style={{ ...fill, borderWidth: Math.max(5, size * 0.035), borderColor: C.pop }} />}
       <View style={{ position: 'absolute', left: 0, bottom: 0, maxWidth: '96%', backgroundColor: picked ? C.pop : C.surface, paddingHorizontal: font * 0.36, paddingVertical: font * 0.14 }}>
         <Text style={{ color: C.ink, fontFamily: F.m, fontSize: font, lineHeight: font * 1.08, textTransform: 'uppercase' }} numberOfLines={two ? 2 : 1} maxFontSizeMultiplier={1.15}>

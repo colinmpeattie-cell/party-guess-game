@@ -5,10 +5,12 @@ import { myNumber } from './mynumber/rules.ts';
 import { blindRanking } from './blindranking/rules.ts';
 import { backwards } from './backwards/rules.ts';
 import { thisOrThat } from './thisorthat/rules.ts';
+import { wordChain } from './wordchain/rules.ts';
 
 export const RULES: Partial<Record<RoomGameId, RoomGame>> = {
   thisorthat: thisOrThat,
   mynumber: myNumber,
   blindranking: blindRanking,
   backwards,
+  wordchain: wordChain,
 };

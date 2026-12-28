@@ -15,7 +15,7 @@ frog
 phone
 sock
 window
-shark
+rocket
 zombie
 cheese
 candy
@@ -83,7 +83,7 @@ skeleton
 toothbrush
 homework
 tomato
-potato
+sandwich
 gorilla
 penguin
 octopus
@@ -93,7 +93,7 @@ broccoli
 ice cream
 raccoon
 wedding
-chicken nugget
+grilled cheese
 pineapple
 snowman
 magician
