@@ -8,7 +8,8 @@ import { getQuestion, guessText, type Question } from '../game/content.ts';
 import { currentQuestion } from '../game/highlights.ts';
 import { STREAK_BONUS, STREAK_CAP, guessMs } from '../game/rules.ts';
 import { myPicks } from '../backend/store.ts';
-import { feel } from '../fx/feedback.ts';
+import { Gone, goneAt, verdictAt } from '../games/onehastogo/Gone.tsx';
+import { feel, loadSounds } from '../fx/feedback.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Badge, Icon, type Glyph } from '../ui/Badge.tsx';
 import { BLAST_MS, Blast, BombTimer, Heat, bombHeight } from '../ui/Bomb.tsx';
@@ -46,7 +47,7 @@ function outcomeFor(q: RoundQuestion, me: string): Outcome | null {
 /** When the answer card turns over: after half a second of silence, or once the bomb has gone off. */
 const flipAt = (o: Outcome) => (o.kind === 'missed' ? BLAST_MS : 880);
 /** When the card shows its face, which is when the result lands. */
-const landsAt = (o: Outcome) => flipAt(o) + FLIP_MS / 2;
+const landsAt = (o: Outcome, drops: boolean) => (drops ? verdictAt(o.kind === 'missed') : flipAt(o) + FLIP_MS / 2);
 /** How far into reveal.wav the hit is. */
 const STING_MS = 540;
 
@@ -60,6 +61,11 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   const driver = s.players.find((p) => p.id === q.driverId)!;
   const isDriver = q.driverId === me;
   const outcome = outcomeFor(q, me);
+  // One Has to Go: the pick is the picture that goes.
+  const drops = s.game === 'onehastogo';
+  useEffect(() => {
+    if (drops) loadSounds(['gone']);
+  }, [drops]);
 
   // Local guess, reset each question.
   const [guess, setGuess] = useState<{ key: string; choice: number } | null>(null);
@@ -78,12 +84,12 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
     if (s.phase === 'answer' && outcome) {
       if (outcome.kind === 'missed') feel('blast');
       const { kind } = outcome;
-      later.current = [setTimeout(() => feel('reveal'), landsAt(outcome) - STING_MS)];
+      later.current = [drops ? setTimeout(() => feel('gone'), goneAt(kind === 'missed')) : setTimeout(() => feel('reveal'), landsAt(outcome, drops) - STING_MS)];
       // Running out of time has had its bang.
-      if (kind !== 'missed') later.current.push(setTimeout(() => feel(kind), landsAt(outcome)));
+      if (kind !== 'missed') later.current.push(setTimeout(() => feel(kind), landsAt(outcome, drops)));
     }
     fired.current = tag;
-  }, [key, s.phase, outcome]);
+  }, [key, s.phase, outcome, drops]);
 
   useCountdown(s.phaseEndsAt, s.phase === 'guess');
 
@@ -115,7 +121,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
         </Txt>
       </Txt>
     ),
-    right: <Points key={s.phase} from={myScore - won} to={myScore} delay={outcome ? landsAt(outcome) + 250 : 0} />,
+    right: <Points key={s.phase} from={myScore - won} to={myScore} delay={outcome ? landsAt(outcome, drops) + 250 : 0} />,
   };
 
   if (s.phase === 'leaderboard') {
@@ -135,7 +141,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
   }
 
   if (s.phase === 'answer' && outcome) {
-    return <AnswerScreen q={q} meta={meta} outcome={outcome} driver={driver} players={s.players} me={me} bar={bar} />;
+    return <AnswerScreen q={q} meta={meta} outcome={outcome} driver={driver} players={s.players} me={me} bar={bar} drops={drops} />;
   }
 
   const submit = async (choice: number) => {
@@ -184,6 +190,7 @@ export function QuestionView({ game, s }: { game: GameBackend; s: RoomState }) {
           selected={isDriver ? myPick ?? null : myGuess}
           disabled={s.phase !== 'guess' || isDriver || myGuess !== null}
           dimOthers={(isDriver && myPick !== undefined) || myGuess !== null}
+          drops={drops}
         />
         <ReportPhotos questionId={q.questionId} />
         {/* Who has answered so far. */}
@@ -235,6 +242,7 @@ function AnswerScreen({
   players,
   me,
   bar,
+  drops,
 }: {
   q: RoundQuestion;
   meta: Question;
@@ -243,10 +251,11 @@ function AnswerScreen({
   players: Player[];
   me: string;
   bar: { left: React.ReactNode; right: React.ReactNode };
+  drops: boolean;
 }) {
   const { width, height } = useWindowDimensions();
   const missed = outcome.kind === 'missed';
-  const lands = landsAt(outcome);
+  const lands = landsAt(outcome, drops);
   const landed = useAfter(lands);
   // Out of time: the bomb knocks the screen about. A wrong guess shakes its head.
   const jolt = useSharedValue(0);
@@ -284,6 +293,9 @@ function AnswerScreen({
     sub = t('Your pick');
   }
   const answer = q.answer ?? 0;
+  const gone = meta.options[answer]!.label;
+  if (drops && outcome.who === 'driver') sub = t('You dropped {answer}', { answer: gone });
+  if (drops && outcome.who === 'guesser' && outcome.kind !== 'correct') sub = t('{name} dropped {answer}', { name: driver.name, answer: gone });
   const myStreak = players.find((p) => p.id === me)?.streak ?? 0;
   const streak = outcome.who === 'guesser' && outcome.kind === 'correct' && myStreak >= 2;
   const party = (outcome.who === 'guesser' && outcome.kind === 'correct') || outcome.kind === 'allRight';
@@ -314,7 +326,7 @@ function AnswerScreen({
               </Txt>
             </View>
           </Enter>
-          {mine === null && (
+          {(drops || mine === null) && (
             <Enter delay={lands + 220} y={18}>
               <Txt f="m" size={fitSize(sub, column - 40, 1, 21)} center>
                 {sub}
@@ -322,31 +334,38 @@ function AnswerScreen({
             </Enter>
           )}
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {mine !== null && (
-            <Enter x={-60} style={{ width: cardW * small, gap: 8 }}>
-              {caption(t('You picked'))}
-              <View>
-                <OptionCard art={meta.options[mine]!} size={cardW * small} height={cardH * small} />
-                <Enter delay={lands} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
-                  <Badge name="cross" size={38} />
-                </Enter>
-              </View>
-            </Enter>
-          )}
-          <View style={{ width: cardW, gap: 8 }}>
-            {party && landed && <Confetti rx={cardW * 0.85} ry={cardH * 0.7} />}
-            {mine !== null && caption(t('{name} picked', { name: driver.name }))}
-            <Enter y={height * 0.35} turn={-10} scale={0.8}>
-              <Flip delay={flipAt(outcome)} back={<CardBack w={cardW} h={cardH} />}>
-                <OptionCard art={meta.options[answer]!} size={cardW} height={cardH} />
-              </Flip>
-              <Enter delay={lands + 80} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
-                <Badge name="tick" size={44} />
-              </Enter>
-            </Enter>
+        {drops ? (
+          <View style={{ alignItems: 'center' }}>
+            {party && landed && <Confetti rx={column * 0.45} ry={tall * 0.55} />}
+            <Gone options={meta.options} answer={answer} picked={outcome.who === 'driver' ? answer : (q.results?.[me]?.choice ?? null)} wrong={mine !== null} delay={goneAt(missed)} width={column - 32} height={tall} />
           </View>
-        </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {mine !== null && (
+              <Enter x={-60} style={{ width: cardW * small, gap: 8 }}>
+                {caption(t('You picked'))}
+                <View>
+                  <OptionCard art={meta.options[mine]!} size={cardW * small} height={cardH * small} />
+                  <Enter delay={lands} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
+                    <Badge name="cross" size={38} />
+                  </Enter>
+                </View>
+              </Enter>
+            )}
+            <View style={{ width: cardW, gap: 8 }}>
+              {party && landed && <Confetti rx={cardW * 0.85} ry={cardH * 0.7} />}
+              {mine !== null && caption(t('{name} picked', { name: driver.name }))}
+              <Enter y={height * 0.35} turn={-10} scale={0.8}>
+                <Flip delay={flipAt(outcome)} back={<CardBack w={cardW} h={cardH} />}>
+                  <OptionCard art={meta.options[answer]!} size={cardW} height={cardH} />
+                </Flip>
+                <Enter delay={lands + 80} scale={0.2} spring={POP} style={{ position: 'absolute', right: -6, top: -10 }}>
+                  <Badge name="tick" size={44} />
+                </Enter>
+              </Enter>
+            </View>
+          </View>
+        )}
         {streak && (
           <Enter delay={lands + 450} scale={0.3} spring={POP} style={{ alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

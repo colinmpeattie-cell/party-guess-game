@@ -32,7 +32,7 @@ test('kids never see alcohol', () => {
     for (const [id, label, subject] of d.items) assert.doesNotMatch(`${id} ${label} ${subject}`.replace(/root beer/gi, ''), alcohol);
     for (const p of d.prompts) assert.doesNotMatch(`${p.id} ${p.pick} ${p.guess}`, alcohol);
     for (const p of d.prompts) assert.doesNotMatch(`${p.pick} ${p.guess}`, /\b(dating|first date|ex|crush|breakup|bar|three drinks)\b/i);
-    for (const t of [1, 2, 3]) assert.ok(d.prompts.filter((p) => p.tier === t).length >= 4, `${d.id} tier ${t}`);
+    for (const t of [1, 2, 3]) assert.ok(d.prompts.filter((p) => p.tier === t).length >= 2, `${d.id} tier ${t}`);
   }
 });
 

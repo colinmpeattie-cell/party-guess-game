@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { goBack } from '../ui/grow.tsx';
 import { GAME_CATEGORIES } from '../game/decks.ts';
@@ -111,11 +111,22 @@ export default function Categories() {
               <Txt f="m" size={20}>
                 {t(name)}
               </Txt>
-              <Covers>
-                {[...categories.filter((c) => !locked(c)), ...categories.filter(locked)].map((c, i) => (
-                  <CategoryCover key={c} name={c} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={r * 2 + i} />
-                ))}
-              </Covers>
+              {/* A list, so the pictures further along load as you swipe to them. */}
+              <FlatList
+                horizontal
+                data={[...categories.filter((c) => !locked(c)), ...categories.filter(locked)]}
+                extraData={playing}
+                keyExtractor={(c) => c}
+                renderItem={({ item: c, index: i }) => (
+                  <CategoryCover name={c} width={w} on={playing.includes(c)} locked={locked(c)} onPress={() => tap(c)} order={i < 4 ? r * 2 + i : 0} />
+                )}
+                initialNumToRender={4}
+                windowSize={5}
+                scrollsToTop={false}
+                showsHorizontalScrollIndicator={false}
+                style={{ marginHorizontal: -GUTTER }}
+                contentContainerStyle={{ gap: 12, paddingHorizontal: GUTTER }}
+              />
             </View>
           ),
       )}
