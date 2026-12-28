@@ -27,6 +27,8 @@ export function Txt({
 }) {
   const block = f !== 's';
   const px = block ? size * TALL : size;
+  // Capitals fill the whole line, so an accent on one would be cut off. It gets room that takes up no space.
+  const accent = block && [children].flat().some((x) => typeof x === 'string' && /[À-ÿ]/.test(x)) ? Math.round(px * 0.2) : 0;
   return (
     <Text
       numberOfLines={lines}
@@ -37,7 +39,7 @@ export function Txt({
       minimumFontScale={0.6}
       // Big titles are already easy to read; the rest grows with the phone's text size.
       maxFontSizeMultiplier={size > 30 ? 1.15 : 1.5}
-      style={[{ color: c, fontFamily: F[f], fontSize: px, lineHeight: Math.round(px * (!block ? 1.36 : size > 30 ? 0.94 : 1.06)), textTransform: block ? 'uppercase' : undefined, textAlign: center ? 'center' : undefined }, style]}
+      style={[{ color: c, fontFamily: F[f], fontSize: px, lineHeight: Math.round(px * (!block ? 1.36 : size > 30 ? 0.94 : 1.06)), textTransform: block ? 'uppercase' : undefined, textAlign: center ? 'center' : undefined }, accent > 0 && { paddingTop: accent, marginTop: -accent }, style]}
     >
       {children}
     </Text>

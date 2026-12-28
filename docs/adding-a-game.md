@@ -59,3 +59,7 @@ node --experimental-strip-types scripts/test-db.mjs <id>   # the SQL and TypeScr
 To play it with made-up players, start a build with `EXPO_PUBLIC_TEST_ROOM=1` and open `/host?game=<id>&test=3`.
 
 The live database needs `supabase/games.sql` and the game's own file before anyone can play it online. Both only add things. Never run `schema.sql` there: it deletes every room.
+
+Claude threads: don't ask Colin about the live database for one game. Send the thread "Check app before launch" the names of your database files. It tests every pending change together and asks Colin once.
+
+Open the game's pull request into the branch that holds all the games (`claude/project-thread-ruv842`), where the thread "Build This or That game" puts them together.

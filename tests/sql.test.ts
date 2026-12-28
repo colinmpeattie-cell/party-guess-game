@@ -9,7 +9,7 @@ const functions = (sql: string) => new Map([...sql.matchAll(/create or replace f
 test('the update for the live database matches the files a new database is made from', () => {
   const full = new Map([...functions(read('schema')), ...functions(read('photo_decks'))]);
   const update = functions(read('update_2026_12_25'));
-  assert.equal(update.size, 7);
+  assert.equal(update.size, 8);
   for (const [name, body] of update) assert.equal(body, full.get(name), name);
   const policy = /create policy "decks upload"[\s\S]*?;/;
   assert.equal(read('update_2026_12_25').match(policy)![0], read('photo_decks').match(policy)![0]);
