@@ -53,6 +53,7 @@ test('a room with someone under 13 gets full rounds without date nights', () => 
     const pairs = choosePairs([], true);
     assert.equal(pairs.length, PAIRS);
     assert.ok(!pairs.some((p) => /datenight|valentines/.test(p)));
+    assert.ok(pairs.flatMap(sidesOf).every((k) => KID_DECKS.some((d) => d.items.some((i) => `${d.id}/${i[0]}` === k))));
   }
 });
 

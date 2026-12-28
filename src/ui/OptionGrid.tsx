@@ -24,6 +24,7 @@ export function OptionGrid({
   dimOthers,
   right,
   notes,
+  drops,
 }: {
   options: readonly OptionArt[];
   selected: number | null;
@@ -34,6 +35,8 @@ export function OptionGrid({
   right?: readonly number[];
   /** A few words in the top left corner of each card, such as "42%". */
   notes?: readonly string[];
+  /** The pick is the one that goes, so it gets a cross and the others stay bright. */
+  drops?: boolean;
 }) {
   useFeelAt('land', 60);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -53,11 +56,11 @@ export function OptionGrid({
                 disabled={disabled} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: selected === i, disabled }}>
                 {({ pressed }) => (
                   <>
-                  <Lift picked={selected === i} aside={right ? !right.includes(i) : !!dimOthers && selected !== i} pressed={pressed}>
+                  <Lift picked={selected === i} aside={right ? !right.includes(i) : !!dimOthers && !drops && selected !== i} pressed={pressed}>
                     <OptionCard art={o} size={w} height={h} picked={selected === i} />
                     {(selected === i || right?.includes(i)) && (
                       <Enter key={right ? 'answer' : 'pick'} scale={0.2} spring={POP} style={{ position: 'absolute', top: 0, right: 0 }}>
-                        <Badge name={right && !right.includes(i) ? 'cross' : 'tick'} size={44} />
+                        <Badge name={drops || (right && !right.includes(i)) ? 'cross' : 'tick'} size={44} />
                       </Enter>
                     )}
                   </Lift>

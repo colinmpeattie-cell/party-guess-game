@@ -78,7 +78,7 @@ export default function Home() {
         {onlineConfigured && (
           <Tap onPress={() => go('/join')} accessibilityRole="button" accessibilityLabel={t('Join a game')} style={{ minHeight: 44, flexShrink: 1, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: C.surface }}>
             <Txt f="m" size={17} lines={1}>
-              {t('Join a game')}
+              {t('Join')}
             </Txt>
           </Tap>
         )}

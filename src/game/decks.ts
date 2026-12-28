@@ -1,4 +1,4 @@
-// The built-in decks: 22 lobby categories. Each deck has a pool of specific options and a
+// The built-in decks. 99 more are in moreDecks.ts. Each deck has a pool of specific options and a
 // few prompts. A game question is one prompt plus 4 options drawn from its
 // deck's pool, so the same prompt plays differently every game.
 //
@@ -6,6 +6,8 @@
 // `look` says what the source picture was: 'object' (one item) or 'scene' (a
 // small diorama-like place). The card picture made from it (scripts/art/cutout.py) lives in
 // assets/options/<deck>/<item>.webp, cut out so the card's color shows behind it.
+
+import { MORE } from './moreDecks.ts';
 
 /**
  * 'photo' is a custom deck: the item's third field is the photo's URL.
@@ -1401,6 +1403,7 @@ export const DECKS: readonly Deck[] = [
       p('haunt', 3, 'The house you would haunt', 'Which house would {name} haunt?'),
     ],
   },
+  ...MORE.map((m) => m.deck),
 ];
 
 /** A paid bundle of decks, sold once (product id fourcast_pack_<id>) and included in 4cast+. */
@@ -1416,9 +1419,16 @@ export interface Pack {
  * sized so a host can play 3 games of fully different categories
  * (GAME_CATEGORIES each) before hitting a lock.
  */
+const pack = (id: string, name: string, ...decks: string[]): Pack => ({ id, name, decks: [...decks, ...MORE.filter((m) => m.pack === id).map((m) => m.deck.id)] });
+
 export const PACKS: Pack[] = [
-  { id: 'foodie', name: 'Foodie', decks: ['pizza', 'breakfast', 'coffee'] },
-  { id: 'homestyle', name: 'Home & Style', decks: ['flowers', 'shoes', 'sunday', 'holidays', 'houses'] },
+  pack('foodie', 'Foodie', 'pizza', 'breakfast', 'coffee'),
+  pack('sweets', 'Sweets and snacks'),
+  pack('style', 'Style', 'shoes'),
+  pack('home', 'Home', 'houses', 'sunday'),
+  pack('wild', 'Animals and nature', 'flowers'),
+  pack('out', 'Going out'),
+  pack('chill', 'Me time', 'holidays'),
 ];
 
 /** Categories the host picks for a whole game (all 3 rounds). 8 questions a round = 2 per category. */

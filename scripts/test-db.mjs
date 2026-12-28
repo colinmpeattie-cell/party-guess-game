@@ -10,6 +10,7 @@ import * as engine from '../src/game/engine.ts';
 import * as play from '../src/game/play.ts';
 import { RULES } from '../src/games/rules.ts';
 import { SETUPS } from '../src/games/setups.ts';
+import { pickDrops } from '../src/games/onehastogo/questions.ts';
 import { roomGames, asksQuestions } from '../src/games/list.ts';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -62,10 +63,13 @@ try {
 
   const wanted = process.argv[2];
   const games = Object.keys(RULES).filter((g) => (wanted ? g === wanted : true));
-  assert.ok(games.length, `no such game: ${wanted}`);
+  const drops = !wanted || wanted === 'onehastogo';
+  assert.ok(games.length || drops, `no such game: ${wanted}`);
   for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
+  if (drops) for (const n of [2, 3, 8]) playQuestions('onehastogo', n, pickDrops([], [], true));
   if (games.includes('thisorthat')) leaving();
   if (games.includes('draft20')) drafterLeaves();
+  if (games.includes('wordchain')) leavingChain();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -108,6 +112,8 @@ function playBoth(game, n) {
   while (room.state.status === 'playing') {
     assert.ok(++steps < 500, 'the game never ends');
     const { step } = room.state;
+    // Everyone's phone keeps checking in, also while it isn't their turn.
+    psql('update public.players set last_seen = now()');
     const movers = [...(room.state.movers ?? ids)].sort(() => Math.random() - 0.5);
     for (const id of movers) {
       // Now and then someone runs out of time.
@@ -131,6 +137,75 @@ function playBoth(game, n) {
   }
   engine.playAgain(room, ids[0]);
   rpc('play_again', ...host);
+  compare();
+  console.log(`${game} with ${n} players: ${steps} steps, same in both`);
+}
+
+/** A game on the original's engine. Points depend on the clock, so this compares who was right and what comes next. */
+function playQuestions(game, n, questions) {
+  const mode = n === 2 ? 'duos' : 'party';
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, mode, true)];
+  for (let i = 1; i < n; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, true));
+  const code = seats[0].code;
+  const ids = seats.map((s) => s.player_id);
+  const seat = Object.fromEntries(seats.map((s) => [s.player_id, [s.player_id, s.token]]));
+  rpc('set_game', ...seat[ids[0]], game);
+  refused('start_play', ...seat[ids[0]], {}, false);
+  const room = engine.createRoom(code, ids[0], 'P0', { face: 'cat' }, mode, game);
+  for (let i = 1; i < n; i++) engine.joinRoom(room, ids[i], `P${i}`, { face: 'dog' });
+  // A room with someone under 13 waits a moment after the last one joins.
+  psql(`update public.players set joined_at = now() - interval '1 minute' where room_code = '${code}'`);
+  let now = 1_000_000;
+  engine.startGame(room, ids[0], questions, now);
+  rpc('start_game', ...seat[ids[0]], `{${questions.map((q) => `"${q}"`).join(',')}}`, false);
+
+  const compare = () => {
+    const db = rpc('room_state', ...seat[ids[0]]);
+    const s = room.state;
+    const r = db.room;
+    const right = (results) => results && Object.fromEntries(Object.entries(results).map(([id, x]) => [id, [x.choice, x.correct]]));
+    assert.deepEqual(
+      [r.game, r.status, r.phase, r.round, r.q_index, db.questions.map((q) => [q.driver_id, q.question_id, q.locked, q.dropped, q.answer, right(q.results)])],
+      [s.game, s.status, s.phase, s.round, s.qIndex, s.questions.map((q) => [q.driverId, q.questionId, q.locked, q.dropped, q.answer, right(q.results)])],
+      `${game} with ${n}`,
+    );
+  };
+  const timeUp = () => {
+    now = room.state.phaseEndsAt + 1000;
+    engine.tick(room, now);
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${code}'`);
+    rpc('tick', code);
+  };
+  compare();
+  let steps = 0;
+  while (room.state.status !== 'finished') {
+    assert.ok(++steps < 500, 'the game never ends');
+    const s = room.state;
+    if (s.status === 'selecting') {
+      const { round } = s;
+      for (const q of s.questions.filter((x) => x.round === round)) {
+        // Now and then someone runs out of time.
+        if (Math.random() < 0.1) continue;
+        const choice = Math.floor(Math.random() * 4);
+        engine.lockPick(room, q.driverId, round, q.idx, choice, now);
+        rpc('lock_pick', ...seat[q.driverId], round, q.idx, choice);
+      }
+      if (s.status === 'selecting') timeUp();
+    } else if (s.phase === 'guess') {
+      const { round, qIndex } = s;
+      const { driverId } = s.questions.find((q) => q.round === round && q.idx === qIndex);
+      for (const id of ids.filter((x) => x !== driverId)) {
+        if (Math.random() < 0.12) continue;
+        const choice = Math.floor(Math.random() * 4);
+        engine.submitGuess(room, id, round, qIndex, choice, now);
+        rpc('submit_guess', ...seat[id], round, qIndex, choice);
+      }
+      if (s.phase === 'guess') timeUp();
+    } else timeUp();
+    compare();
+  }
+  engine.playAgain(room, ids[0]);
+  rpc('play_again', ...seat[ids[0]]);
   compare();
   console.log(`${game} with ${n} players: ${steps} steps, same in both`);
 }
@@ -200,4 +275,38 @@ function drafterLeaves() {
   assert.deepEqual(data.teams.map((t) => t.length), [5, 5]);
   assert.equal(data.winner, 1);
   console.log('a drafter leaves: the match goes on, and the vote counts');
+}
+
+/** In Word Chain a typist who left loses the turn and is passed over, and the game ends once a whole side is gone. */
+function leavingChain() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 3; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...host).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'wordchain');
+  refused('start_play', ...host, { chains: [0, 1, 2, 2], first: 0 }, false);
+  refused('start_play', ...host, { chains: [0, 1, 2, 9999], first: 0 }, false);
+  rpc('start_play', ...host, { chains: [0, 1, 2, 3], first: 0 }, false);
+  skip();
+  // The host and the third are one side: camp, fire, work.
+  rpc('make_move', ...host, '1:turn', json('FIRE'));
+  skip();
+  assert.deepEqual(room().movers, [third[0]]);
+  rpc('leave_room', ...third);
+  assert.deepEqual([room().phase, room().data.last.guess], ['answer', null]);
+  skip();
+  rpc('make_move', ...second, '3:turn', json('WOOD'));
+  skip();
+  assert.deepEqual(room().movers, [host[0]]);
+  rpc('make_move', ...host, '4:turn', json('WORE'));
+  assert.equal(room().data.last.lost, true);
+  rpc('leave_room', ...second);
+  skip();
+  assert.equal(room().status, 'finished');
+  assert.ok(room().data.words.every((w) => !w.includes('OUT')));
+  console.log('leaving Word Chain: the turn passes on, and an empty side ends it');
 }

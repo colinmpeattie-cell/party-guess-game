@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 import { deckLabel, optionArt, type OptionArt } from '../game/content.ts';
 import type { Deck } from '../game/decks.ts';
+import { MORE } from '../game/moreDecks.ts';
 import { Badge } from './Badge.tsx';
 import { Stage, labelSize } from './OptionCard.tsx';
 import { C, F } from './theme.ts';
@@ -30,6 +31,7 @@ const COVERS: Record<string, string> = {
   'Sunday morning': 'sunday/beach',
   Holidays: 'holidays/christmas',
   'Dream house style': 'houses/aframe',
+  ...Object.fromEntries(MORE.map((m) => [m.deck.name, m.cover])),
 };
 const SWATCHES = ['colors/sky', 'colors/hotpink', 'colors/yellow', 'colors/lime'];
 
