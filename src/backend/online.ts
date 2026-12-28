@@ -42,7 +42,7 @@ export function publicFileUrl(bucket: string, path: string): string {
 /** Longer than any healthy call. A phone that changes from Wi-Fi to mobile data would otherwise hang for a minute. */
 const TIMEOUT_MS = 8000;
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
   const { data, error } = await db().rpc(fn, args).abortSignal(stop.signal);

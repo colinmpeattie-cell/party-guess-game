@@ -20,7 +20,7 @@ import { Avatar } from '../ui/Avatar.tsx';
 import { invite } from '../ui/links.ts';
 import { Button } from '../ui/Button.tsx';
 import { CategoryCover, PackCover } from '../ui/Cover.tsx';
-import { GameArtView, GameTile } from '../ui/GameTile.tsx';
+import { GameArtView, GameName, GameTile } from '../ui/GameTile.tsx';
 import { Roll } from '../ui/Num.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
@@ -232,9 +232,7 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
               <GameArtView art={info.art} height={64} />
             </View>
             <View style={{ flex: 1 }}>
-              <Txt f="m" size={20} lines={1}>
-                {info.name}
-              </Txt>
+              <GameName name={info.name} max={20} />
               <Txt size={14} c={C.dim} lines={2} style={{ lineHeight: 18 }}>
                 {t(info.line)}
               </Txt>

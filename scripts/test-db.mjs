@@ -65,6 +65,7 @@ try {
   assert.ok(games.length, `no such game: ${wanted}`);
   for (const game of games) for (const n of [2, 3, 6, 8]) playBoth(game, n);
   if (games.includes('thisorthat')) leaving();
+  if (games.includes('draft20')) drafterLeaves();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -89,6 +90,8 @@ function playBoth(game, n) {
   let now = 1_000_000;
   play.startPlay(rules, room, ids[0], setup, now);
   rpc('start_play', ...host, setup, false);
+  // What a game draws at random when it starts is only the database's to know, so the other side takes it over.
+  if (room.hidden) room.hidden = JSON.parse(psql(`select public._hidden('${code}')`));
 
   const compare = () => {
     const db = rpc('room_state', ...host);
@@ -160,4 +163,41 @@ function leaving() {
   assert.equal(room.host_id, second[0]);
   assert.equal(players.find((p) => p.id === second[0]).score, 1000);
   console.log('leaving mid-game: nobody is waited for');
+}
+
+/** A match goes on without a drafter who left: they are asked only briefly, and let every pick go. */
+function drafterLeaves() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 3; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...third).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'draft20');
+  const { send } = SETUPS.draft20({ code: 'X', players: seats.map((s) => ({ id: s.player_id })) }, []);
+  rpc('start_play', ...host, { ...send, drafters: [host[0], second[0]] }, false);
+  rpc('make_move', ...host, 'who', json([host[0], second[0]]));
+  rpc('make_move', ...second, 'category', json(0));
+  skip();
+  rpc('make_move', ...host, '0:bid:0', json(3));
+  assert.equal(room().step, '0:bid:3');
+  rpc('leave_room', ...second);
+  assert.deepEqual(room().data.sold, { to: 0, paid: 3 });
+  let asked = 0;
+  for (let i = 0; room().status === 'playing' && i < 60; i++) {
+    const r = room();
+    if (r.movers?.[0] === second[0]) {
+      asked++;
+      assert.equal(Math.round(Date.parse(r.phase_ends_at) - Date.parse(r.phase_started_at)), 1500);
+    }
+    if (r.phase === 'vote') rpc('make_move', ...third, 'vote', json(1));
+    else skip();
+  }
+  assert.ok(asked);
+  const { data } = room();
+  assert.deepEqual(data.teams.map((t) => t.length), [5, 5]);
+  assert.equal(data.winner, 1);
+  console.log('a drafter leaves: the match goes on, and the vote counts');
 }

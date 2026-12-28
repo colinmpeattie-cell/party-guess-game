@@ -14,10 +14,10 @@ import { Confetti } from '../../ui/Confetti.tsx';
 import { DrainBar } from '../../ui/DrainBar.tsx';
 import { PhotoStrip } from '../../ui/GameTile.tsx';
 import { Num } from '../../ui/Num.tsx';
-import { OptionCard, Stage } from '../../ui/OptionCard.tsx';
+import { OptionCard, Stage, labelSize } from '../../ui/OptionCard.tsx';
 import { Screen } from '../../ui/Screen.tsx';
 import { Tap, useCountdown, useFeelAt } from '../../ui/Tap.tsx';
-import { Txt, fitSize } from '../../ui/Txt.tsx';
+import { Txt, fitSize, widthOf } from '../../ui/Txt.tsx';
 import { Bump, Enter, POP, useAfter } from '../../ui/motion.tsx';
 import { C, GUTTER, MAX_W } from '../../ui/theme.ts';
 import { LISTS, noteMatch, remembered } from './lists.ts';
@@ -130,7 +130,7 @@ function Category({ game, s }: { game: GameBackend; s: RoomState }) {
   const across = useAcross();
   const small = useWindowDimensions().height < 700;
   const face = small ? 72 : 104;
-  const title = mine ? t('Pick what you draft') : t('{name} picks what you draft', { name: b.name });
+  const title = mine ? t('Pick what you draft') : t('{name} picks the category', { name: b.name });
   useFeelAt('turn', 150, mine);
   return (
     <Screen style={{ gap: small ? 8 : 16 }}>
@@ -400,6 +400,23 @@ function Sold({ s, me, across }: { s: RoomState; me: string; across: number }) {
   );
 }
 
+/** A picture in a team. Its name stays on one line, so the picture shows. */
+function Item({ item, width, height }: { item: string; width: number; height: number }) {
+  const art = artOf(item);
+  // Block letters are drawn 1.2 times as large as the size asked for.
+  const size = labelSize(art.label, width - 14, 24) / 1.2;
+  return (
+    <View style={{ width, height, overflow: 'hidden', backgroundColor: C.ink }}>
+      <Stage art={art} />
+      <View style={{ position: 'absolute', left: 0, bottom: 0, backgroundColor: C.surface, paddingHorizontal: 6, paddingVertical: 1 }}>
+        <Txt f="m" size={size} lines={1}>
+          {art.label}
+        </Txt>
+      </View>
+    </View>
+  );
+}
+
 /** A team from top to bottom under its drafter. */
 function Column({ p, team, cash, me, width, row, won, over }: { p: Player; team: Pick[]; cash: number; me: boolean; width: number; row: number; won?: boolean; over?: ReactNode }) {
   return (
@@ -417,12 +434,14 @@ function Column({ p, team, cash, me, width, row, won, over }: { p: Player; team:
       </View>
       {team.map((x) => (
         <View key={x.item}>
-          <OptionCard art={artOf(x.item)} size={width - 10} height={row} />
-          <View style={{ position: 'absolute', top: 0, right: 0, backgroundColor: C.ink, paddingHorizontal: 5 }}>
-            <Txt f="m" size={14} c={C.surface}>
-              ${x.paid}
-            </Txt>
-          </View>
+          <Item item={x.item} width={width - 10} height={row} />
+          {x.paid > 0 && (
+            <View style={{ position: 'absolute', top: 0, right: 0, backgroundColor: C.ink, paddingHorizontal: 5 }}>
+              <Txt f="m" size={14} c={C.surface}>
+                ${x.paid}
+              </Txt>
+            </View>
+          )}
         </View>
       ))}
       {over}
@@ -527,7 +546,7 @@ export function DraftEnd({ s, meId }: { s: RoomState; meId: string }) {
         {landed && (
           <>
             <Enter scale={2} spring={POP}>
-              <Txt f="l" size={fitSize(title, across, 1, 44, 22)} center lines={1}>
+              <Txt f="l" size={Math.min(44, across / (widthOf(title) * 1.2 * 1.04))} center lines={1}>
                 {title}
               </Txt>
             </Enter>
@@ -599,7 +618,7 @@ export function DraftShare({ s, u }: { s: RoomState; u: number }) {
                 </Txt>
               </View>
               {d.teams[x].map((i) => (
-                <OptionCard key={i.item} art={artOf(i.item)} size={w - 10 * u} height={50 * u} />
+                <Item key={i.item} item={i.item} width={w - 10 * u} height={50 * u} />
               ))}
             </View>
           );
