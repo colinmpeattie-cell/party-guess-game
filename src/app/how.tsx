@@ -1,9 +1,11 @@
 import { t } from '../i18n/index.ts';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { goBack } from '../ui/grow.tsx';
 import { loadProfile, markHowSeen, useGame } from '../backend/store.ts';
+import { gameFrom, gameIn } from '../games/list.ts';
+import { SCREENS, type HowCard } from '../games/screens.tsx';
 import { optionArt } from '../game/content.ts';
 import { GUESS_SECONDS, ROUND_MULTIPLIER } from '../game/rules.ts';
 import { Avatar } from '../ui/Avatar.tsx';
@@ -28,9 +30,10 @@ const maya = { emoji: 'M', face: 'cat', color: AVATAR_COLORS[0]! };
 const dev = { emoji: 'D', face: 'fox', color: AVATAR_COLORS[6]! };
 const ana = { emoji: 'A', face: 'panda', color: AVATAR_COLORS[4]! };
 
-/** Four small cards explain the game. `next` is where to go afterwards; without it, back to where you were. */
+/** A few small cards explain a game: `game`, or the one `next` opens. `next` is where to go afterwards; without it, back to where you were. */
 export default function How() {
-  const { next } = useLocalSearchParams<{ next?: string }>();
+  const { next, game } = useLocalSearchParams<{ next?: string; game?: string }>();
+  const which = game ? gameFrom(game) : gameIn(next);
   const [i, setI] = useState(0);
   // Which picture the reader guessed on the second card.
   const [guess, setGuess] = useState<number | null>(null);
@@ -45,7 +48,7 @@ export default function How() {
   }, [started]);
 
   const done = async () => {
-    await markHowSeen();
+    await markHowSeen(which);
     if (!next) return router.canGoBack() ? goBack() : router.replace('/');
     if (await loadProfile()) router.replace(next as any);
     else router.replace({ pathname: '/profile', params: { next } });
@@ -99,7 +102,7 @@ export default function How() {
     </View>
   );
 
-  const cards: { title: string; body: string; art: ReactNode }[] = [
+  const original: HowCard[] = [
     { title: t('One player picks in secret'), body: t('Every question is about one player. They choose which of the 4 pictures is really them.'), art: picks },
     { title: guess === null ? t('Try it: what did Hanna pick?') : guess === PICKED ? t('Right! You know Hanna') : t('Nope, she picked the corgi'), body: t('Tap the picture you think they picked. You get {a} seconds in round 1, {b} in round 2 and {c} in round 3.', { a: GUESS_SECONDS[0]!, b: GUESS_SECONDS[1]!, c: GUESS_SECONDS[2]! }), art: tryIt },
     {
@@ -137,12 +140,14 @@ export default function How() {
       ),
     },
   ];
+  const own = SCREENS[which]?.how;
+  const cards = own ? own() : original;
   const card = cards[i]!;
   const last = i === cards.length - 1;
   // Each card makes the sound its moment makes in the game. The last one ends on a small win.
   useFeelAt('lock', 350, i === 0);
-  useFeelAt('answered', 350, i === 1);
-  useFeelAt('points', 200, i === 2);
+  useFeelAt('answered', 350, i === 1 && !last);
+  useFeelAt('points', 200, i === 2 && !last);
   useFeelAt('correct', 150, last);
 
   return (
@@ -153,7 +158,7 @@ export default function How() {
       style={{ gap: 24, justifyContent: 'center' }}
       footer={<Button title={last ? (next ? t('Let’s play') : t('Got it')) : t('Next')} onPress={last ? done : () => setI(i + 1)} />}
     >
-      <View key={i} style={{ alignItems: 'center' }} accessibilityElementsHidden={i !== 1} importantForAccessibility={i === 1 ? 'auto' : 'no-hide-descendants'}>
+      <View key={i} style={{ alignItems: 'center' }} accessibilityElementsHidden={!!own || i !== 1} importantForAccessibility={!own && i === 1 ? 'auto' : 'no-hide-descendants'}>
         {last && <Confetti rx={width * 0.45} ry={170} />}
         {card.art}
       </View>

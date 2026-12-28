@@ -17,7 +17,7 @@ export function Meter({ value, color = C.ink, height = 14 }: { value: number; co
 }
 
 /** Runs down to the next screen, which comes by itself. */
-export function DrainBar({ s, label }: { s: RoomState; label: string }) {
+export function DrainBar({ s, label }: { s: Pick<RoomState, 'phaseStartedAt' | 'phaseEndsAt'>; label: string }) {
   const { phaseStartedAt, phaseEndsAt } = s;
   const left = useSharedValue(1);
   useEffect(() => {

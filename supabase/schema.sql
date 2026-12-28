@@ -1,6 +1,7 @@
 -- Party Guess beta: database schema and game rules.
 -- Paste this whole file into Supabase → SQL Editor → New query, then Run.
--- It is safe to run again: it drops and recreates the game tables.
+-- Then run games.sql and every file in supabase/games/ the same way: they hold the rest, and the game doesn't work without them.
+-- Running this file again drops and recreates the game tables, so every open room is lost.
 --
 -- The server decides all timing and scoring (design doc: "Server decides").
 -- Phones read their own room with room_state() and get an empty "changed"
@@ -10,6 +11,8 @@
 --
 -- The rules mirror src/game/engine.ts and src/game/rules.ts; keep them in step.
 
+drop table if exists public.secrets cascade;
+drop table if exists public.moves cascade;
 drop table if exists public.guesses cascade;
 drop table if exists public.picks cascade;
 drop table if exists public.round_questions cascade;
@@ -38,7 +41,7 @@ create table public.players (
   id uuid primary key default gen_random_uuid(),
   room_code text not null references public.rooms (code) on delete cascade,
   name text not null,
-  avatar jsonb not null default '{}'::jsonb,
+  avatar jsonb not null default '{}'::jsonb constraint players_avatar_small check (jsonb_typeof(avatar) = 'object' and length(avatar::text) <= 500),
   seat int not null,
   is_host boolean not null default false,
   score int not null default 0,
@@ -63,7 +66,8 @@ create table public.round_questions (
   round int not null,
   idx int not null,
   driver_id uuid not null,
-  question_id text not null,
+  -- Long enough for the longest typed question (80 letters, up to 12 characters each once encoded).
+  question_id text not null constraint round_questions_id_short check (length(question_id) <= 2000),
   locked boolean not null default false,
   dropped boolean not null default false,
   answer int,
@@ -130,7 +134,12 @@ begin
   select p.* into v from players p join player_secrets s on s.player_id = p.id
    where p.id = p_player and s.token = p_token;
   if not found then raise exception 'You are not in this game.'; end if;
-  update players set last_seen = now() where id = p_player;
+  -- Always the room first, then its players, like every step of the game. The other way round, a last-second
+  -- guess and the clock wait for each other, and the database throws one of them away.
+  perform 1 from rooms where code = v.room_code for update;
+  -- Read again: the host may have changed, or removed this player, while we waited.
+  update players set last_seen = now() where id = p_player returning * into v;
+  if not found then raise exception 'You are not in this game.'; end if;
   return v;
 end $$;
 
@@ -212,6 +221,26 @@ begin
   perform _set_phase(p_code, 'playing', 'answer', 3000);
 end $$;
 
+-- Moves on as soon as nobody who is still here is being waited for.
+create or replace function public._move_on(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+declare r rooms;
+begin
+  select * into r from rooms where code = p_code;
+  if r.status = 'selecting' then
+    if not exists (select 1 from round_questions q join players d on d.id = q.driver_id
+                    where q.room_code = r.code and q.round = r.round and not q.locked and _active(d.last_seen)) then
+      perform _start_round_play(r.code);
+    end if;
+  elsif r.status = 'playing' and r.phase = 'guess' then
+    if not exists (select 1 from players pl join round_questions q on q.room_code = pl.room_code
+                    where pl.room_code = r.code and q.round = r.round and q.idx = r.q_index
+                      and pl.id <> q.driver_id and _active(pl.last_seen) and not pl.id = any (q.guessed_ids)) then
+      perform _reveal_answer(r.code);
+    end if;
+  end if;
+end $$;
+
 create or replace function public._new_code() returns text
 language plpgsql as $$
 declare
@@ -265,15 +294,32 @@ begin
   p := _auth(p_player, p_token);
   select * into r from rooms where code = p.room_code for update;
   if r.host_id = p.id then
-    -- The room goes to the next player who is still here, so nobody waits for a host who left.
+    -- The room goes to the next player, someone who is still here if possible, so nobody waits for a host who left.
     select id into v_next from players
-     where room_code = r.code and id <> p.id and _active(last_seen) order by seat limit 1;
+     where room_code = r.code and id <> p.id order by _active(last_seen) desc, seat limit 1;
     if v_next is null then return; end if;
     update players set is_host = (id = v_next) where room_code = r.code and (id = v_next or is_host);
     update rooms set host_id = v_next where code = r.code;
   end if;
-  -- Only lobby players are removed; mid-game leavers just stop answering.
-  if r.status = 'lobby' then delete from players where id = p.id; end if;
+  if r.status = 'lobby' then
+    delete from players where id = p.id;
+  else
+    -- Mid-game they stay on the board, but nobody waits for them any more.
+    update players set last_seen = now() - interval '1 minute' where id = p.id;
+    perform _move_on(r.code);
+  end if;
+end $$;
+
+-- When the host's phone has died or wandered off, anyone still in the room can take over.
+create or replace function public.take_host(p_player uuid, p_token text) returns void
+language plpgsql security definer set search_path = public as $$
+declare p players;
+begin
+  p := _auth(p_player, p_token);
+  -- The host is back, or someone else was faster: nothing to do.
+  if exists (select 1 from rooms r join players h on h.id = r.host_id where r.code = p.room_code and _active(h.last_seen)) then return; end if;
+  update players set is_host = (id = p.id) where room_code = p.room_code and (id = p.id or is_host);
+  update rooms set host_id = p.id where code = p.room_code;
 end $$;
 
 create or replace function public.remove_player(p_player uuid, p_token text, p_target uuid) returns void
@@ -314,6 +360,10 @@ begin
   if r.built_in and exists (select 1 from unnest(p_question_ids) q where q !~ '^[a-z0-9]+\.[a-zA-Z0-9]+:[a-zA-Z0-9]+(,[a-zA-Z0-9]+){3}$') then
     raise exception 'This room plays only our own decks.';
   end if;
+  -- The host's phone drops questions about drinks and dating once it knows someone is under 13. Give it time to hear.
+  if r.built_in and exists (select 1 from players where room_code = r.code and joined_at > now() - interval '3 seconds') then
+    raise exception 'Someone just joined. Try again in a moment.';
+  end if;
   update rooms set ad_free = coalesce(p_ad_free, false) where code = r.code;
   insert into round_questions (room_code, round, idx, driver_id, question_id)
   select r.code, rd, i, v_ids[1 + ((rd - 1) * 8 + i) % v_n], p_question_ids[(rd - 1) * 8 + i + 1]
@@ -335,11 +385,7 @@ begin
   if q.locked then raise exception 'Already locked.'; end if;
   insert into picks values (r.code, p_round, p_idx, p_choice);
   update round_questions set locked = true where room_code = r.code and round = p_round and idx = p_idx;
-  -- Start as soon as every phone that's still here has locked in.
-  if not exists (select 1 from round_questions q2 join players d on d.id = q2.driver_id
-                  where q2.room_code = r.code and q2.round = p_round and not q2.locked and _active(d.last_seen)) then
-    perform _start_round_play(r.code);
-  end if;
+  perform _move_on(r.code);
 end $$;
 
 create or replace function public.submit_guess(p_player uuid, p_token text, p_round int, p_idx int, p_choice int) returns void
@@ -358,30 +404,9 @@ begin
   insert into guesses values (r.code, p_round, p_idx, p.id, p_choice, now());
   update round_questions set guessed_ids = array_append(guessed_ids, p.id)
    where room_code = r.code and round = p_round and idx = p_idx;
-  -- Reveal as soon as every guesser who's still here has answered.
-  if not exists (select 1 from players pl
-                  where pl.room_code = r.code and pl.id <> q.driver_id and _active(pl.last_seen)
-                    and not exists (select 1 from guesses g where g.room_code = r.code and g.round = p_round
-                                      and g.idx = p_idx and g.player_id = pl.id)) then
-    perform _reveal_answer(r.code);
-  end if;
+  perform _move_on(r.code);
 exception when unique_violation then
   raise exception 'Already guessed.';
-end $$;
-
--- After a game ends, the host sends everyone back to the lobby with the same group.
-create or replace function public.play_again(p_player uuid, p_token text) returns void
-language plpgsql security definer set search_path = public as $$
-declare p players; r rooms;
-begin
-  p := _auth(p_player, p_token);
-  select * into r from rooms where code = p.room_code for update;
-  if not p.is_host then raise exception 'Only the host can start a new game.'; end if;
-  if r.status <> 'finished' then raise exception 'The game is still going.'; end if;
-  delete from round_questions where room_code = r.code;
-  update players set score = 0, streak = 0, last_delta = 0, prev_rank = 1, rank = 1 where room_code = r.code;
-  update rooms set status = 'lobby', round = 0, q_index = -1, phase = null,
-    phase_started_at = null, phase_ends_at = null, created_at = now() where code = r.code;
 end $$;
 
 -- Phones call this every few seconds so the game knows who is still here.
@@ -401,20 +426,6 @@ begin
   return coalesce((select json_agg(json_build_object('round', k.round, 'idx', k.idx, 'choice', k.choice))
     from picks k join round_questions q using (room_code, round, idx)
    where q.room_code = p.room_code and q.driver_id = p.id), '[]'::json);
-end $$;
-
--- Everything a phone shows about its own room. Unlike _auth, it doesn't count as checking in.
-create or replace function public.room_state(p_player uuid, p_token text) returns json
-language plpgsql stable security definer set search_path = public as $$
-declare v_code text;
-begin
-  select p.room_code into v_code from players p join player_secrets s on s.player_id = p.id
-   where p.id = p_player and s.token = p_token;
-  if not found then raise exception 'You are not in this game.'; end if;
-  return json_build_object(
-    'room', (select row_to_json(r) from rooms r where r.code = v_code),
-    'players', (select coalesce(json_agg(p order by p.seat), '[]'::json) from players p where p.room_code = v_code),
-    'questions', (select coalesce(json_agg(q order by q.round, q.idx), '[]'::json) from round_questions q where q.room_code = v_code));
 end $$;
 
 -- Tells a room's phones to fetch it again. The message is empty, because anyone could listen to it.
@@ -444,54 +455,21 @@ begin
   return json_build_object('code', r.code, 'status', r.status);
 end $$;
 
--- Any phone may call tick; it advances one step only once the phase has run out.
-create or replace function public.tick(p_code text) returns bigint
-language plpgsql security definer set search_path = public as $$
-declare r rooms; v_grace interval;
-begin
-  select * into r from rooms where code = p_code for update;
-  if not found or r.status in ('lobby', 'finished') then return _ms(now()); end if;
-  v_grace := case when r.status = 'selecting' or r.phase = 'guess' then interval '500 milliseconds' else interval '0' end;
-  if now() < r.phase_ends_at + v_grace then return _ms(now()); end if;
-
-  if r.status = 'selecting' then
-    perform _start_round_play(r.code);
-  elsif r.status = 'recap' then
-    if r.round < 3 then perform _begin_selection(r.code, r.round + 1);
-    else update rooms set status = 'finished', phase = null where code = r.code; end if;
-  elsif r.phase = 'reveal' then
-    perform _set_phase(r.code, 'playing', 'guess', _guess_ms(r.round));
-  elsif r.phase = 'guess' then
-    perform _reveal_answer(r.code);
-  elsif r.phase = 'answer' then
-    perform _set_phase(r.code, 'playing', 'leaderboard', 4000);
-  elsif r.phase = 'leaderboard' then
-    perform _begin_question_or_recap(r.code, r.q_index);
-  end if;
-  return _ms(now());
-end $$;
-
 -- Only the public API is callable from the app.
 revoke execute on function public._active(timestamptz), public._guess_ms(int), public._mult(int), public._points(numeric, int, int), public._ms(timestamptz),
   public._auth(uuid, text), public._set_phase(text, text, text, int), public._begin_selection(text, int),
-  public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._new_code(), public._room_changed()
+  public._begin_question_or_recap(text, int), public._start_round_play(text), public._reveal_answer(text), public._move_on(text), public._new_code(), public._room_changed()
   from public, anon, authenticated;
 grant execute on function public.server_now(), public.create_room(text, jsonb, text, boolean), public.join_room(text, text, jsonb, boolean),
-  public.leave_room(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
-  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int), public.tick(text),
-  public.room_state(uuid, text), public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.play_again(uuid, text), public.remove_player(uuid, text, uuid)
+  public.leave_room(uuid, text), public.take_host(uuid, text), public.set_mode(uuid, text, text), public.start_game(uuid, text, text[], boolean),
+  public.lock_pick(uuid, text, int, int, int), public.submit_guess(uuid, text, int, int, int),
+  public.my_picks(uuid, text), public.rejoin(uuid, text), public.heartbeat(uuid, text), public.remove_player(uuid, text, uuid)
   to anon, authenticated;
 
 -- ── Custom photo decks (4cast+) ──────────────────────────────────────────
 -- Public bucket: anyone with a deck id can view its photos, which is how
 -- other phones in a room load the host's deck. Uploads are small JPEGs and
--- one deck.json per deck. Beta note: any app user can upload; tighten this
--- (e.g. a signed-upload function that checks 4cast+) before launch.
+-- one deck.json per deck. Who may upload is in photo_decks.sql: run it next.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('decks', 'decks', true, 1048576, array['image/jpeg', 'application/json'])
 on conflict (id) do nothing;
-
-drop policy if exists "decks upload" on storage.objects;
-create policy "decks upload" on storage.objects
-  for insert to anon, authenticated
-  with check (bucket_id = 'decks' and name ~ '^c-[a-z0-9]+/(p[0-9]{1,2}\.jpg|deck\.json)$');

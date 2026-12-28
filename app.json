@@ -9,6 +9,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.colinpeattie.fourcast",
+      "config": { "usesNonExemptEncryption": false },
       "entitlements": { "com.apple.developer.declared-age-range": true },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -76,8 +77,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false
+          "microphonePermission": "Say It Backwards records you saying a word backwards, then plays it in reverse for your friends. The recording stays on this phone and is deleted after your turn.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-router",
@@ -86,11 +88,14 @@
         "expo-camera",
         {
           "cameraPermission": "Scan a room QR code to join a game.",
-          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
       "expo-sharing",
+      [
+        "expo-sensors",
+        { "motionPermission": "Turns the number the right way up while the phone is on your forehead." }
+      ],
       [
         "expo-image-picker",
         {
