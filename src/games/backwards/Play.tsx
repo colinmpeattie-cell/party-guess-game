@@ -36,8 +36,10 @@ export function SayItBackwards({ game, s }: { game: GameBackend; s: RoomState })
     return () => void deactivateKeepAwake(AWAKE).catch(() => {});
   }, []);
   useEffect(() => rememberGuesser(d.guesser), [d.guesser]);
+  // Two at the target keep going until one is ahead.
+  const tied = !d.team && s.players.filter((p) => p.score >= d.target!).length > 1;
   const bar = {
-    left: d.team ? <Clock until={d.until!} /> : s.phase === 'choose' ? undefined : <Txt f="m" size={18}>{t('First to {n}', { n: d.target! })}</Txt>,
+    left: d.team ? <Clock until={d.until!} /> : s.phase === 'choose' ? undefined : <Txt f="m" size={18}>{tied ? t('Tiebreaker') : t('First to {n}', { n: d.target! })}</Txt>,
     right: s.phase === 'choose' ? undefined : <Score n={me.score} show={d.team || d.guesser !== me.id} />,
   };
   if (s.phase === 'choose') return <Choose game={game} s={s} d={d} />;
