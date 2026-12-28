@@ -5,11 +5,12 @@ import { Asset } from 'expo-asset';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { Platform } from 'react-native';
 
-export type Player = Pick<AudioPlayer, 'play' | 'pause' | 'seekTo' | 'volume' | 'loop' | 'playing'>;
+export type Player = Pick<AudioPlayer, 'play' | 'pause' | 'seekTo' | 'remove' | 'volume' | 'loop' | 'playing'>;
 
 const web = Platform.OS === 'web' && typeof window !== 'undefined' && !!window.AudioContext;
 
-export const makePlayer = (source: number): Player => (web ? new WebPlayer(source) : createAudioPlayer(source));
+/** `source`: one of our files, or the address of a sound made on this phone. */
+export const makePlayer = (source: number | string): Player => (web ? new WebPlayer(source) : createAudioPlayer(source));
 
 /** Short enough to feel instant, long enough not to click. */
 const EDGE = 0.03;
@@ -133,7 +134,7 @@ class WebPlayer implements Player {
   private asked = 0;
   private unlocked = false;
 
-  constructor(source: number) {
+  constructor(source: number | string) {
     const { ctx, out } = output();
     this.level = ctx.createGain();
     this.level.connect(out);
@@ -157,10 +158,10 @@ class WebPlayer implements Player {
     else this.end();
   }
 
-  private async load(ctx: AudioContext, source: number) {
+  private async load(ctx: AudioContext, source: number | string) {
     let file: Blob | null = null;
     try {
-      file = await (await fetch(Asset.fromModule(source).uri)).blob();
+      file = await (await fetch(typeof source === 'string' ? source : Asset.fromModule(source).uri)).blob();
       const bytes = await file.arrayBuffer();
       this.data = readWav(ctx, bytes) ?? (await ctx.decodeAudioData(bytes));
     } catch (e) {
@@ -239,6 +240,13 @@ class WebPlayer implements Player {
     if (this.now && this.data) this.from = (this.level.context.currentTime - this.now.at) % this.data.duration;
     this.drop();
     this.playing = false;
+  }
+
+  /** For a sound that won't be played again. */
+  remove() {
+    this.pause();
+    this.plain?.remove();
+    all.delete(this);
   }
 
   async seekTo(seconds: number) {

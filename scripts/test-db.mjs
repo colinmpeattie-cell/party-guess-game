@@ -90,15 +90,19 @@ function playBoth(game, n) {
   play.startPlay(rules, room, ids[0], setup, now);
   rpc('start_play', ...host, setup, false);
 
+  // A clock over several steps (data.until) runs in real time here and in jumps there, so the database gets the same time left.
+  const sameClock = () => room.state.data?.until && psql(`update public.rooms set data = data || jsonb_build_object('until', _ms(now()) + ${room.state.data.until - now}) where code = '${code}' and data ->> 'until' is not null`);
+  const noClock = (d) => (d?.until ? { ...d, until: true } : d);
   const compare = () => {
     const db = rpc('room_state', ...host);
     const s = room.state;
-    const mine = { data: s.data, done: [...s.done].sort(), movers: s.movers, need: s.need, step: s.step, phase: s.phase, round: s.round, status: s.status, my: (s.step && room.moves[s.step]?.[ids[0]]) ?? null, secret: s.status === 'finished' ? null : (room.mine[ids[0]] ?? null), ms: s.status !== 'playing' ? 0 : s.phaseEndsAt - s.phaseStartedAt, players: s.players.map((p) => [p.id, p.score, p.rank, p.prevRank, p.lastDelta, p.streak]) };
+    const mine = { data: noClock(s.data), done: [...s.done].sort(), movers: s.movers, need: s.need, step: s.step, phase: s.phase, round: s.round, status: s.status, my: (s.step && room.moves[s.step]?.[ids[0]]) ?? null, secret: s.status === 'finished' ? null : (room.mine[ids[0]] ?? null), ms: s.status !== 'playing' ? 0 : s.phaseEndsAt - s.phaseStartedAt, players: s.players.map((p) => [p.id, p.score, p.rank, p.prevRank, p.lastDelta, p.streak]) };
     const r = db.room;
-    const theirs = { data: r.data, done: [...db.done].sort(), movers: r.movers, need: r.need, step: r.step, phase: r.phase, round: r.round, status: r.status, my: db.my_move, secret: r.status === 'finished' ? null : db.mine, ms: r.status !== 'playing' ? 0 : Math.round(Date.parse(r.phase_ends_at) - Date.parse(r.phase_started_at)), players: db.players.map((p) => [p.id, p.score, p.rank, p.prev_rank, p.last_delta, p.streak]) };
+    const theirs = { data: noClock(r.data), done: [...db.done].sort(), movers: r.movers, need: r.need, step: r.step, phase: r.phase, round: r.round, status: r.status, my: db.my_move, secret: r.status === 'finished' ? null : db.mine, ms: r.status !== 'playing' ? 0 : Math.round(Date.parse(r.phase_ends_at) - Date.parse(r.phase_started_at)), players: db.players.map((p) => [p.id, p.score, p.rank, p.prev_rank, p.last_delta, p.streak]) };
     // Lists of players may come in any order.
     const sorted = (x) => JSON.parse(JSON.stringify(x), (_, v) => (Array.isArray(v) && v.length && v.every((e) => ids.includes(e)) ? [...v].sort() : v));
     assert.deepEqual(sorted(theirs), sorted(mine), `${game} with ${n} at ${s.step}`);
+    sameClock();
   };
   compare();
   let steps = 0;
@@ -120,6 +124,8 @@ function playBoth(game, n) {
     }
     if (room.state.step === step) {
       now = room.state.phaseEndsAt + 1000;
+      // Before the rules move on, because the last step may take the clock away.
+      sameClock();
       play.tickPlay(rules, room, now);
       psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${code}'`);
       rpc('tick', code);

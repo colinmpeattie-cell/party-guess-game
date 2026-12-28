@@ -37,7 +37,7 @@ export const GAMES: Game[] = [
   { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true },
   { id: 'wordchain', name: 'Word Chain', line: 'Keep it going', min: 2, max: 8, art: { words: ['Sun', 'Flower', 'Pot'] }, notForKids: true },
   { id: 'draft20', name: '$20 Draft', line: 'Outbid each other for the best team', min: 2, max: 8, art: { words: ['$20'] } },
-  { id: 'backwards', name: 'Say It Backwards', line: 'Can they tell the word?', min: 2, max: 8, art: { words: ['Hello'], mirror: true } },
+  { id: 'backwards', name: 'Say It Backwards', line: 'Can they tell the word?', min: 2, max: 8, art: { words: ['Hello'], mirror: true }, notForKids: true, open: '/host?game=backwards' },
 ];
 
 /** The games people can play. EXPO_PUBLIC_ALL_GAMES=1 shows the rest too, for looking at the layout. */

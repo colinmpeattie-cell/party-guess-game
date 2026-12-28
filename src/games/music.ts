@@ -14,7 +14,7 @@ export function tuneOf(s: RoomState | null): number {
   return TUNES[s.game]?.[s.phase] ?? 0;
 }
 
-/** Games that stay quiet for the whole answer, because news lands until just before the next timer. */
-const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat'];
+/** Games that stay quiet for the whole answer, because news lands until just before the next timer, or in every step without a tune, to listen and record. */
+const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat', 'backwards'];
 
 export const quietAnswer = (s: RoomState | null) => !!s && QUIET_ANSWERS.includes(s.game);

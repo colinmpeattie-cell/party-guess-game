@@ -36,7 +36,7 @@ export function useMusic() {
       return later(endsAt - gameNow() - HANDOVER_MS, () => setMusic(null, 1, true));
     }
     // Phases of the newer games without a tune of their own.
-    if (!seconds && phase !== 'answer') return setMusic('home', 0.6, true);
+    if (!seconds && phase !== 'answer' && !quiet) return setMusic('home', 0.6, true);
     setMusic(null, 1, true);
     if (phase === 'answer' && !quiet) return later(RESULT_MS, () => setMusic('home', 0.4, true));
   }, [status, phase, endsAt, seconds, quiet]);

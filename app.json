@@ -77,8 +77,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "Say It Backwards records you saying a word backwards, then plays it in reverse for your friends. The recording stays on this phone and is deleted after your turn.",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
       ],
@@ -88,7 +88,6 @@
         "expo-camera",
         {
           "cameraPermission": "Scan a room QR code to join a game.",
-          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],

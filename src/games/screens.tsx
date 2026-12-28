@@ -3,6 +3,9 @@ import type { ComponentType, ReactNode } from 'react';
 import type { GameBackend } from '../backend/types.ts';
 import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
+import { SayItBackwards } from './backwards/Play.tsx';
+import { BackwardsEnd } from './backwards/End.tsx';
+import { howBackwards } from './backwards/how.tsx';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
 
@@ -23,4 +26,5 @@ export interface GameScreens {
 
 export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   thisorthat: { Play: ThisOrThat, how: howThisOrThat },
+  backwards: { Play: SayItBackwards, how: howBackwards, End: BackwardsEnd },
 };
