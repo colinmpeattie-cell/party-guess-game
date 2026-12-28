@@ -2,6 +2,7 @@
 import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
 import { chooseTopics } from './blindranking/topics.ts';
+import { chooseLineups, nextDrafters } from './draft20/lists.ts';
 import { choosePairs } from './thisorthat/pairs.ts';
 
 /** `recent`: what this phone played lately, newest first. `send` goes to the game's `start`, and `remember` joins that list. */
@@ -16,4 +17,6 @@ export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
     const topics = chooseTopics(recent, s.builtIn);
     return { send: { topics }, remember: topics.flat() };
   },
+  // What was played is remembered from the results: only one of the lists comes up.
+  draft20: (s, recent) => ({ send: { lineups: chooseLineups(recent, s.builtIn), drafters: nextDrafters(s) }, remember: [] }),
 };

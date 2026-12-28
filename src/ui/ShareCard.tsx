@@ -7,6 +7,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import QRCode from 'react-native-qrcode-svg';
 import { storeUrl } from '../config.ts';
 import { asksQuestions, gameInfo } from '../games/list.ts';
+import { SCREENS } from '../games/screens.tsx';
 import type { RoomState } from '../game/types.ts';
 import { bestAtKnowing, knowsPct, partner, standings } from '../game/highlights.ts';
 import { Avatar } from './Avatar.tsx';
@@ -28,7 +29,8 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
   const top = standings(s.players).slice(0, 3);
   const knower = other ? null : bestAtKnowing(s, meId);
   // The extra row needs space, so the logo and icons give some up.
-  const logo = (knower ? 96 : 128) * u;
+  const own = SCREENS[s.game];
+  const logo = (knower || own?.Share ? 96 : 128) * u;
   const knows = other && [
     { label: t('{name} knows {other}', { name: me.name, other: other.name }), pct: knowsPct(s, me.id, other.id) ?? 0, color: C.ink },
     { label: t('{name} knows {other}', { name: other.name, other: me.name }), pct: knowsPct(s, other.id, me.id) ?? 0, color: C.ink },
@@ -42,11 +44,13 @@ function Card({ s, meId, width }: { s: RoomState; meId: string; width: number })
           4cast
         </Txt>
         <Txt f="m" size={27 * u} center>
-          {other ? t('How well do we know each other?') : t('Who knows the group best?')}
+          {own?.shareTitle ? own.shareTitle(s) : other ? t('How well do we know each other?') : t('Who knows the group best?')}
         </Txt>
       </View>
 
-      {other && knows ? (
+      {own?.Share ? (
+        <own.Share s={s} u={u} />
+      ) : other && knows ? (
         <View style={{ gap: 12 * u }}>
           <View style={{ flexDirection: 'row', gap: 14 * u, justifyContent: 'center' }}>
             <Avatar avatar={me.avatar} size={84 * u} />
