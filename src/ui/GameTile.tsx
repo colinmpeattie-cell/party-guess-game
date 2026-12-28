@@ -51,22 +51,27 @@ function Words({ words, mirror, height }: { words: string[]; mirror?: boolean; h
 /** What a game looks like: its photos, or its words. */
 export const GameArtView = ({ art, height }: { art: GameArt; height: number }) => ('pics' in art ? <PhotoStrip pics={art.pics} out={art.out} height={height} /> : <Words {...art} height={height} />);
 
+/** A game's name on one line. A long one shrinks until it fits. */
+export function GameName({ name, max }: { name: string; max: number }) {
+  const [w, setW] = useState(0);
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      <Txt f="m" size={w ? Math.min(max, w / (widthOf(name) * 1.2 * 1.04)) : max} lines={1}>
+        {name}
+      </Txt>
+    </View>
+  );
+}
+
 /** One game on home: what it looks like, its name and what you do. */
 export function GameTile({ game, onPress }: { game: Game; onPress: () => void }) {
   const line = t(game.line);
-  const [w, setW] = useState(0);
-  // A long name shrinks until it is on one line.
-  const size = w ? Math.min(game.wide ? 28 : 19, w / (widthOf(game.name) * 1.2 * 1.04)) : 19;
   return (
-    <Tap onPress={onPress} squeeze={0.97} accessibilityRole="button" accessibilityLabel={`${game.name}. ${line}`} style={{ flexBasis: game.wide ? '100%' : '40%', flexGrow: 1 }}>
-      <View style={{ flex: 1, backgroundColor: C.surface, padding: 6, flexDirection: game.wide ? 'row' : 'column', alignItems: game.wide ? 'center' : 'stretch' }}>
-        <View style={game.wide ? { width: '42%' } : undefined}>
-          <GameArtView art={game.art} height={ART_H} />
-        </View>
-        <View style={{ flex: game.wide ? 1 : undefined, paddingTop: 6, paddingBottom: 4, marginHorizontal: game.wide ? 14 : 4 }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-          <Txt f="m" size={size} lines={1}>
-            {game.name}
-          </Txt>
+    <Tap onPress={onPress} squeeze={0.97} accessibilityRole="button" accessibilityLabel={`${game.name}. ${line}`} style={{ flexBasis: '40%', flexGrow: 1 }}>
+      <View style={{ flex: 1, backgroundColor: C.surface, padding: 6 }}>
+        <GameArtView art={game.art} height={ART_H} />
+        <View style={{ paddingTop: 6, paddingBottom: 4, marginHorizontal: 4 }}>
+          <GameName name={game.name} max={19} />
           <Txt size={14} c={C.dim} lines={2} style={{ lineHeight: 18 }}>
             {line}
           </Txt>

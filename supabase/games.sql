@@ -156,6 +156,15 @@ create trigger room_changed after insert on public.moves for each row execute fu
 
 -- ── Functions of the original game that now know about the others ─
 
+-- Stops start_game in a room that has just been switched to a game that goes by steps.
+create or replace function public._begin_selection(p_code text, p_round int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not (select g.questions from rooms r join games g on g.id = r.game where r.code = p_code) then raise exception 'That game is not ready yet.'; end if;
+  update rooms set round = p_round, q_index = -1 where code = p_code;
+  perform _set_phase(p_code, 'selecting', null, 60000);
+end $$;
+
 -- Goes on as soon as everyone it waits for, and who is still here, is done. Called after a move, and when someone leaves.
 -- This takes the place of the one in schema.sql: run that file, or update_2026_12_25.sql, before this one.
 create or replace function public._move_on(p_code text) returns void

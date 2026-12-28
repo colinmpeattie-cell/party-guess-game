@@ -1,5 +1,5 @@
 // The pairs, by round. Each side is the key of one of our pictures, so the names come translated.
-// No alcohol, dating or US-only holidays, so every room can get every pair.
+// No alcohol or US-only holidays. Rooms with someone under 13 don't get the ones about dates.
 
 import { getOptionsOff } from '../../game/content.ts';
 import { PAIRS_PER_ROUND } from './rules.ts';
@@ -217,15 +217,18 @@ function shuffle<T>(all: readonly T[]): T[] {
   return a;
 }
 
-/** One game's pairs, round by round: what this phone hasn't seen lately first, and no picture twice. Which side is on top is random. */
-export function choosePairs(recent: readonly string[] = []): string[] {
+/** Not for a room with someone under 13, like date night in the original game. */
+const isGrownUp = (pair: string) => sidesOf(pair).some((k) => k.startsWith('datenight/') || k === 'holidays/valentines');
+
+/** One game's pairs, round by round: what this phone hasn't seen lately first, and no picture twice. Which side is on top is random. `kids`: someone in the room is under 13. */
+export function choosePairs(recent: readonly string[] = [], kids = false): string[] {
   const off = getOptionsOff();
   const used = new Set<string>();
   // The same two pictures count as seen whichever was on top.
   const seen = new Set(recent.flatMap((p) => [p, p.split('|').reverse().join('|')]));
   const switchedOff = (p: string) => sidesOf(p).some((k) => off.has(k));
   return ROUNDS_OF_PAIRS.flatMap((all) => {
-    const mixed = shuffle(all);
+    const mixed = shuffle(all.filter((p) => !kids || !isGrownUp(p)));
     const ranked = [...mixed].sort((a, b) => Number(switchedOff(a)) - Number(switchedOff(b)) || Number(seen.has(a)) - Number(seen.has(b)));
     const round: string[] = [];
     for (const pair of ranked) {
