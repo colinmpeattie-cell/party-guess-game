@@ -7,11 +7,15 @@ import { makePlayer, type Player } from './player.ts';
 // The files are already as quiet as they should be, see scripts/moments.py.
 const TRACKS = {
   home: require('../../assets/music/home.wav'),
+  /** Calmer, for writing an answer or any timer without a tune of its own. */
+  think: require('../../assets/music/think.wav'),
 };
 export type Track = keyof typeof TRACKS;
 
 /** One tune per timer length, in seconds. Each ends dead on zero, when the bomb goes off. */
 const TIMED: Record<number, number> = {
+  15: require('../../assets/music/q15.wav'),
+  10: require('../../assets/music/q10.wav'),
   8: require('../../assets/music/q8.wav'),
   7: require('../../assets/music/q7.wav'),
   5: require('../../assets/music/q5.wav'),
@@ -108,11 +112,13 @@ let running: Player | null = null;
 let fading: ReturnType<typeof setInterval> | null = null;
 
 /** Gets the tunes ready before the first question, so each starts right with its timer. */
-export function loadTimed() {
-  for (const [seconds, src] of Object.entries(TIMED)) {
-    if (timed.has(+seconds)) continue;
+export function loadTimed(only = [8, 7, 5]) {
+  for (const seconds of only) {
+    const src = TIMED[seconds];
+    if (!src) continue;
+    if (timed.has(seconds)) continue;
     try {
-      timed.set(+seconds, makePlayer(src));
+      timed.set(seconds, makePlayer(src));
     } catch (e) {
       console.warn('music load failed', seconds, e);
     }
@@ -123,7 +129,7 @@ export function loadTimed() {
 export function startTimed(seconds: number, into: number) {
   stopTimed();
   if (!fxSettings.music || held) return;
-  loadTimed();
+  loadTimed([seconds]);
   const p = timed.get(seconds) ?? null;
   // Its last fade may still be going.
   if (fading) clearInterval(fading);

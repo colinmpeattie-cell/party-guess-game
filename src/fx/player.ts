@@ -89,6 +89,37 @@ function output() {
   return shared;
 }
 
+/**
+ * The samples of a plain 16-bit WAV, which all our files are, just as they were drawn. A browser's own decoder may
+ * trim or pad a file, which leaves a hole in a loop and can swallow a very short sound.
+ */
+function readWav(ctx: AudioContext, bytes: ArrayBuffer): AudioBuffer | null {
+  const v = new DataView(bytes);
+  const tag = (at: number) => String.fromCharCode(v.getUint8(at), v.getUint8(at + 1), v.getUint8(at + 2), v.getUint8(at + 3));
+  if (v.byteLength < 44 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  let channels = 0;
+  let rate = 0;
+  for (let at = 12; at + 8 <= v.byteLength; ) {
+    const size = v.getUint32(at + 4, true);
+    if (tag(at) === 'fmt ') {
+      if (v.getUint16(at + 8, true) !== 1 || v.getUint16(at + 22, true) !== 16) return null;
+      channels = v.getUint16(at + 10, true);
+      rate = v.getUint32(at + 12, true);
+    } else if (tag(at) === 'data') {
+      const length = Math.floor(Math.min(size, v.byteLength - at - 8) / 2 / channels);
+      if (!channels || !length) return null;
+      const out = ctx.createBuffer(channels, length, rate);
+      for (let c = 0; c < channels; c++) {
+        const to = out.getChannelData(c);
+        for (let i = 0, from = at + 8 + c * 2; i < length; i++, from += channels * 2) to[i] = v.getInt16(from, true) / 32768;
+      }
+      return out;
+    }
+    at += 8 + size + (size % 2);
+  }
+  return null;
+}
+
 class WebPlayer implements Player {
   loop = false;
   playing = false;
@@ -130,7 +161,8 @@ class WebPlayer implements Player {
     let file: Blob | null = null;
     try {
       file = await (await fetch(Asset.fromModule(source).uri)).blob();
-      this.data = await ctx.decodeAudioData(await file.arrayBuffer());
+      const bytes = await file.arrayBuffer();
+      this.data = readWav(ctx, bytes) ?? (await ctx.decodeAudioData(bytes));
     } catch (e) {
       console.warn('web audio failed, using a plain player', e);
       this.plain = createAudioPlayer(file ? { uri: URL.createObjectURL(file) } : source);

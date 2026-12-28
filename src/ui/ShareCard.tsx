@@ -145,7 +145,12 @@ function Printer({ width, children }: { width: number; children: ReactNode }) {
 }
 const LINES = 18;
 
-export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+export function ShareButton({ s, meId, ...rest }: { s: RoomState; meId: string; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
+  return <SharePicture card={(width) => <Card s={s} meId={meId} width={width} />} {...rest} />;
+}
+
+/** A button that shows a 9:16 card and shares it as a picture. */
+export function SharePicture({ card, onOpen, small, style }: { card: (width: number) => ReactNode; onOpen?: () => void; small?: boolean; style?: ViewStyle }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HostInstance>(null);
@@ -176,7 +181,7 @@ export function ShareButton({ s, meId, onOpen, small, style }: { s: RoomState; m
           <Dim close={() => setOpen(false)} by={0.97} />
           <Printer width={cardW}>
             <View ref={ref} collapsable={false}>
-              <Card s={s} meId={meId} width={cardW} />
+              {card(cardW)}
             </View>
           </Printer>
           <View style={{ width: cardW, gap: 10 }}>
