@@ -10,6 +10,9 @@ import { BlindRanking, TeamEnd } from './blindranking/Play.tsx';
 import { howBlindRanking } from './blindranking/how.tsx';
 import { Draft20, DraftEnd, DraftShare, shareTitle } from './draft20/Play.tsx';
 import { howDraft20 } from './draft20/how.tsx';
+import { End as SameWordEnd } from './sameword/End.tsx';
+import { SameWord } from './sameword/Play.tsx';
+import { howSameWord } from './sameword/how.tsx';
 import { ThisOrThat } from './thisorthat/Play.tsx';
 import { howThisOrThat } from './thisorthat/how.tsx';
 import { WordChain } from './wordchain/Play.tsx';
@@ -43,4 +46,5 @@ export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   blindranking: { Play: BlindRanking, how: howBlindRanking, End: TeamEnd, endsAsTeam: (s) => s.mode === 'duos' },
   wordchain: { Play: WordChain, how: howWordChain, End: WordChainEnd },
   draft20: { Play: Draft20, how: howDraft20, End: DraftEnd, Share: DraftShare, shareTitle },
+  sameword: { Play: SameWord, how: howSameWord, End: SameWordEnd, endsAsTeam: (s) => s.players.length < 4 },
 };

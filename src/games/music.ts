@@ -27,6 +27,7 @@ export const quietAnswer = (s: RoomState | null) => !!s && QUIET_ANSWERS.include
 const CALM: Partial<Record<RoomGameId, readonly Phase[]>> = {
   mynumber: ['ask'],
   blindranking: ['vote'],
+  sameword: ['type', 'show'],
 };
 
 export const calmMusic = (s: RoomState | null) => s?.status === 'playing' && !!s.phase && !!CALM[s.game]?.includes(s.phase);

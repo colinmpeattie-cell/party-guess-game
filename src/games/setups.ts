@@ -26,4 +26,6 @@ export const SETUPS: Partial<Record<RoomGameId, Setup>> = {
   },
   // What was played is remembered from the results: only one of the lists comes up.
   draft20: (s, recent) => ({ send: { lineups: chooseLineups(recent, s.builtIn), drafters: nextDrafters(s) }, remember: [] }),
+  // Who starts with whom.
+  sameword: () => ({ send: { turn: Math.floor(Math.random() * 1000) }, remember: [] }),
 };

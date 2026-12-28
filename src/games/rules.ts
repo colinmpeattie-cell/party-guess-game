@@ -4,6 +4,7 @@ import type { RoomGameId } from './list.ts';
 import { draft20 } from './draft20/rules.ts';
 import { myNumber } from './mynumber/rules.ts';
 import { blindRanking } from './blindranking/rules.ts';
+import { sameWord } from './sameword/rules.ts';
 import { thisOrThat } from './thisorthat/rules.ts';
 import { wordChain } from './wordchain/rules.ts';
 
@@ -13,4 +14,5 @@ export const RULES: Partial<Record<RoomGameId, RoomGame>> = {
   blindranking: blindRanking,
   wordchain: wordChain,
   draft20,
+  sameword: sameWord,
 };
