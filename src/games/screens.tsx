@@ -3,6 +3,8 @@ import type { ComponentType, ReactNode } from 'react';
 import type { GameBackend } from '../backend/types.ts';
 import type { RoomState } from '../game/types.ts';
 import type { RoomGameId } from './list.ts';
+import { MyNumber } from './mynumber/Play.tsx';
+import { howMyNumber } from './mynumber/how.tsx';
 import { BlindRanking, TeamEnd } from './blindranking/Play.tsx';
 import { howBlindRanking } from './blindranking/how.tsx';
 import { End as SameWordEnd } from './sameword/End.tsx';
@@ -30,6 +32,7 @@ export interface GameScreens {
 
 export const SCREENS: Partial<Record<RoomGameId, GameScreens>> = {
   thisorthat: { Play: ThisOrThat, how: howThisOrThat },
+  mynumber: { Play: MyNumber, how: howMyNumber },
   blindranking: { Play: BlindRanking, how: howBlindRanking, End: TeamEnd, endsAsTeam: (s) => s.mode === 'duos' },
   sameword: { Play: SameWord, how: howSameWord, End: SameWordEnd, endsAsTeam: (s) => s.players.length < 4 },
 };
