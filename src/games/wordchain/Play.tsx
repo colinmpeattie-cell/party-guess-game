@@ -247,7 +247,8 @@ function Turn({ game, s, d, mine, bar }: { game: GameBackend; s: RoomState; d: D
                 onChangeText={type}
                 onSubmitEditing={send}
                 onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
+                // A tap on the button takes the focus first. Moving the button right then would lose the tap.
+                onBlur={() => (Platform.OS === 'web' ? setTimeout(() => setFocused(input.current?.isFocused() ?? false), 300) : setFocused(false))}
                 submitBehavior="submit"
                 // The same for the web version, which only knows the older name.
                 blurOnSubmit={false}
