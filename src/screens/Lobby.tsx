@@ -22,6 +22,7 @@ import { Roll } from '../ui/Num.tsx';
 import { Plate } from '../ui/Plate.tsx';
 import { BarLink, Screen } from '../ui/Screen.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
+import { HostAway } from '../ui/HostAway.tsx';
 import { Txt } from '../ui/Txt.tsx';
 import { C, GUTTER, MAX_W } from '../ui/theme.ts';
 import { Tap } from '../ui/Tap.tsx';
@@ -164,9 +165,15 @@ export function Lobby({ game, s }: { game: GameBackend; s: RoomState }) {
             )}
           </>
         ) : (
-          <Txt size={17} center style={{ paddingVertical: 16 }}>
-            {t('Waiting for the host to start…')}
-          </Txt>
+          <HostAway
+            game={game}
+            s={s}
+            waiting={
+              <Txt size={17} center style={{ paddingVertical: 16 }}>
+                {t('Waiting for the host to start…')}
+              </Txt>
+            }
+          />
         )
       }
     >

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { t } from '../i18n/index.ts';
+import { useTrialLeft } from '../backend/purchases.ts';
 import { HAS_ADS } from '../config.ts';
 import { optionArt } from '../game/content.ts';
 import { Icon } from './Badge.tsx';
@@ -18,8 +19,8 @@ const PERKS = [
   { text: 'Unlock every pack', art: 'travel/kyoto' },
   { text: 'Write your own questions', art: 'powers/mind' },
   ...(HAS_ADS ? [{ text: 'No ads in your room', art: 'music/rock' }] : []),
-  { text: 'Try 3 days free', art: 'cars/supercar' },
 ];
+const TRIAL = { text: 'Try 3 days free', art: 'cars/supercar' };
 /** Long enough to read, and out of step with the big changing word above it. */
 const EACH_MS = 2600;
 const PICTURE = 56;
@@ -28,14 +29,16 @@ const SIZE = 20;
 /** The way to 4cast+ from home. It shows one thing you get after another. */
 export function PlusTeaser() {
   const { width } = useWindowDimensions();
+  const trial = useTrialLeft();
+  const perks = trial ? [...PERKS, TRIAL] : PERKS;
   const [i, setI] = useState(0);
   useFocusEffect(
     useCallback(() => {
-      const id = setInterval(() => setI((n) => (n + 1) % PERKS.length), EACH_MS);
+      const id = setInterval(() => setI((n) => n + 1), EACH_MS);
       return () => clearInterval(id);
     }, []),
   );
-  const { text, art } = PERKS[i]!;
+  const { text, art } = perks[i % perks.length]!;
   const perk = t(text);
   const room = Math.min(width, MAX_W) - 2 * GUTTER - PICTURE - 24 - 22 - 12;
   return (
@@ -44,7 +47,7 @@ export function PlusTeaser() {
       squeeze={0.98}
       accessibilityRole="button"
       accessibilityLabel={t('Get 4cast+')}
-      accessibilityHint={PERKS.map((p) => t(p.text)).join('. ')}
+      accessibilityHint={perks.map((p) => t(p.text)).join('. ')}
     >
       <Plate inner={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 4 }}>
         <View style={{ width: PICTURE, height: PICTURE, overflow: 'hidden' }}>

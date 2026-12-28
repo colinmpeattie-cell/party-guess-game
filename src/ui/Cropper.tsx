@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, View, type GestureResponderEvent } from 'react-native';
 import { Image } from 'expo-image';
 import { t } from '../i18n/index.ts';
+import { checkPhoto } from '../backend/photoCheck.ts';
 import { cropPhoto, openPhoto, type OpenPhoto } from '../backend/customDecks.ts';
 import { Button } from './Button.tsx';
 import { BarLink, Screen } from './Screen.tsx';
@@ -68,9 +69,12 @@ export function Cropper({ uri, start, onDone, onClose }: { uri: string; start?: 
     if (!photo) return;
     setBusy(true);
     try {
-      onDone(await cropPhoto(photo, box), box);
-    } catch {
-      Alert.alert(t('Could not read the photo.'));
+      const cropped = await cropPhoto(photo, box);
+      // Again, because a small part of a photo can show what the whole one didn't.
+      await checkPhoto(cropped);
+      onDone(cropped, box);
+    } catch (e) {
+      Alert.alert(t('This photo can’t be added'), t((e as Error).message));
       setBusy(false);
     }
   };

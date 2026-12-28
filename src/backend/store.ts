@@ -17,7 +17,8 @@ export const myPicks = new Map<string, number>();
 export function setGame(g: GameBackend | null) {
   if (current && current !== g) current.leave();
   current = g;
-  myPicks.clear();
+  // An online room has already filled in the picks made before the phone came back.
+  if (g?.kind !== 'online') myPicks.clear();
   currentListeners.forEach((l) => l());
 }
 
