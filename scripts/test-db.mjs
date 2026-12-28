@@ -11,6 +11,7 @@ import * as play from '../src/game/play.ts';
 import { RULES } from '../src/games/rules.ts';
 import { SETUPS } from '../src/games/setups.ts';
 import { pickDrops } from '../src/games/onehastogo/questions.ts';
+import { keyOf } from '../src/games/sameword/rules.ts';
 import { roomGames, asksQuestions } from '../src/games/list.ts';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -39,7 +40,7 @@ const rpc = (fn, ...args) => {
 };
 const refused = (fn, ...args) => assert.throws(() => rpc(fn, ...args), `${fn} should be refused`);
 
-pg('initdb', ['-D', `${dir}/data`, '-U', 'postgres', '-A', 'trust']);
+pg('initdb', ['-D', `${dir}/data`, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8']);
 pg('pg_ctl', ['-D', `${dir}/data`, '-o', `-k ${dir} -c listen_addresses='' -c fsync=off`, '-l', `${dir}/log`, '-w', 'start']);
 try {
   // Stand-ins for what Supabase brings along.
@@ -48,7 +49,7 @@ try {
     create table storage.objects (bucket_id text, name text);
     create function realtime.send(jsonb, text, text, boolean) returns void language sql as 'select null::void';`);
   const file = (f) => psql(readFileSync(root + f, 'utf8'));
-  const added = ['supabase/games.sql', ...readdirSync(`${root}supabase/games`).map((f) => `supabase/games/${f}`)];
+  const added = ['supabase/photo_decks.sql', 'supabase/games.sql', ...readdirSync(`${root}supabase/games`).map((f) => `supabase/games/${f}`)];
   file('supabase/schema.sql');
   added.forEach(file);
   // A room that is open while the update runs again must survive it.
@@ -69,6 +70,8 @@ try {
   if (drops) for (const n of [2, 3, 8]) playQuestions('onehastogo', n, pickDrops([], [], true));
   if (games.includes('thisorthat')) leaving();
   if (games.includes('wordchain')) leavingChain();
+  if (games.includes('draft20')) drafterLeaves();
+  if (games.includes('sameword')) words();
   assert.ok(roomGames(false).every((g) => asksQuestions(g.id) || RULES[g.id]), 'an open game has no rules');
 } finally {
   pg('pg_ctl', ['-D', `${dir}/data`, '-m', 'immediate', 'stop']);
@@ -277,4 +280,81 @@ function leavingChain() {
   assert.equal(room().status, 'finished');
   assert.ok(room().data.words.every((w) => !w.includes('OUT')));
   console.log('leaving Word Chain: the turn passes on, and an empty side ends it');
+}
+
+/** A match goes on without a drafter who left: they are asked only briefly, and let every pick go. */
+function drafterLeaves() {
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 3; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [host, second, third] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...third).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...host, 'draft20');
+  const { send } = SETUPS.draft20({ code: 'X', players: seats.map((s) => ({ id: s.player_id })) }, []);
+  rpc('start_play', ...host, { ...send, drafters: [host[0], second[0]] }, false);
+  rpc('make_move', ...host, 'who', json([host[0], second[0]]));
+  rpc('make_move', ...second, 'category', json(0));
+  skip();
+  rpc('make_move', ...host, '0:bid:0', json(3));
+  assert.equal(room().step, '0:bid:3');
+  rpc('leave_room', ...second);
+  assert.deepEqual(room().data.sold, { to: 0, paid: 3 });
+  let asked = 0;
+  for (let i = 0; room().status === 'playing' && i < 60; i++) {
+    const r = room();
+    if (r.movers?.[0] === second[0]) {
+      asked++;
+      assert.equal(Math.round(Date.parse(r.phase_ends_at) - Date.parse(r.phase_started_at)), 1500);
+    }
+    if (r.phase === 'vote') rpc('make_move', ...third, 'vote', json(1));
+    else skip();
+  }
+  assert.ok(asked);
+  const { data } = room();
+  assert.deepEqual(data.teams.map((t) => t.length), [5, 5]);
+  assert.equal(data.winner, 1);
+  console.log('a drafter leaves: the match goes on, and the vote counts');
+}
+
+/** Say the Same Word: both sides agree on what is the same word, a partner who leaves isn't waited for, and words can be reported. */
+function words() {
+  for (const w of ['Ski trip', 'ski-trips', 'CAFÉ', 'Straße', 's', 'Beach!', 'I’m', 'Ñandú', 'ÇA VA', '?!', '😀', 'sk8s', 'L\u200bA', 'Ελλάδα', 'ЗИМА'])
+    assert.equal(psql(`select public._sameword_key(${lit(w)})`), keyOf(w), w);
+  const seats = [rpc('create_room', 'P0', { face: 'cat' }, 'party', false)];
+  for (let i = 1; i < 4; i++) seats.push(rpc('join_room', seats[0].code, `P${i}`, { face: 'dog' }, false));
+  const [a, b, c, d] = seats.map((s) => [s.player_id, s.token]);
+  const room = () => rpc('room_state', ...a).room;
+  const skip = () => {
+    psql(`update public.rooms set phase_ends_at = now() - interval '1 second' where code = '${seats[0].code}'`);
+    rpc('tick', seats[0].code);
+  };
+  rpc('set_game', ...a, 'sameword');
+  // The first round is 2 with 3 and 1 with 4.
+  rpc('start_play', ...a, { turn: 0 }, false);
+  skip();
+  assert.equal(rpc('report_words', b[0], seats[0].player_id, 'hateful'), false, 'nothing typed yet');
+  refused('make_move', ...b, '1:1:type', json('?!'));
+  refused('make_move', ...b, '1:1:type', json('x'.repeat(25)));
+  refused('make_move', ...b, '1:1:type', json({ word: 'x' }));
+  rpc('make_move', ...b, '1:1:type', json('Beach'));
+  rpc('make_move', ...c, '1:1:type', json('Snow'));
+  rpc('make_move', ...a, '1:1:type', json('Pizza'));
+  assert.equal(room().phase, 'type');
+  rpc('leave_room', ...d);
+  assert.equal(room().phase, 'show');
+  assert.doesNotMatch(JSON.stringify(rpc('room_state', ...a)), /Beach|Snow/);
+  assert.match(JSON.stringify(rpc('room_state', ...b)), /Beach.*Snow|Snow.*Beach/);
+  skip();
+  assert.deepEqual([...room().movers].sort(), [b[0], c[0]].sort());
+  refused('make_move', ...b, '1:2:type', json('snows'));
+  assert.equal(rpc('report_words', b[0], seats[0].player_id, 'hateful'), true);
+  assert.equal(psql(`select question from public.deck_reports where deck_id like 'w-%'`), 'Beach');
+  rpc('leave_room', ...c);
+  rpc('make_move', ...b, '1:2:type', json('winter'));
+  skip();
+  assert.equal(room().phase, 'answer');
+  console.log('words: matched alike, partners who leave and reports work');
 }

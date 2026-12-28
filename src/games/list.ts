@@ -33,9 +33,9 @@ export const GAMES: Game[] = [
   { id: 'onehastogo', name: 'One Has to Go', line: 'Four things. Drop one', min: 2, max: 8, art: { pics: ['desserts/donut', 'desserts/cookies', 'desserts/churros', 'desserts/brownie'], out: 2 }, open: '/host?game=onehastogo' },
   { id: 'mynumber', name: 'What’s My Number', line: 'Work out your secret number', min: 2, max: 8, art: { words: ['? / 100'] }, open: '/host?game=mynumber' },
   { id: 'blindranking', name: 'Blind Ranking', line: 'Rank it before you see the rest', min: 2, max: 8, art: { words: ['1 2 ? 4 5'] }, open: '/host?game=blindranking' },
-  { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true },
+  { id: 'sameword', name: 'Say the Same Word', line: 'Meet in the middle', min: 2, max: 8, art: { words: ['Beach', 'Beach'] }, notForKids: true, open: '/host?game=sameword' },
   { id: 'wordchain', name: 'Word Chain', line: 'Keep it going', min: 2, max: 8, art: { words: ['Sun', 'Flower', 'Pot'] }, notForKids: true, langs: ['en'], open: '/host?game=wordchain' },
-  { id: 'draft20', name: '$20 Draft', line: 'Outbid each other for the best team', min: 2, max: 8, art: { words: ['$20'] } },
+  { id: 'draft20', name: '$20 Draft', line: 'Outbid each other for the best team', min: 2, max: 8, art: { words: ['$20'] }, open: '/host?game=draft20' },
   { id: 'backwards', name: 'Say It Backwards', line: 'Can they tell the word?', min: 2, max: 8, art: { words: ['Hello'], mirror: true }, notForKids: true, open: '/host?game=backwards' },
 ];
 

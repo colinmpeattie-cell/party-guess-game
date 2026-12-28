@@ -8,6 +8,7 @@ const TUNES: Partial<Record<RoomGameId, Partial<Record<Phase, number>>>> = {
   mynumber: { guess: 15 },
   blindranking: { place: 10 },
   wordchain: { turn: 15 },
+  draft20: { bid: 10, offer: 10, vote: 15 },
 };
 
 /** The tune for what is on screen now, or 0 when the menu music plays instead. */
@@ -18,7 +19,7 @@ export function tuneOf(s: RoomState | null): number {
 }
 
 /** Games that stay quiet for the whole answer, because news lands until just before the next timer, or in every step without a tune, to listen and record. */
-const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat', 'mynumber', 'blindranking', 'wordchain', 'backwards'];
+const QUIET_ANSWERS: readonly RoomGameId[] = ['thisorthat', 'mynumber', 'blindranking', 'wordchain', 'draft20', 'backwards'];
 
 export const quietAnswer = (s: RoomState | null) => !!s && QUIET_ANSWERS.includes(s.game);
 
@@ -26,6 +27,7 @@ export const quietAnswer = (s: RoomState | null) => !!s && QUIET_ANSWERS.include
 const CALM: Partial<Record<RoomGameId, readonly Phase[]>> = {
   mynumber: ['ask'],
   blindranking: ['vote'],
+  sameword: ['type', 'show'],
 };
 
 export const calmMusic = (s: RoomState | null) => s?.status === 'playing' && !!s.phase && !!CALM[s.game]?.includes(s.phase);
